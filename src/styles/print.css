@@ -1,0 +1,124 @@
+/* print.css — 브라우저 인쇄 전용 스타일 */
+
+@media print {
+
+    /* 네비게이션/사이드바/헤더 숨김 */
+    nav,
+    aside,
+    header,
+    footer,
+    .sidebar,
+    .no-print,
+    .btn-icon,
+    .btn-primary,
+    .btn-secondary,
+    [data-no-print] {
+        display: none !important;
+    }
+
+    /* 배경색/그림자 제거, 모든 텍스트 검정 */
+    body,
+    body * {
+        color: black !important;
+    }
+
+    body {
+        background: white !important;
+        font-size: 10pt;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* 컨테이너 전폭 */
+    main,
+    .main-content {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* glass-card 스타일 리셋 */
+    .glass-card {
+        background: white !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* 테이블 인쇄 최적화 */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9pt !important;
+        page-break-inside: auto;
+    }
+
+    /* 결재란 — 오른쪽 배치, 자동 너비 유지 */
+    table.approval-table {
+        width: auto !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+    }
+
+    th,
+    td {
+        border: 0.5pt solid #333 !important;
+        padding: 2pt 4pt !important;
+        color: black !important;
+        background: white !important;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr {
+        page-break-inside: avoid;
+    }
+
+    /* 인쇄 헤더 표시 */
+    .print-header {
+        display: block !important;
+        text-align: center;
+        font-size: 14pt;
+        font-weight: bold;
+        margin-bottom: 8pt;
+    }
+
+    .print-subheader {
+        display: block !important;
+        text-align: center;
+        font-size: 10pt;
+        margin-bottom: 12pt;
+    }
+
+    /* 페이지 여백 */
+    @page {
+        margin: 15mm 10mm;
+        size: A4 portrait;
+    }
+
+    /* 서식별 세로 방향 */
+    .print-portrait {
+        @page {
+            size: A4 portrait;
+        }
+    }
+}
+
+/* 인쇄 전용 요소 — 화면에서는 숨김 */
+.print-only {
+    display: none;
+}
+
+@media print {
+    .print-only {
+        display: block !important;
+    }
+
+    .screen-only {
+        display: none !important;
+    }
+}

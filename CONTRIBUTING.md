@@ -1,0 +1,136 @@
+# 🤝 기여 가이드 (CONTRIBUTING)
+
+프로젝트에 기여해 주셔서 감사합니다! 아래 가이드를 따라 주세요.
+
+---
+
+## 개발 환경 세팅
+
+```bash
+# 1. Node.js 22 LTS 사용 (필수)
+fnm use 22
+
+# 2. 의존성 설치
+npm install
+cd functions && npm install && cd ..
+
+# 3. 환경변수 설정
+cp .env.example .env
+# .env 파일 편집 → Firebase 콘솔에서 키 복사
+
+# 4. 개발 서버 실행
+npm run dev
+```
+
+---
+
+## 코딩 컨벤션
+
+### 파일 네이밍
+
+| 대상 | 규칙 | 예시 |
+|------|------|------|
+| React 컴포넌트 | PascalCase + `.tsx` | `UserProfile.tsx` |
+| 커스텀 훅 | camelCase + `use` 접두사 + `.ts` | `useAuth.ts` |
+| 유틸/서비스 | camelCase + `.ts` | `firestore.ts` |
+| 테스트 | 원본명 + `.test.tsx` / `.test.ts` | `useToast.test.tsx` |
+| Cloud Functions | camelCase + `.js` | `sendNotification.js` |
+
+### 컴포넌트 구조
+
+```tsx
+// 1. import (외부 라이브러리 → 내부 모듈)
+import { useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+
+// 2. 상수 (컴포넌트 외부)
+const MAX_ITEMS = 10;
+
+// 3. 컴포넌트 (export default function)
+export default function MyComponent() {
+    // 훅 → 상태 → 핸들러 → 렌더링
+    const { user } = useAuth();
+    const [data, setData] = useState<any[]>([]);
+
+    const handleClick = () => { /* ... */ };
+
+    return <div>...</div>;
+}
+```
+
+### 훅 패턴
+
+- 비즈니스 로직은 **커스텀 훅**으로 분리 (`hooks/` 디렉토리)
+- 컴포넌트는 UI 렌더링에만 집중
+
+### 스타일링
+
+- **TailwindCSS v3** 유틸리티 클래스 사용
+- 다크 모드: 모든 UI에 `dark:` 변형 적용 필수
+- 커스텀 스타일: `src/index.css`에 정의된 디자인 토큰 사용
+
+---
+
+## Git 규칙
+
+### 브랜치 전략
+
+| 브랜치 | 용도 |
+|--------|------|
+| `main` | 프로덕션 (자동 배포) |
+| `feature/*` | 새 기능 개발 |
+| `fix/*` | 버그 수정 |
+| `docs/*` | 문서 변경 |
+
+### 커밋 메시지
+
+```
+<타입>: <간결한 설명>
+
+feat: 사용자 프로필 기능 추가
+fix: 로그인 에러 처리 수정
+docs: README.md 환경변수 설명 보강
+style: 다크 모드 색상 수정
+refactor: 컴포넌트 분리
+test: E2E 테스트 추가
+chore: 의존성 업데이트
+```
+
+---
+
+## PR 규칙
+
+1. **PR 생성 전** `npm run lint` 및 `npm test` 통과 확인
+2. `main`에 직접 push 금지 → 반드시 PR 경유
+3. PR 제목은 커밋 메시지 규칙과 동일
+
+---
+
+## 테스트
+
+### 단위 테스트 (Vitest)
+
+```bash
+npm test             # 전체 실행
+npm run test:watch   # 감시 모드
+```
+
+- 테스트 파일 위치: `src/__tests__/`
+- 네이밍: `*.test.ts` 또는 `*.test.tsx`
+
+### E2E 테스트 (Playwright)
+
+```bash
+npm run test:e2e
+```
+
+- 테스트 파일 위치: `e2e/`
+- 개발 서버(`npm run dev`)가 실행 중이어야 함
+
+---
+
+## Cloud Functions 개발
+
+- 파일 위치: `functions/` 디렉토리
+- 새 함수 추가 시 `functions/index.js`에 등록
+- 배포: `firebase deploy --only functions`

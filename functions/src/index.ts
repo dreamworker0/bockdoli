@@ -1,0 +1,28 @@
+import { initializeApp } from "firebase-admin/app";
+
+// Firebase Admin 초기화
+initializeApp();
+
+// 데이터 백업 & 자동 퍼지
+export { backupFirestore } from "./backupFirestore";
+export { autoPurgeOrgs } from "./autoPurgeOrgs";
+
+// Admin Notice
+export { sendAdminNotice } from "./sendAdminNotice";
+
+// 기관 신청 이메일 알림
+export { notifyNewApplication } from "./notifyNewApplication";
+
+// 푸시 알림 (내부 모듈 — 직접 export하지 않음)
+
+// AI 비영리 증빙서류 자동 검증
+export { autoVerifyDocument, manualAnalyzeDocument } from "./analyzeOrgDocument";
+
+// 공휴일 동기화 (매일 06:00 KST)
+export { syncHolidays } from "./syncHolidays";
+
+// 요청 승인 시 근무표 자동 반영
+export { onRequestApproved } from "./onRequestApproved";
+
+// 요청 알림 (생성 시 관리자 알림, 승인/반려 시 신청자 알림)
+export { onRequestCreated, onRequestReviewed } from "./onRequestNotify";

@@ -1,0 +1,248 @@
+rules_version='2'
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================
+    // 헬퍼 함수
+    // ========================================
+
+    // 인증 여부
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // 슈퍼관리자 (Custom Claims)
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.role == 'superAdmin';
+    }
+
+    // 사용자 본인
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // 사용자의 organizationId 조회
+    function getUserOrgId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.organizationId;
+    }
+
+    // 사용자의 역할 조회
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // 해당 기관의 관리자인지
+    function isOrgAdmin(orgId) {
+      return isSignedIn()
+        && getUserOrgId() == orgId
+        && getUserRole() in ['admin', 'superAdmin'];
+    }
+
+    // 해당 기관의 멤버인지 (admin 또는 employee)
+    function isOrgMember(orgId) {
+      return isSignedIn() && getUserOrgId() == orgId;
+    }
+
+    // ========================================
+    // users/{uid} — 사용자 프로필
+    // ========================================
+    match /users/{uid} {
+      // 읽기: 본인 + 같은 기관 admin/superAdmin
+      allow read: if isOwner(uid)
+                  || isSuperAdmin()
+                  || (isSignedIn() && getUserRole() in ['admin', 'superAdmin'] && getUserOrgId() == resource.data.organizationId);
+
+      // 생성: 본인만 (최초 프로필 생성)
+      allow create: if isOwner(uid);
+
+      // 수정: 본인(role 변경 불가) + superAdmin
+      allow update: if isSuperAdmin()
+                    || (isOwner(uid) && !('role' in request.resource.data && request.resource.data.role != resource.data.role));
+
+      // 삭제: 본인만 (기관 나가기)
+      allow delete: if isOwner(uid);
+    }
+
+    // ========================================
+    // organizations/{orgId} — 기관 정보
+    // ========================================
+    match /organizations/{orgId} {
+      // 읽기: 인증 사용자
+      allow read: if isSignedIn();
+
+      // 생성: 인증 사용자 (기관 신청)
+      allow create: if isSignedIn();
+
+      // 수정: 기관 admin + superAdmin
+      allow update: if isSuperAdmin() || isOrgAdmin(orgId);
+
+      // 삭제: superAdmin만
+      allow delete: if isSuperAdmin();
+
+      // ------ 서브컬렉션: members ------
+      match /members/{memberId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create, update: if isOrgAdmin(orgId) || isSuperAdmin();
+        allow delete: if isOrgAdmin(orgId) || isSuperAdmin() || isOwner(memberId);
+      }
+
+      // ------ 서브컬렉션: employees ------
+      match /employees/{empId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create, update: if isOrgAdmin(orgId) || isSuperAdmin();
+        allow delete: if isOrgAdmin(orgId) || isSuperAdmin();
+      }
+
+      // ------ 서브컬렉션: preRegistered (사전등록 직원) ------
+      match /preRegistered/{preRegId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create, update: if isOrgAdmin(orgId) || isSuperAdmin();
+        allow delete: if isOrgAdmin(orgId) || isSuperAdmin();
+      }
+
+      // ------ 서브컬렉션: teams 및 하위 전체 ------
+      match /teams/{teamId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create, update: if isOrgAdmin(orgId) || isSuperAdmin();
+        allow delete: if isOrgAdmin(orgId) || isSuperAdmin();
+
+        // shiftTypes
+        match /shiftTypes/{typeId} {
+          allow read: if isOrgMember(orgId) || isSuperAdmin();
+          allow create, update, delete: if isOrgAdmin(orgId) || isSuperAdmin();
+        }
+
+        // patterns
+        match /patterns/{patternId} {
+          allow read: if isOrgMember(orgId) || isSuperAdmin();
+          allow create, update, delete: if isOrgAdmin(orgId) || isSuperAdmin();
+        }
+
+        // rosters (월간 근무표)
+        match /rosters/{rosterId} {
+          allow read: if isOrgMember(orgId) || isSuperAdmin();
+          allow create, update, delete: if isOrgAdmin(orgId) || isSuperAdmin();
+        }
+
+        // originalRoster (원본 근무표)
+        match /originalRoster/{rosterId} {
+          allow read: if isOrgMember(orgId) || isSuperAdmin();
+          allow create, update, delete: if isOrgAdmin(orgId) || isSuperAdmin();
+        }
+
+        // history (수정 이력)
+        match /history/{historyId} {
+          allow read: if isOrgMember(orgId) || isSuperAdmin();
+          allow create: if isOrgAdmin(orgId) || isSuperAdmin();
+        }
+      }
+
+      // ------ 서브컬렉션: requests (연장근로/근무변경) ------
+      match /requests/{reqId} {
+        // 읽기: 기관 멤버 (본인 요청 + admin 전체)
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+
+        // 생성: 기관 멤버 (직원이 요청 생성)
+        allow create: if isOrgMember(orgId);
+
+        // 수정: admin (승인/반려) + superAdmin
+        allow update: if isOrgAdmin(orgId) || isSuperAdmin();
+      }
+
+      // ------ 서브컬렉션: customHolidays (기관 커스텀 공휴일) ------
+      match /customHolidays/{holidayId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create, delete: if isOrgAdmin(orgId) || isSuperAdmin();
+      }
+
+      // ------ 서브컬렉션: meta (기관 설정) ------
+      match /meta/{docId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create, update: if isOrgAdmin(orgId) || isSuperAdmin();
+      }
+
+      // ------ 서브컬렉션: aiPatternHistory (AI 패턴 이력) ------
+      match /aiPatternHistory/{historyId} {
+        allow read: if isOrgMember(orgId) || isSuperAdmin();
+        allow create: if isOrgAdmin(orgId) || isSuperAdmin();
+      }
+    }
+
+    // ========================================
+    // sharedLinks/{token} — 공유 근무표 (비로그인 읽기 허용)
+    // ========================================
+    match /sharedLinks/{token} {
+      // 읽기: 전체 허용 (비인증 포함)
+      allow read: if true;
+
+      // 쓰기: 해당 기관의 admin + superAdmin
+      allow create: if isSignedIn()
+                    && (isSuperAdmin() || isOrgAdmin(request.resource.data.orgId));
+      allow update: if isSignedIn()
+                    && (isSuperAdmin() || isOrgAdmin(resource.data.orgId));
+      allow delete: if isSignedIn()
+                    && (isSuperAdmin() || isOrgAdmin(resource.data.orgId));
+    }
+
+    // ========================================
+    // notifications/{notifId} — 알림
+    // ========================================
+    match /notifications/{notifId} {
+      // 읽기: 본인 알림만
+      allow read: if isSignedIn() && resource.data.targetUid == request.auth.uid;
+
+      // 생성: 인증 사용자 (클라이언트 + Cloud Functions)
+      allow create: if isSignedIn();
+
+      // 수정: 본인만 (읽음 처리)
+      allow update: if isSignedIn() && resource.data.targetUid == request.auth.uid;
+    }
+
+    // ========================================
+    // feedbacks/{feedbackId} — 피드백
+    // ========================================
+    match /feedbacks/{feedbackId} {
+      // 읽기: superAdmin만
+      allow read: if isSuperAdmin();
+
+      // 생성: 인증 사용자
+      allow create: if isSignedIn();
+
+      // 수정: superAdmin (상태 변경)
+      allow update: if isSuperAdmin();
+    }
+
+    // ========================================
+    // rosterHistory/{historyId} — 수정 이력
+    // ========================================
+    match /rosterHistory/{historyId} {
+      // 읽기: 해당 기관 멤버 + superAdmin
+      allow read: if isSignedIn()
+                  && (isSuperAdmin() || isOrgMember(resource.data.orgId));
+
+      // 생성: 해당 기관 admin + superAdmin
+      allow create: if isSignedIn()
+                    && (isSuperAdmin() || isOrgAdmin(request.resource.data.orgId));
+    }
+
+    // ========================================
+    // holidays/{year} — 전역 공휴일 캐시
+    // ========================================
+    match /holidays/{year} {
+      // 읽기: 인증 사용자
+      allow read: if isSignedIn();
+
+      // 쓰기: Cloud Functions만 (Admin SDK) — 클라이언트 쓰기 차단
+      allow write: if false;
+    }
+
+    // ========================================
+    // invites/{code} — 초대 코드 (레거시 지원)
+    // ========================================
+    match /invites/{code} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+  }
+}
