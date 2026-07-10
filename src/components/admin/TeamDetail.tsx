@@ -10,14 +10,15 @@ import useShiftTypes from '../../hooks/useShiftTypes';
 import usePatterns from '../../hooks/usePatterns';
 import { subscribeEmployees } from '../../lib/firestore';
 import { analyzePatternCycle } from '../../lib/patternCycleAnalysis';
-import type { Employee } from '../../types';
+import { CODE_OFF, CODE_PAID_LEAVE } from '../../lib/constants';
+import type { Employee, Team, ShiftType, TeamHolidayAdjust, HolidayAdjustMode, HolidayAdjustRule } from '../../types';
 
 export default function TeamDetail() {
     const { teamId } = useParams<{ teamId: string }>();
     const navigate = useNavigate();
     const { userData } = useAuth();
     const orgId = userData?.organizationId;
-    const { teams } = useTeams();
+    const { teams, editTeam } = useTeams();
     const { shiftTypes } = useShiftTypes(orgId, teamId);
     const { patterns } = usePatterns(orgId, teamId);
     const [employees, setEmployees] = useState<Employee[]>([]);
@@ -239,6 +240,14 @@ export default function TeamDetail() {
                 )}
             </div>
 
+            {/* 공휴일 자동조정 */}
+            <HolidayAdjustCard
+                key={team.id}
+                team={team}
+                shiftTypes={shiftTypes}
+                onSave={(value) => editTeam(team.id, { holidayAdjust: value })}
+            />
+
             {/* 빠른 이동 */}
             <div className="glass-card p-5">
                 <h2 className="font-semibold text-surface-800 dark:text-surface-200 mb-3">🔗 빠른 이동</h2>
@@ -266,6 +275,172 @@ export default function TeamDetail() {
                     </button>
                 </div>
             </div>
+        </div>
+    );
+}
+
+// ===== 공휴일 자동조정 설정 카드 =====
+const OFFSET_OPTIONS: { value: -1 | 0 | 1; label: string }[] = [
+    { value: -1, label: '전일' },
+    { value: 0, label: '당일' },
+    { value: 1, label: '익일' },
+];
+
+const MODE_OPTIONS: { value: HolidayAdjustMode; label: string; desc: string }[] = [
+    { value: 'default', label: '기본', desc: '당일 주간 근무 → 유급휴가(휴)' },
+    { value: 'custom', label: '사용자 정의', desc: '전일·당일·익일 규칙 직접 설정' },
+    { value: 'off', label: '끄기', desc: '공휴일에 조정하지 않음' },
+];
+
+function HolidayAdjustCard({ team, shiftTypes, onSave }: {
+    team: Team;
+    shiftTypes: ShiftType[];
+    onSave: (value: TeamHolidayAdjust) => Promise<void>;
+}) {
+    const saved: TeamHolidayAdjust = team.holidayAdjust ?? { mode: 'default', rules: [] };
+    const [mode, setMode] = useState<HolidayAdjustMode>(saved.mode);
+    const [rules, setRules] = useState<HolidayAdjustRule[]>(saved.rules ?? []);
+    const [saving, setSaving] = useState(false);
+
+    // 규칙 원본 코드 후보 (비번·유급휴가 제외 — 조정 대상은 실근무만)
+    const workCodes = shiftTypes
+        .filter(st => st.code !== CODE_OFF && st.code !== CODE_PAID_LEAVE)
+        .map(st => st.code);
+    // 대체 코드 후보 (근무종류 + 휴/비)
+    const replacementCodes = [...new Set([...shiftTypes.map(st => st.code), CODE_PAID_LEAVE, CODE_OFF])];
+
+    const isDirty = mode !== saved.mode
+        || (mode === 'custom' && JSON.stringify(rules) !== JSON.stringify(saved.rules ?? []));
+
+    const handleAddRule = () => {
+        setRules(prev => [...prev, {
+            dayOffset: 0,
+            originalCode: workCodes[0] ?? '',
+            replacementCode: CODE_PAID_LEAVE,
+        }]);
+    };
+
+    const handleRuleChange = (idx: number, patch: Partial<HolidayAdjustRule>) => {
+        setRules(prev => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+    };
+
+    const handleRemoveRule = (idx: number) => {
+        setRules(prev => prev.filter((_, i) => i !== idx));
+    };
+
+    const handleSave = async () => {
+        // 미완성·자기 자신 대체 규칙은 저장에서 제외
+        const validRules = rules.filter(r =>
+            r.originalCode && r.replacementCode && r.originalCode !== r.replacementCode,
+        );
+        setSaving(true);
+        try {
+            await onSave({ mode, rules: mode === 'custom' ? validRules : [] });
+            if (mode === 'custom') setRules(validRules);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <div className="glass-card p-5">
+            <div className="flex items-center justify-between mb-1">
+                <h2 className="font-semibold text-surface-800 dark:text-surface-200">🎌 공휴일 자동조정</h2>
+                {isDirty && (
+                    <button onClick={handleSave} disabled={saving} className="btn-primary btn-sm">
+                        {saving ? <div className="w-4 h-4 spinner" /> : '저장'}
+                    </button>
+                )}
+            </div>
+            <p className="text-xs text-surface-400 mb-3">
+                근무표 자동 생성 시 공휴일 전후 근무를 조정합니다. 이미 저장된 근무표에는 적용되지 않습니다.
+            </p>
+
+            {/* 모드 선택 */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                {MODE_OPTIONS.map(opt => (
+                    <button
+                        key={opt.value}
+                        onClick={() => setMode(opt.value)}
+                        className={`p-3 rounded-xl border text-left transition-colors ${mode === opt.value
+                            ? 'border-primary-400 dark:border-primary-500 bg-primary-50 dark:bg-primary-900/20'
+                            : 'border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 hover:bg-surface-100 dark:hover:bg-surface-700'
+                            }`}
+                    >
+                        <div className={`text-sm font-semibold ${mode === opt.value
+                            ? 'text-primary-700 dark:text-primary-300'
+                            : 'text-surface-700 dark:text-surface-300'
+                            }`}>
+                            {opt.label}
+                        </div>
+                        <div className="text-[11px] text-surface-500 dark:text-surface-400 mt-0.5">{opt.desc}</div>
+                    </button>
+                ))}
+            </div>
+
+            {mode === 'default' && (
+                <p className="text-xs text-surface-500 dark:text-surface-400">
+                    공휴일 당일 '주간에만' 근무가 유급휴가(휴)로 변경됩니다. 날짜별로 최소 1명의 주간 근무는 유지됩니다.
+                </p>
+            )}
+
+            {mode === 'custom' && (
+                <div className="space-y-2">
+                    {rules.length === 0 && (
+                        <p className="text-sm text-surface-400">규칙이 없습니다. 규칙을 추가하세요.</p>
+                    )}
+                    {rules.map((rule, idx) => (
+                        <div key={idx} className="flex flex-wrap items-center gap-2 bg-surface-50 dark:bg-surface-800 rounded-lg p-2">
+                            <select
+                                value={rule.dayOffset}
+                                onChange={e => handleRuleChange(idx, { dayOffset: Number(e.target.value) as -1 | 0 | 1 })}
+                                className="input-field text-sm px-2 py-1.5 w-auto"
+                                aria-label="적용 시점"
+                            >
+                                {OFFSET_OPTIONS.map(o => (
+                                    <option key={o.value} value={o.value}>공휴일 {o.label}</option>
+                                ))}
+                            </select>
+                            <select
+                                value={rule.originalCode}
+                                onChange={e => handleRuleChange(idx, { originalCode: e.target.value })}
+                                className="input-field text-sm px-2 py-1.5 w-auto"
+                                aria-label="원본 근무"
+                            >
+                                {!rule.originalCode && <option value="">선택</option>}
+                                {workCodes.map(code => (
+                                    <option key={code} value={code}>{code}</option>
+                                ))}
+                            </select>
+                            <span className="text-surface-400">→</span>
+                            <select
+                                value={rule.replacementCode}
+                                onChange={e => handleRuleChange(idx, { replacementCode: e.target.value })}
+                                className="input-field text-sm px-2 py-1.5 w-auto"
+                                aria-label="대체 근무"
+                            >
+                                {replacementCodes.filter(code => code !== rule.originalCode).map(code => (
+                                    <option key={code} value={code}>{code}</option>
+                                ))}
+                            </select>
+                            <button
+                                onClick={() => handleRemoveRule(idx)}
+                                className="btn-icon btn-ghost ml-auto text-red-500 dark:text-red-400"
+                                aria-label="규칙 삭제"
+                            >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    ))}
+                    <button onClick={handleAddRule} className="btn-secondary btn-sm">+ 규칙 추가</button>
+                    <p className="text-[11px] text-surface-400">
+                        당일 규칙이 전일·익일 규칙보다 우선하며, 셀당 한 번만 변경됩니다.
+                        '주간에만' 근무는 날짜별 최소 1명이 보호되어 변경되지 않을 수 있습니다.
+                    </p>
+                </div>
+            )}
         </div>
     );
 }

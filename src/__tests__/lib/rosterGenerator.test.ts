@@ -138,6 +138,136 @@ describe('adjustForHolidays', () => {
     });
 });
 
+describe('adjustForHolidays — 모드·사용자 정의 규칙 (Stage 7)', () => {
+    /** 직원별 코드 배열로 근무표 생성 헬퍼 */
+    const makeRoster = (rows: string[][]) => ({
+        year: 2026,
+        month: 3,
+        employees: rows.map((codes, i) => ({
+            employeeId: `e${i + 1}`,
+            employeeName: `직원${i + 1}`,
+            days: codes.map(c => ({ code: c, originalCode: c })),
+        })),
+    });
+
+    it('off 모드: 공휴일이 있어도 조정하지 않음', () => {
+        const roster = makeRoster([
+            ['주', '주', '주'],
+            ['야', '야', '야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [1, 2], shiftTypes, { mode: 'off' });
+
+        expect(adjusted.employees[0].days.map(d => d.code)).toEqual(['주', '주', '주']);
+        expect(adjusted.employees[1].days.map(d => d.code)).toEqual(['야', '야', '야']);
+    });
+
+    it('default 모드 명시: 설정 없이 호출한 결과와 동일 (하위 호환)', () => {
+        const roster = generateMonthlyRoster({
+            pattern: commonPattern,
+            employees,
+            year: 2026,
+            month: 3,
+        });
+
+        const implicit = adjustForHolidays(roster, [1, 15], shiftTypes);
+        const explicit = adjustForHolidays(roster, [1, 15], shiftTypes, { mode: 'default' });
+
+        expect(explicit).toEqual(implicit);
+    });
+
+    it('custom 당일 규칙: 매칭 코드만 대체, 규칙 없는 코드는 유지', () => {
+        const roster = makeRoster([
+            ['야', '야'],
+            ['주', '주'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [1], shiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: 0, originalCode: '야', replacementCode: '비' }],
+        });
+
+        expect(adjusted.employees[0].days[0]).toEqual({ code: '비', originalCode: '야', isManuallyChanged: false });
+        expect(adjusted.employees[0].days[1].code).toBe('야'); // 공휴일 아님
+        expect(adjusted.employees[1].days[0].code).toBe('주'); // 규칙 없음
+    });
+
+    it('custom 전일(-1) 규칙: 공휴일 전날 조정', () => {
+        const roster = makeRoster([
+            ['야', '야', '야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [3], shiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: -1, originalCode: '야', replacementCode: '비' }],
+        });
+
+        expect(adjusted.employees[0].days.map(d => d.code)).toEqual(['야', '비', '야']);
+    });
+
+    it('custom 익일(+1) 규칙: 월 경계 밖 대상은 무시', () => {
+        const roster = makeRoster([
+            ['야', '야', '야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [3], shiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: 1, originalCode: '야', replacementCode: '비' }],
+        });
+
+        // 3일이 마지막 날 → 익일(4일) 없음, 변경 없음·크래시 없음
+        expect(adjusted.employees[0].days.map(d => d.code)).toEqual(['야', '야', '야']);
+    });
+
+    it('연휴: 전후일 대상이 그 자체로 공휴일이면 당일 규칙이 우선', () => {
+        const roster = makeRoster([
+            ['야', '야', '야', '야', '야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [2, 3], shiftTypes, {
+            mode: 'custom',
+            rules: [
+                { dayOffset: 0, originalCode: '야', replacementCode: '휴' },
+                { dayOffset: 1, originalCode: '야', replacementCode: '비' },
+            ],
+        });
+
+        // 2·3일: 당일 규칙 '휴' (2일의 익일인 3일은 공휴일이므로 익일 규칙 미적용)
+        // 4일: 3일의 익일 → '비'
+        expect(adjusted.employees[0].days.map(d => d.code)).toEqual(['야', '휴', '휴', '비', '야']);
+    });
+
+    it('custom 규칙에서도 주간 최소 1명 보호', () => {
+        const roster = makeRoster([
+            ['주'],
+            ['야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [1], shiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: 0, originalCode: '주', replacementCode: '휴' }],
+        });
+
+        // 유일한 주간 근무자는 보호됨
+        expect(adjusted.employees[0].days[0].code).toBe('주');
+    });
+
+    it('custom 셀당 최대 1회 변경: 이미 바뀐 셀은 후순위 규칙이 건드리지 않음', () => {
+        // 3일은 4일 공휴일의 전일이자 2일 공휴일의 익일 — 전일 규칙이 먼저 바꾼 셀을
+        // 익일 규칙이 다시 바꾸면 안 됨
+        const roster = makeRoster([
+            ['야', '야', '야', '야', '야'],
+            ['비', '비', '주', '비', '비'], // 3일 주간 근무자 (최소 인력 보호가 개입하지 않도록 2명 확보)
+        ]);
+        const adjusted = adjustForHolidays(roster, [2, 4], shiftTypes, {
+            mode: 'custom',
+            rules: [
+                { dayOffset: -1, originalCode: '야', replacementCode: '주' },
+                { dayOffset: 1, originalCode: '주', replacementCode: '비' },
+            ],
+        });
+
+        // 직원1 3일: 전일 규칙으로 '야'→'주' 변경 후, 익일 규칙('주'→'비') 재적용 금지
+        expect(adjusted.employees[0].days.map(d => d.code)).toEqual(['주', '야', '주', '야', '야']);
+        // 직원2 3일: 아직 안 바뀐 셀이므로 익일 규칙 정상 적용 ('주'→'비')
+        expect(adjusted.employees[1].days[2].code).toBe('비');
+    });
+});
+
 describe('autoGenerateRosters', () => {
     it('3개월 연속 생성', () => {
         const rosters = autoGenerateRosters(

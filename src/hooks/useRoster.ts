@@ -8,6 +8,7 @@ import {
     saveRoster,
     getActivePattern,
     addHistoryEntry,
+    getTeam,
 } from '../lib/firestore';
 import {
     getHolidayDaysForMonth,
@@ -67,10 +68,11 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
                 month,
             });
 
-            // 3. 공휴일 조정
-            const [apiHolidays, customHolidays] = await Promise.all([
+            // 3. 공휴일 조정 (팀별 자동조정 설정 반영)
+            const [apiHolidays, customHolidays, team] = await Promise.all([
                 getHolidayDaysForMonth(year, month),
                 getCustomHolidays(orgId),
+                getTeam(orgId, teamId),
             ]);
 
             // 커스텀 공휴일 중 해당 월 필터
@@ -82,7 +84,7 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
             const allHolidayDays = [...new Set([...apiHolidays, ...customDays])];
 
             const adjusted = allHolidayDays.length > 0
-                ? adjustForHolidays(generated, allHolidayDays, shiftTypes)
+                ? adjustForHolidays(generated, allHolidayDays, shiftTypes, team?.holidayAdjust)
                 : generated;
 
             const newRoster: MonthlyRoster = {
@@ -232,8 +234,11 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
                 cycleCount,
             });
 
-            // 4. 커스텀 공휴일 한 번만 조회
-            const customHolidays = await getCustomHolidays(orgId);
+            // 4. 커스텀 공휴일·팀 자동조정 설정 한 번만 조회
+            const [customHolidays, team] = await Promise.all([
+                getCustomHolidays(orgId),
+                getTeam(orgId, teamId),
+            ]);
 
             // 5. 각 월에 대해 공휴일 조정 + 저장
             const savedMonths: { year: number; month: number }[] = [];
@@ -251,7 +256,7 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
                 const allHolidayDays = [...new Set([...apiHols, ...customDays])];
 
                 const adjusted = allHolidayDays.length > 0
-                    ? adjustForHolidays(gen, allHolidayDays, shiftTypes)
+                    ? adjustForHolidays(gen, allHolidayDays, shiftTypes, team?.holidayAdjust)
                     : gen;
 
                 // 기존 근무표가 있으면 병합 (빈 셀은 기존 데이터 유지)
