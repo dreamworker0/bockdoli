@@ -118,11 +118,8 @@ export interface OrgSettings {
     approvalLine?: string[];           // 9. 결재 직책 목록 (예: ['팀장','과장','국장','원장'])
 }
 
-/** @deprecated OrgSettings를 사용하세요 */
-export type TeamSettings = OrgSettings;
-
 export const DEFAULT_ORG_SETTINGS: OrgSettings = {
-    jobType: '생활지원',
+    jobType: '교대직',
     weekStart: '일요일',
     weeklyHoliday: '일요일',
     workHoursSystem: '일반',
@@ -131,9 +128,6 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
     legalHoursCalcMethod: '기본',
     approvalLine: ['팀장', '과장', '국장', '원장'],
 };
-
-/** @deprecated DEFAULT_ORG_SETTINGS를 사용하세요 */
-export const DEFAULT_TEAM_SETTINGS = DEFAULT_ORG_SETTINGS;
 
 // ===== 직원 =====
 export interface Employee {

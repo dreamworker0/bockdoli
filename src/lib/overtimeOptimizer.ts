@@ -5,7 +5,7 @@
  * 목표 S1 달성을 위해 주 52h 한도 내에서 최적 연장근로를 추천
  * 순수 함수 — Firebase 의존 없음
  */
-import type { ShiftType, TeamSettings, MonthlyRoster, WeekSummary } from '../types';
+import type { ShiftType, OrgSettings, MonthlyRoster, WeekSummary } from '../types';
 import {
     calculateMonthlySettlement,
     splitIntoWeeks,
@@ -64,7 +64,7 @@ export interface TeamAnalysisResult {
 export function analyzeTeam(
     roster: MonthlyRoster,
     shiftTypes: ShiftType[],
-    settings: TeamSettings,
+    settings: OrgSettings,
     holidayDays: number[],
 ): EmployeeAnalysis[] {
     return roster.employees.map(emp => {
@@ -94,7 +94,7 @@ export function analyzeTeam(
 export function generateRecommendations(
     roster: MonthlyRoster,
     shiftTypes: ShiftType[],
-    settings: TeamSettings,
+    settings: OrgSettings,
     holidayDays: number[],
     targetS1: number,
     strategy: Strategy = 'balanced',

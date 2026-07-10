@@ -5,7 +5,7 @@
  * 순수 함수만 — Firebase 의존 없음
  */
 
-import type { ShiftType, TeamSettings, WeekSummary, PremiumPay } from '../types';
+import type { ShiftType, OrgSettings, WeekSummary, PremiumPay } from '../types';
 import {
     WEEKLY_STANDARD_HOURS,
     CODE_OFF,
@@ -96,7 +96,7 @@ export function buildShiftMap(shiftTypes: ShiftType[]): Record<string, ShiftType
 export function getCodeHours(
     code: string,
     shiftMap: Record<string, ShiftType>,
-    settings: TeamSettings,
+    settings: OrgSettings,
 ): { workHours: number; nightHours: number; isWorkDay: boolean } {
     if (!code || code === CODE_OFF) {
         return { workHours: 0, nightHours: 0, isWorkDay: false };
@@ -126,7 +126,7 @@ export interface SettlementInput {
     year: number;
     month: number;
     shiftTypes: ShiftType[];
-    settings: TeamSettings;
+    settings: OrgSettings;
     /** 공휴일 날짜 (해당 월, 1-based day 배열) */
     holidayDays: number[];
     /** 일별 시간 override: dayIdx → overrideValue */

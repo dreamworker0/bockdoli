@@ -5,7 +5,7 @@
  * 순수 함수만 — Firebase 의존 없음
  */
 
-import type { ShiftType, TeamSettings, ValidationResult } from '../types';
+import type { ShiftType, OrgSettings, ValidationResult } from '../types';
 import type { GeneratedRoster } from './rosterGenerator';
 import {
     WEEKLY_MAX_HOURS,
@@ -26,7 +26,7 @@ import { calcLegalBreak, calcTotalSpan, parseTime } from './calculations';
 export interface ValidateInput {
     roster: GeneratedRoster;
     shiftTypes: ShiftType[];
-    settings: TeamSettings;
+    settings: OrgSettings;
     holidayDays: number[];
 }
 
