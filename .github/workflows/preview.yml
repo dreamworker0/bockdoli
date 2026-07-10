@@ -4,6 +4,12 @@ on:
   pull_request:
     branches: [main]
 
+# action-hosting-deploy가 체크런 생성·PR 코멘트 작성에 필요
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
 jobs:
   preview:
     if: github.event.pull_request.head.repo.full_name == github.repository
