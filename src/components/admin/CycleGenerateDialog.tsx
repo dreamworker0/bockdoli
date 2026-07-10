@@ -28,7 +28,6 @@ export default function CycleGenerateDialog({
 
     // lastRosterEndDate가 비동기로 로드되면 시작일 업데이트
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- sync from prop
         if (lastRosterEndDate) setStartDate(lastRosterEndDate);
     }, [lastRosterEndDate]);
 
@@ -65,8 +64,12 @@ export default function CycleGenerateDialog({
     }, [startDate, totalDays]);
 
     const handleGenerate = async () => {
-        await onGenerate(startDate, cycleCount);
-        onClose();
+        try {
+            await onGenerate(startDate, cycleCount);
+        } finally {
+            // 성공·실패와 무관하게 닫기 — 결과는 토스트로 안내됨
+            onClose();
+        }
     };
 
     if (!open) return null;
