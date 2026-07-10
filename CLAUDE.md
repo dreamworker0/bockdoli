@@ -66,4 +66,4 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 
 ## 보류 중인 작업
 
-- **Stage 7 (공휴일 전후 근무 자동조정)**: 시설별 명절·휴관 처리 편차가 커서 보류. 기본 규칙 합의 후 사용자 정의 방식으로 구현 예정. 재개 시 `~/.claude/plans/robust-coalescing-peacock.md` 참조.
+- 현재 없음. Stage 7(공휴일 전후 근무 자동조정)은 2026-07-11 구현 완료 — 팀별 설정(`Team.holidayAdjust`: 기본/사용자 정의/끄기), 상세는 `CHANGELOG.md` 참조.

@@ -96,11 +96,32 @@ export interface ShiftType {
     sortOrder?: number;
 }
 
+// ===== 공휴일 자동조정 (팀별) =====
+export type HolidayAdjustMode = 'default' | 'custom' | 'off';
+
+export interface HolidayAdjustRule {
+    /** 공휴일 기준 상대 일수 (-1: 전일, 0: 당일, 1: 익일) */
+    dayOffset: -1 | 0 | 1;
+    /** 공휴일(±offset)에 이 코드가 배정되면 */
+    originalCode: string;
+    /** 이 코드로 변경 */
+    replacementCode: string;
+}
+
+export interface TeamHolidayAdjust {
+    /** default: 당일 주간근무→휴(기본) · custom: 사용자 정의 규칙 · off: 조정 안 함 */
+    mode: HolidayAdjustMode;
+    /** custom 모드에서 적용할 규칙 목록 */
+    rules?: HolidayAdjustRule[];
+}
+
 // ===== 팀 =====
 export interface Team {
     id: string;
     name: string;
     jobType: string;       // 직군 (생활지원, 사무, 조리 등)
+    /** 공휴일 자동조정 설정 (없으면 default 모드) */
+    holidayAdjust?: TeamHolidayAdjust;
     createdAt?: Timestamp;
     updatedAt?: Timestamp;
 }

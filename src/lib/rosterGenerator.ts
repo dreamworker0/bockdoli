@@ -5,7 +5,7 @@
  * 순수 함수만 — Firebase 의존 없음
  */
 
-import type { Pattern, Employee, RosterCell, ShiftType } from '../types';
+import type { Pattern, Employee, RosterCell, ShiftType, TeamHolidayAdjust } from '../types';
 import { CODE_PAID_LEAVE, CODE_OFF, AUTO_GENERATE_MONTHS } from './constants';
 import { formatYearMonth } from './dateUtils';
 import { getCommonPatternCode, getIndividualPatternCode } from './patternIndexing';
@@ -93,38 +93,40 @@ export function generateMonthlyRoster(input: GenerateRosterInput): GeneratedRost
 //  공휴일 자동 조정
 // ═══════════════════════════════════════════
 
-export interface HolidayAdjustRule {
-    /** 공휴일에 이 코드가 배정되면 → 대체 코드로 변경 */
-    originalCode: string;
-    replacementCode: string;
-}
-
 /**
- * 근무표의 공휴일 셀을 자동 조정
- * 기본 규칙: 공휴일에 일반 근무 코드 → 유급휴가('휴')로 변경
+ * 근무표의 공휴일(전후일 포함) 셀을 자동 조정
+ *
+ * 모드 (팀 설정 `Team.holidayAdjust`, 미설정 시 default):
+ * - `default`: 공휴일 당일 '주간에만' 근무 → 유급휴가('휴') (최소 1명 보호)
+ * - `custom`: 사용자 정의 규칙(dayOffset -1/0/+1) 적용.
+ *   당일(0) 규칙 우선 → 전일(-1) → 익일(+1), 셀당 최대 1회 변경,
+ *   전후일 대상이 그 자체로 공휴일이면 당일 규칙이 담당하므로 건너뜀.
+ * - `off`: 조정하지 않음
  *
  * @param roster 생성된 근무표
  * @param holidayDays 공휴일 날짜 배열 (1-based)
  * @param shiftTypes 근무종류 목록
- * @param customRules 커스텀 조정 규칙 (없으면 기본 규칙 적용)
+ * @param holidayAdjust 팀별 공휴일 자동조정 설정 (없으면 default 모드)
  * @returns 조정된 근무표 (원본 수정하지 않고 새 객체 반환)
  */
 export function adjustForHolidays(
     roster: GeneratedRoster,
     holidayDays: number[],
     shiftTypes: ShiftType[],
-    customRules?: HolidayAdjustRule[],
+    holidayAdjust?: TeamHolidayAdjust,
 ): GeneratedRoster {
-    const holidaySet = new Set(holidayDays);
+    const mode = holidayAdjust?.mode ?? 'default';
+    if (mode === 'off') return roster;
 
-    // 주간에만 근무 코드 (비번·유급휴가 제외)
+    const holidaySet = new Set(holidayDays);
+    const daysInMonth = roster.employees[0]?.days.length ?? 0;
+
+    // 주간에만 근무 코드 (비번·유급휴가 제외) — 최소 인력 보호 대상
     const dayShiftCodes = new Set(
         shiftTypes
             .filter(st => st.group === '주간에만' && st.code !== CODE_OFF && st.code !== CODE_PAID_LEAVE)
             .map(st => st.code),
     );
-
-
 
     const adjusted: GeneratedRoster = {
         ...roster,
@@ -134,54 +136,75 @@ export function adjustForHolidays(
         })),
     };
 
-    // 공휴일별로 최소 인력 보호 처리
-    for (const dayNum of holidaySet) {
-        const dayIdx = dayNum - 1;
-
-        // 1) 해당 날의 주간에만(dayShift) 근무자 수 카운트
-        //    adjustForHolidays는 '주간에만' 근무만 '휴'로 바꾸므로 해당 그룹만 카운트
-        let dayShiftWorkers = 0;
-
+    // 날짜별 주간 근무자 수 (최소 인력 보호용)
+    const dayShiftWorkers: number[] = Array.from({ length: daysInMonth }, (_, d) => {
+        let n = 0;
         for (const emp of adjusted.employees) {
-            const code = emp.days[dayIdx]?.code || '';
-            if (dayShiftCodes.has(code)) dayShiftWorkers++;
+            if (dayShiftCodes.has(emp.days[d]?.code || '')) n++;
         }
+        return n;
+    });
 
-        // 2) 각 직원의 근무를 공휴일 조정 (최소 인력 보호)
-        for (let empIdx = 0; empIdx < adjusted.employees.length; empIdx++) {
-            const cell = adjusted.employees[empIdx].days[dayIdx];
-            if (!cell) continue;
+    /** 셀 교체 시도 — 주간 최소 1명 보호. 성공 시 true */
+    const applyChange = (empIdx: number, dayIdx: number, replacementCode: string): boolean => {
+        const cell = adjusted.employees[empIdx].days[dayIdx];
+        if (dayShiftCodes.has(cell.code)) {
+            if (dayShiftWorkers[dayIdx] <= 1) return false; // 마지막 1명은 보호
+            dayShiftWorkers[dayIdx]--;
+        }
+        if (dayShiftCodes.has(replacementCode)) dayShiftWorkers[dayIdx]++;
+        adjusted.employees[empIdx].days[dayIdx] = {
+            code: replacementCode,
+            originalCode: cell.code,
+            isManuallyChanged: false,
+        };
+        return true;
+    };
 
-            const code = cell.code;
-            if (!code || code === CODE_OFF || code === CODE_PAID_LEAVE) continue;
-
-            // 커스텀 규칙
-            if (customRules) {
-                const rule = customRules.find(r => r.originalCode === code);
-                if (rule) {
-                    // 커스텀 규칙에서도 주간 최소 인력 보호
-                    if (dayShiftCodes.has(code) && dayShiftWorkers <= 1) {
-                        continue; // 최소 인력 보호 — 변경하지 않음
-                    }
-                    adjusted.employees[empIdx].days[dayIdx] = {
-                        code: rule.replacementCode,
-                        originalCode: code,
-                        isManuallyChanged: false,
-                    };
-                    if (dayShiftCodes.has(code)) dayShiftWorkers--;
+    if (mode === 'default') {
+        // 기본 규칙: 공휴일 당일, 주간 근무 → 유급휴가 (최소 1명 유지)
+        for (const dayNum of holidaySet) {
+            const dayIdx = dayNum - 1;
+            if (dayIdx < 0 || dayIdx >= daysInMonth) continue;
+            for (let empIdx = 0; empIdx < adjusted.employees.length; empIdx++) {
+                const code = adjusted.employees[empIdx].days[dayIdx]?.code;
+                if (code && dayShiftCodes.has(code)) {
+                    applyChange(empIdx, dayIdx, CODE_PAID_LEAVE);
                 }
-                continue;
             }
+        }
+        return adjusted;
+    }
 
-            // 기본 규칙: 주간 근무 → 유급휴가 (단, 최소 1명은 유지)
-            if (dayShiftCodes.has(code)) {
-                if (dayShiftWorkers <= 1) continue; // 마지막 1명은 보호
-                adjusted.employees[empIdx].days[dayIdx] = {
-                    code: CODE_PAID_LEAVE,
-                    originalCode: code,
-                    isManuallyChanged: false,
-                };
-                dayShiftWorkers--;
+    // 사용자 정의 규칙: 당일(0) → 전일(-1) → 익일(+1) 순으로 적용
+    const rules = holidayAdjust?.rules ?? [];
+    const changedCells = new Set<string>(); // `${empIdx}:${dayIdx}` — 셀당 최대 1회 변경
+    const offsetOrder: (-1 | 0 | 1)[] = [0, -1, 1];
+    const sortedHolidays = [...holidaySet].sort((a, b) => a - b);
+
+    for (const offset of offsetOrder) {
+        const offsetRules = rules.filter(r => r.dayOffset === offset);
+        if (offsetRules.length === 0) continue;
+
+        for (const holiday of sortedHolidays) {
+            const targetDay = holiday + offset;
+            if (targetDay < 1 || targetDay > daysInMonth) continue; // 월 경계 밖
+            if (offset !== 0 && holidaySet.has(targetDay)) continue; // 연휴 — 당일 규칙이 담당
+            const dayIdx = targetDay - 1;
+
+            for (let empIdx = 0; empIdx < adjusted.employees.length; empIdx++) {
+                const key = `${empIdx}:${dayIdx}`;
+                if (changedCells.has(key)) continue;
+
+                const code = adjusted.employees[empIdx].days[dayIdx]?.code;
+                if (!code || code === CODE_OFF || code === CODE_PAID_LEAVE) continue;
+
+                const rule = offsetRules.find(r => r.originalCode === code);
+                if (!rule || rule.replacementCode === code) continue;
+
+                if (applyChange(empIdx, dayIdx, rule.replacementCode)) {
+                    changedCells.add(key);
+                }
             }
         }
     }
