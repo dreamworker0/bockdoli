@@ -3,10 +3,13 @@
  * 모드 선택(patternMode)·저장 상태(saving)는 TeamWizard가 소유하고,
  * 템플릿 목록 로딩 상태만 이 컴포넌트가 관리한다.
  */
-import { useState, useCallback } from 'react';
+import { useState, useCallback, Suspense } from 'react';
 import { getTemplatesByTeamSize, type PatternTemplate } from '../../../lib/patternTemplates';
-import AiPatternDialog from '../AiPatternDialog';
+import { lazyWithRetry } from '../../../lib/lazyWithRetry';
 import type { GeneratedShiftType } from '../../../lib/aiPatternGenerator';
+
+// AI 패턴 다이얼로그는 firebase/ai를 끌고 오므로 AI 모드 선택 시에만 로드
+const AiPatternDialog = lazyWithRetry(() => import('../AiPatternDialog'));
 
 /** 패턴 생성 모드 (null = 미선택) */
 export type PatternMode = 'template' | 'ai' | 'manual' | null;
@@ -223,15 +226,17 @@ export default function Step3PatternSetup({
                             ← 돌아가기
                         </button>
                     </div>
-                    <AiPatternDialog
-                        inline
-                        teamSize={teamSize}
-                        staffNames={staffNames}
-                        jobType={jobType}
-                        shiftTypes={[]}
-                        onApply={onAiApply}
-                        onClose={() => onPatternModeChange(null)}
-                    />
+                    <Suspense fallback={<div className="flex items-center justify-center py-10"><div className="w-8 h-8 spinner" /></div>}>
+                        <AiPatternDialog
+                            inline
+                            teamSize={teamSize}
+                            staffNames={staffNames}
+                            jobType={jobType}
+                            shiftTypes={[]}
+                            onApply={onAiApply}
+                            onClose={() => onPatternModeChange(null)}
+                        />
+                    </Suspense>
                 </div>
             )}
 

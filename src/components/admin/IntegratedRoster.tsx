@@ -69,11 +69,14 @@ export default function IntegratedRoster() {
          
         setLoading(true);
 
+        // 기관 설정은 팀과 무관하므로 1회만 조회
+        const settingsPromise = getOrgSettings(orgId);
+
         const promises = selectedTeams.map(async (tid) => {
             const team = teams.find(t => t.id === tid);
             const [roster, settings, shiftTypes] = await Promise.all([
                 getRoster(orgId, tid, year, month),
-                getOrgSettings(orgId),
+                settingsPromise,
                 getShiftTypes(orgId, tid),
             ]);
             if (!roster || !settings) return null;

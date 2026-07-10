@@ -4,14 +4,9 @@
  */
 import { db } from '../firebase';
 import {
-    collection,
     doc,
     setDoc,
     getDoc,
-    deleteDoc,
-    query,
-    where,
-    getDocs,
     serverTimestamp,
 } from 'firebase/firestore';
 
@@ -57,27 +52,4 @@ export async function getSharedLink(token: string): Promise<SharedLink | null> {
     const snap = await getDoc(doc(db, COL, token));
     if (!snap.exists()) return null;
     return { ...snap.data(), id: snap.id } as SharedLink;
-}
-
-/** 팀+월 기준 공유 링크 목록 */
-export async function getSharedLinksForRoster(
-    orgId: string,
-    teamId: string,
-    year: number,
-    month: number,
-): Promise<SharedLink[]> {
-    const q = query(
-        collection(db, COL),
-        where('orgId', '==', orgId),
-        where('teamId', '==', teamId),
-        where('year', '==', year),
-        where('month', '==', month),
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map(d => ({ ...d.data(), id: d.id }) as SharedLink);
-}
-
-/** 공유 링크 삭제 */
-export async function deleteSharedLink(token: string): Promise<void> {
-    await deleteDoc(doc(db, COL, token));
 }

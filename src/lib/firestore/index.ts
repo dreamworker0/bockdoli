@@ -26,7 +26,6 @@ export {
     subscribePendingOrganizations,
     subscribeApprovedOrganizations,
     subscribeRejectedOrganizations,
-    getRejectedOrganizations,
     getDeletedOrganizations,
     getApprovedOrganizations,
     approveOrganization,
@@ -99,7 +98,6 @@ export {
     subscribeEmployees,
     subscribeEmployeesByTeam,
     linkEmployeeToUser,
-    unlinkEmployee,
     batchCreateEmployees,
     getUnassignedEmployees,
     subscribeUnassignedEmployees,
@@ -151,8 +149,6 @@ export {
 export {
     createSharedLink,
     getSharedLink,
-    getSharedLinksForRoster,
-    deleteSharedLink,
 } from './sharedLinks';
 export type { SharedLink } from './sharedLinks';
 

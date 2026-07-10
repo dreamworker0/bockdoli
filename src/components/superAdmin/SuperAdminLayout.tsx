@@ -1,17 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { logout } from '../../lib/auth';
 import { subscribePendingOrganizations, subscribeApprovedOrganizations, subscribeFeedbacks } from '../../lib/firestore';
 import { SA_TEST_ROLE_KEY } from '../../App';
 import { useTheme } from '../../contexts/ThemeContext';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 
-
-import OrgApplicationList from './OrgApplicationList';
-import OrgManagement from './OrgManagement';
-import FeedbackManagement from './FeedbackManagement';
-import SuperAdminManager from './SuperAdminManager';
-import AiModelComparison from './AiModelComparison';
+// Lazy-load 슈퍼관리자 페이지 (AiModelComparison은 firebase/ai, OrgApplicationList는 emailjs를 끌고 옴)
+const OrgApplicationList = lazyWithRetry(() => import('./OrgApplicationList'));
+const OrgManagement = lazyWithRetry(() => import('./OrgManagement'));
+const FeedbackManagement = lazyWithRetry(() => import('./FeedbackManagement'));
+const SuperAdminManager = lazyWithRetry(() => import('./SuperAdminManager'));
+const AiModelComparison = lazyWithRetry(() => import('./AiModelComparison'));
 
 
 function NavItem({ to, icon, label, badge }: { to: string; icon: React.ReactNode; label: string; badge?: number }) {
@@ -218,15 +219,17 @@ export default function SuperAdminLayout() {
 
                 {/* 페이지 콘텐츠 */}
                 <div className="flex-1 p-4 lg:p-6 overflow-y-auto">
-                    <Routes>
-                        <Route path="dashboard" element={<div className="space-y-6"><h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">운영 대시보드</h1><div className="glass-card p-8 text-center"><div className="text-5xl mb-4">📊</div><p className="text-surface-500 dark:text-surface-400">새로운 대시보드를 구성하세요.</p></div></div>} />
-                        <Route path="applications" element={<OrgApplicationList />} />
-                        <Route path="organizations" element={<OrgManagement />} />
-                        <Route path="feedbacks" element={<FeedbackManagement />} />
-                        <Route path="admins" element={<SuperAdminManager />} />
-                        <Route path="ai-compare" element={<AiModelComparison />} />
-                        <Route path="" element={<Navigate to="applications" replace />} />
-                    </Routes>
+                    <Suspense fallback={<div className="flex items-center justify-center py-20"><div className="w-8 h-8 spinner" /></div>}>
+                        <Routes>
+                            <Route path="dashboard" element={<div className="space-y-6"><h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">운영 대시보드</h1><div className="glass-card p-8 text-center"><div className="text-5xl mb-4">📊</div><p className="text-surface-500 dark:text-surface-400">새로운 대시보드를 구성하세요.</p></div></div>} />
+                            <Route path="applications" element={<OrgApplicationList />} />
+                            <Route path="organizations" element={<OrgManagement />} />
+                            <Route path="feedbacks" element={<FeedbackManagement />} />
+                            <Route path="admins" element={<SuperAdminManager />} />
+                            <Route path="ai-compare" element={<AiModelComparison />} />
+                            <Route path="" element={<Navigate to="applications" replace />} />
+                        </Routes>
+                    </Suspense>
                 </div>
             </main>
         </div>

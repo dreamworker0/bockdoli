@@ -18,7 +18,6 @@ import {
 } from '../../lib/firestore';
 import type { Employee, Organization } from '../../types';
 import EmployeeFormModal, { type EmployeeFormValues } from './EmployeeFormModal';
-import * as XLSX from 'xlsx';
 
 export default function EmployeeManager() {
     const { userData } = useAuth();
@@ -249,6 +248,8 @@ export default function EmployeeManager() {
         const file = e.target.files?.[0];
         if (!file || !orgId) return;
         try {
+            // xlsx는 무거워서(≈140KB gzip) 가져오기 실행 시점에만 로드
+            const XLSX = await import('xlsx');
             const data = await file.arrayBuffer();
             const wb = XLSX.read(data);
             const ws = wb.Sheets[wb.SheetNames[0]];

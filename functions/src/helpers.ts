@@ -1,9 +1,7 @@
 /**
  * helpers — Cloud Functions 공통 유틸리티
- * 구조화 로깅, HTTP 에러 래퍼, Callable 에러 래퍼
+ * 구조화 로깅
  */
-import type { Request, Response } from "express";
-
 type Severity = "INFO" | "WARNING" | "ERROR";
 
 /**
@@ -30,45 +28,4 @@ export function log(
     } else {
         console.log(JSON.stringify(entry));
     }
-}
-
-/**
- * onRequest 핸들러용 에러 래퍼
- * try-catch를 감싸서 일관된 에러 응답과 구조화 로깅 제공
- */
-export function wrapHttps(
-    functionName: string,
-    handler: (req: Request, res: Response) => Promise<void>
-): (req: Request, res: Response) => Promise<void> {
-    return async (req: Request, res: Response) => {
-        try {
-            await handler(req, res);
-        } catch (err: any) {
-            log("ERROR", functionName, err.message, {
-                stack: err.stack,
-                method: req.method,
-                path: req.path,
-            });
-            if (!res.headersSent) {
-                res.status(500).json({ error: `${functionName} 처리 중 오류가 발생했습니다.` });
-            }
-        }
-    };
-}
-
-/**
- * onCall / onDocumentCreated 등 비-HTTP 핸들러용 에러 래퍼
- */
-export function wrapHandler(
-    functionName: string,
-    handler: (...args: any[]) => Promise<any>
-): (...args: any[]) => Promise<any> {
-    return async (...args: any[]) => {
-        try {
-            return await handler(...args);
-        } catch (err: any) {
-            log("ERROR", functionName, err.message, { stack: err.stack });
-            throw err; // 호출자에게 에러 전파
-        }
-    };
 }

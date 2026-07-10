@@ -41,6 +41,7 @@ export default defineConfig({
           'firebase-auth': ['firebase/app', 'firebase/auth'],
           'firebase-db': ['firebase/firestore', 'firebase/storage'],
           'firebase-messaging': ['firebase/messaging'],
+          'firebase-ai': ['firebase/ai'],
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'xlsx': ['xlsx'],
           'sentry': ['@sentry/react'],
