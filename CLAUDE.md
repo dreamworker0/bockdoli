@@ -1,0 +1,69 @@
+# 복돌이 (bockdoli)
+
+복지시설 교대근무 관리 SaaS. React 19 + TypeScript(strict) + Vite + TailwindCSS v3 + Firebase(Firestore/Auth/Functions/Hosting), PWA. 프론트는 `src/`, 백엔드는 `functions/src/*.ts`(Cloud Functions, 서울 리전).
+
+## ⚠️ Node 22 필수 (가장 중요한 제약)
+
+빌드·테스트·배포는 **반드시 Node 22**로 실행한다. **Node 24는 `vite build`에서 Rollup 스택 오버플로우로 크래시**한다. 이 머신은 fnm을 사용하므로 PowerShell에서 다음 형태로 래핑한다(`.cmd` 확장자 필요):
+
+```powershell
+fnm exec --using 22 -- npm.cmd run build
+fnm exec --using 22 -- npx.cmd vitest run
+fnm exec --using 22 -- npx.cmd tsc --noEmit
+```
+
+## 명령어
+
+| 작업 | 명령 (Node 22 래핑 필수) |
+|------|------|
+| 개발 서버 | `fnm exec --using 22 -- npm.cmd run dev` |
+| 빌드 | `fnm exec --using 22 -- npm.cmd run build` (prebuild: SW 설정 생성, postbuild: 번들 크기 검사) |
+| 단위 테스트 | `fnm exec --using 22 -- npx.cmd vitest run` |
+| 타입체크 | `fnm exec --using 22 -- npx.cmd tsc --noEmit` |
+| 린트 | `fnm exec --using 22 -- npm.cmd run lint` |
+| E2E | `fnm exec --using 22 -- npm.cmd run test:e2e` (dev 서버 실행 중이어야 함) |
+| 배포 | `firebase deploy --except firestore:indexes --non-interactive` (인덱스는 변경 시에만 별도) |
+
+## 🧮 정산(수당 계산) 변경 시 필수 절차
+
+`src/lib/settlementCalc.ts`, `calculations.ts`, `overtimeOptimizer.ts`, `validators.ts`를 수정하면:
+
+1. 관련 vitest를 반드시 실행한다.
+2. **원본 수치와 대조한다**: `docs/manual.pdf`(pypdf로 텍스트 추출 가능, poppler 설치됨) + `docs/roster.xlsx`가 기준. `/verify-settlement` 스킬 참조.
+3. 결과 수치가 바뀌면 의도된 변경인지 확인하고 `CHANGELOG.md`에 기록한다.
+
+참고: 2026-07에 정산 로직이 **의도적으로** 변경됨(연장근로 일 8h 기준 복원, 휴일 이중계상 제거, 유연근무제 역일수 기준). 과거 수치와 다르다고 무조건 버그가 아니다 — `CHANGELOG.md`와 `docs/2026-07-01개선사항.md` 참조.
+
+## 절대 규칙
+
+- `alert()` / `confirm()` / `prompt()` **금지** → `useToast` 훅, `ConfirmModal` 컴포넌트 사용
+- 인라인 색상엔 **`dark:` 변형 필수** (공통 클래스 `glass-card`, `btn-*`, `badge-*`, `input-field`는 이미 포함)
+- 모든 Firestore 쿼리에 `organizationId` 격리 조건 필수 (멀티테넌트)
+- 새 npm 라이브러리 추가 금지 — 기존 스택으로 해결
+- 새 파일은 `.tsx`/`.ts` (strict 모드, `any` 지양)
+- 커밋 메시지는 한글, `feat:`/`fix:`/`refactor:` 등 타입 접두사 사용. `main` 직접 push 금지(PR 경유)
+
+## 상세 규칙 문서 (.agent/rules/ — 해당 작업 시 먼저 읽을 것)
+
+| 작업 | 문서 |
+|------|------|
+| 코드 작성 전반 (구조·훅 목록·네이밍·패턴) | `.agent/rules/coding-conventions.md` |
+| UI/컴포넌트 (색상 토큰·다크모드 매핑·레이아웃) | `.agent/rules/design-system.md` |
+| TypeScript 규칙 | `.agent/rules/typescript.md` |
+| `firestore.rules` / `storage.rules` 수정 | `.agent/rules/firestore-rules.md` |
+| Cloud Functions (`functions/src/`) | `.agent/rules/cloud-functions.md` |
+| PWA (SW·매니페스트·업데이트 프롬프트) | `.agent/rules/pwa.md` |
+
+작업 유형별 절차 가이드는 `.agent/skills/`(add-component, add-hook, add-firestore-fn, add-cloud-function, add-unit-test, add-e2e-test, dark-mode-audit, debug-sentry, cleanup)에 있다. `/` 스킬로도 호출 가능(`.claude/skills/`가 래핑).
+
+## 도메인 문서 (docs/)
+
+- `manual.pdf` — 수당 계산 공식 원본 (정산 검증 기준)
+- `roster.xlsx`, `pattern.xlsx` — 원본 근무표·패턴 데이터 (정산 검증 기준)
+- `roster-rules.md` — 근무표 편성 규칙
+- `requirements.md`, `program_blueprint.md`, `구현계획서.md` — 기획 문서
+- `CHANGELOG.md`(루트), `docs/2026-07-01개선사항.md` — 2026-07 전면 개편 기록
+
+## 보류 중인 작업
+
+- **Stage 7 (공휴일 전후 근무 자동조정)**: 시설별 명절·휴관 처리 편차가 커서 보류. 기본 규칙 합의 후 사용자 정의 방식으로 구현 예정. 재개 시 `~/.claude/plans/robust-coalescing-peacock.md` 참조.

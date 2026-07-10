@@ -12,34 +12,35 @@ src/components/
 ├── admin/       ← 기관관리자 전용 (AdminLayout 하위 라우트)
 ├── employee/    ← 기관직원 전용 (EmployeeLayout 하위 라우트)
 ├── auth/        ← 인증/온보딩 (로그인, 초대코드, 기관신청)
-├── common/      ← 공통 UI 컴포넌트 (알림벨, 캘린더 등)
+├── common/      ← 공통 UI 컴포넌트 (알림벨, 확인 모달 등)
+├── help/        ← 도움말 페이지 (관리자/직원)
+├── shared/      ← 비인증 공유 페이지 (SharedRosterView 등)
 ├── superAdmin/  ← 슈퍼관리자 전용 (SuperAdminLayout 하위 라우트)
 ```
 
 ## 이미 있는 컴포넌트 이름 패턴
 
-- **Layout**: `AdminLayout.jsx`, `EmployeeLayout.jsx`, `SuperAdminLayout.jsx`
+- **Layout**: `AdminLayout.tsx`, `EmployeeLayout.tsx`, `SuperAdminLayout.tsx`
   - 사이드바, 탭 네비게이션, 라우팅을 포함하는 최상위 레이아웃
-- **목록/관리**: `DriveLogList.jsx`, `VehicleManager.jsx`, `EmployeeManager.jsx`
-- **폼**: `DriveLogForm.jsx`
-- **대시보드**: `TodayDashboard.jsx`, `MonthlyReport.jsx`
-- **페이지**: `LoginPage.jsx`, `InviteCodePage.jsx`, `OrgApplicationPage.jsx`
+- **목록/관리**: `EmployeeManager.tsx`, `HolidayManager.tsx`, `OrgManagement.tsx`
+- **폼/모달**: `EmployeeFormModal.tsx`, `AiPatternDialog.tsx`
+- **대시보드**: `AdminDashboard.tsx`, `EmployeeDashboard.tsx`
+- **페이지**: `MonthlyRosterPage.tsx`, `LoginPage.tsx`, `InviteCodePage.tsx`
 
 ### 공통 컴포넌트 (`common/`) — 새 컴포넌트 추가 전 재사용 여부 확인
 
 | 컴포넌트 | 역할 |
 |---------|------|
 | `ConfirmModal` | 확인/취소 모달, 텍스트 입력 모달 (type: confirm/input) |
-| `CalendarGrid` | 달력 그리드 UI |
-| `ReservationCalendar` | 예약 달력 (관리자/직원 공용) |
-| `ReservationSidePanel` | 예약 사이드 패널 |
-| `VehicleTimelineBar` | 차량별 예약 타임라인 바 |
+| `MonthPicker` | 월 선택 UI |
+| `PatternQualityPanel` | 패턴 품질 미리보기 패널 |
 | `NotificationBell` | 알림 벨 아이콘 + 드롭다운 |
 | `ErrorBoundary` | React 에러 경계 |
 | `OfflineBanner` | 오프라인 상태 안내 배너 |
 | `Skeleton` | 로딩 스켈레톤 |
 | `FeedbackForm` | 사용자 피드백 폼 |
-| `UserManual` | 사용 설명서 |
+| `PinLock` | PIN 잠금 화면 |
+| `InAppBrowserGuard` | 인앱 브라우저 안내 |
 | `InstallPrompt` / `IOSInstallPrompt` | PWA 설치 안내 |
 | `UpdatePrompt` | 앱 업데이트 안내 |
 
@@ -47,9 +48,9 @@ src/components/
 
 ### 1. 파일 생성
 
-적절한 하위 폴더에 `PascalCase.jsx` 파일을 생성합니다.
+적절한 하위 폴더에 `PascalCase.tsx` 파일을 생성합니다.
 
-```jsx
+```tsx
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -80,7 +81,7 @@ export default function NewComponent() {
 - **배지(Badge) 클래스 필수 사용**: 상태 배지는 `index.css`에 정의된 공통 클래스를 사용 (다크 모드 자동 포함)
   - `badge-primary` — 파란 계열 (예약 건수 등)
   - `badge-success` — 초록 계열 (완료, 승인 등)
-  - `badge-warning` — 노란 계열 (운행 중, 대기 등)
+  - `badge-warning` — 노란 계열 (대기, 검토 중 등)
   - `badge-danger` — 빨간 계열 (미확인, 반려, 삭제 등)
   - `badge-neutral` — 회색 계열 (예약됨, 기본 상태 등)
   - 인라인으로 `bg-red-100 text-red-700` 같은 배지 색상을 직접 작성하지 말 것
@@ -125,21 +126,21 @@ export default function NewComponent() {
 
 ### 3. Firestore 함수 연동
 
-Firestore 조회/수정 함수는 `src/lib/firestore.js`에서 import합니다:
+Firestore 조회/수정 함수는 `src/lib/firestore/` 모듈(`index.ts` re-export)에서 import합니다:
 
-```jsx
-import { getVehicles, createDriveLog } from '../../lib/firestore';
+```tsx
+import { getTeams, createPattern } from '../../lib/firestore';
 ```
 
 ### 4. 라우트 등록
 
 해당 Layout 파일에서 라우트를 추가합니다:
 
-- `AdminLayout.jsx` → admin 컴포넌트
-- `EmployeeLayout.jsx` → employee 컴포넌트
-- `SuperAdminLayout.jsx` → superAdmin 컴포넌트
+- `AdminLayout.tsx` → admin 컴포넌트
+- `EmployeeLayout.tsx` → employee 컴포넌트
+- `SuperAdminLayout.tsx` → superAdmin 컴포넌트
 
-```jsx
+```tsx
 // Layout 파일 내 Routes에 추가
 <Route path="new-feature" element={<NewComponent />} />
 ```
@@ -149,8 +150,9 @@ import { getVehicles, createDriveLog } from '../../lib/firestore';
 ### 5. 검증
 
 ```bash
-npm run build  # 빌드 에러 없는지 확인
-npm run lint   # ESLint 통과 확인
+# ⚠️ 반드시 Node 22로 실행 (Node 24는 Rollup 크래시)
+fnm exec --using 22 -- npm.cmd run build  # 빌드 에러 없는지 확인
+fnm exec --using 22 -- npm.cmd run lint   # ESLint 통과 확인
 ```
 
 - 다크 모드 확인: 브라우저에서 다크/라이트 모드 전환하여 텍스트 대비, 배경색, 배지 색상 이상 없는지 육안 확인

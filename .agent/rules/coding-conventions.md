@@ -1,10 +1,10 @@
 ---
-description: 차량 운행일지 앱 코딩 컨벤션 및 에이전트 행동 규칙. 코드를 작성하거나 수정할 때 반드시 따른다.
+description: 복돌이(복지시설 교대근무 관리 SaaS) 코딩 컨벤션 및 에이전트 행동 규칙. 코드를 작성하거나 수정할 때 반드시 따른다.
 ---
 
 # 🤖 코딩 컨벤션 & 에이전트 규칙
 
-이 문서는 에이전트가 차량 운행일지 앱의 코드를 작성할 때 따라야 할 규칙이다.
+이 문서는 에이전트가 복돌이(복지시설 교대근무 관리 SaaS)의 코드를 작성할 때 따라야 할 규칙이다.
 
 ---
 
@@ -18,6 +18,7 @@ src/
 │   ├── admin/          ← 기관관리자 전용 화면
 │   ├── employee/       ← 직원 전용 화면
 │   ├── common/         ← 역할 공용 컴포넌트
+│   ├── help/           ← 도움말 페이지 (관리자/직원)
 │   └── shared/         ← 공유 컴포넌트 (비인증 페이지 등)
 ├── hooks/              ← React 커스텀 훅 (아래 주요 훅 목록 참고)
 ├── lib/                ← 유틸리티 & 서비스
@@ -47,10 +48,12 @@ src/
 │   ├── rosterGenerator.ts ← 근무표 자동 생성
 │   ├── overtimeOptimizer.ts ← 연장근로 최적화
 │   ├── patternTemplates.ts ← 패턴 템플릿
-│   ├── aiPatternGenerator.ts ← AI 패턴 생성
+│   ├── patternQuality.ts ← 패턴 품질 예측·힌트
+│   ├── aiPattern/      ← AI 패턴 생성 패키지
+│   ├── aiPatternGenerator.ts ← AI 패턴 생성 진입점
 │   ├── aiModelComparison.ts ← AI 모델 비교
+│   ├── shiftColorUtils.ts ← 근무종류 색상 유틸
 │   ├── emailService.ts ← EmailJS 연동
-│   ├── excelExport.ts  ← Excel 내보내기
 │   ├── sentry.ts       ← Sentry 초기화
 │   └── lazyWithRetry.ts← Lazy loading 재시도 유틸
 ├── contexts/           ← React Context (AuthContext 등)
@@ -166,8 +169,7 @@ import { getTeams } from '../../lib/firestore';
 ```
 
 ### 3.2 데이터 비정규화
-- `driveLogs`에는 `driverName`, `vehicleDisplayName` 저장 (JOIN 방지)
-- `reservations`에는 `reservedByName`, `vehicleName` 저장
+- Firestore는 JOIN이 없으므로 표시용 이름 필드(예: 직원 이름 스냅샷)는 문서에 함께 저장할 수 있다
 - 비정규화된 필드는 원본 변경 시 함께 업데이트
 
 ### 3.3 조직 격리
@@ -194,16 +196,16 @@ try {
 
 | 대상 | 규칙 | 예시 |
 |------|------|------|
-| 컴포넌트 파일 | PascalCase | `TodayDashboard.jsx` |
-| 유틸 파일 | camelCase | `firestore.js`, `holidayApi.js` |
-| 컴포넌트 함수 | PascalCase | `function TodayDashboard()` |
-| 이벤트 핸들러 | `handle` + 동사 | `handleStartDrive`, `handleSubmit` |
-| 상태 변수 | camelCase | `loading`, `todayReservations` |
-| 상태 setter | `set` + 변수명 | `setLoading`, `setTodayReservations` |
-| 상수 | UPPER_SNAKE_CASE | `VEHICLE_COLORS`, `VEHICLE_TYPE_ICONS` |
-| Firestore 함수 | 동사 + 명사 | `getVehicles`, `createReservation` |
-| CSS 클래스 (커스텀) | kebab-case | `glass-card`, `btn-primary`, `driving-badge` |
-| 한글 주석 | 용도 설명 | `// 운행 시작 (예약에서)` |
+| 컴포넌트 파일 | PascalCase | `MonthlyRosterPage.tsx` |
+| 유틸 파일 | camelCase | `settlementCalc.ts`, `rosterGenerator.ts` |
+| 컴포넌트 함수 | PascalCase | `function MonthlyRosterPage()` |
+| 이벤트 핸들러 | `handle` + 동사 | `handleGenerateRoster`, `handleSubmit` |
+| 상태 변수 | camelCase | `loading`, `selectedTeam` |
+| 상태 setter | `set` + 변수명 | `setLoading`, `setSelectedTeam` |
+| 상수 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT`, `DEFAULT_SHIFT_HOURS` |
+| Firestore 함수 | 동사 + 명사 | `getTeams`, `createPattern` |
+| CSS 클래스 (커스텀) | kebab-case | `glass-card`, `btn-primary`, `badge-success` |
+| 한글 주석 | 용도 설명 | `// 근무표 생성 (패턴 기반)` |
 
 ---
 
@@ -267,7 +269,7 @@ import ConfirmModal from '../common/ConfirmModal';
     onClose={() => setShowModal(false)}
     onConfirm={(value) => handleAction(value)}
     title="사유 입력"
-    message="퇴역 사유를 입력해주세요."
+    message="반려 사유를 입력해주세요."
     type="input"
 />
 ```
@@ -286,35 +288,15 @@ showToast('저장되었습니다', 'success');  // type: 'success' | 'error' | '
 
 ---
 
-## 6. 차량 관련 상수 (공유)
+## 6. 공유 상수
 
-프로젝트 전체에서 반복되는 상수들. 새 컴포넌트에서 차량을 표시할 때 동일하게 사용한다:
-
-```js
-const VEHICLE_TYPE_ICONS = { compact: '🚙', sedan: '🚗', van: '🚐', bus: '🚌' };
-
-const VEHICLE_COLORS = [
-    'bg-red-200', 'bg-blue-200', 'bg-yellow-200', 'bg-green-200', 'bg-purple-200',
-    'bg-orange-300', 'bg-cyan-200', 'bg-pink-300', 'bg-indigo-300', 'bg-lime-300',
-];
-
-const getVehicleColor = (id) => {
-    let hash = 0;
-    for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash) + id.charCodeAt(i);
-    return VEHICLE_COLORS[Math.abs(hash) % VEHICLE_COLORS.length];
-};
-```
-
-> ✅ 이 상수들은 `lib/constants.js`에 통합되어 있다. 새 컴포넌트에서는 반드시 여기서 import한다.
-> ```js
-> import { VEHICLE_TYPE_ICONS, getVehicleColor } from '../../lib/constants';
-> ```
+프로젝트 전체에서 반복되는 상수는 `src/lib/constants.ts`에 통합한다. 새 컴포넌트에서 같은 값이 필요하면 반드시 여기서 import하고, 근무종류 색상은 `src/lib/shiftColorUtils.ts`의 유틸을 사용한다.
 
 ---
 
 ## 7. 기술 스택 제약사항
 
-- **TypeScript**: 모든 새 파일은 `.tsx`/`.ts`로 작성 (기존 `.jsx`/`.js`도 점진적 전환 중)
+- **TypeScript**: strict 모드 전환 완료(`tsconfig.json`의 `strict: true`). 모든 소스가 `.tsx`/`.ts`이며 새 파일도 동일하게 작성
 - **React**: 함수 컴포넌트 + Hooks만 사용 (클래스 컴포넌트 금지)
 - **TailwindCSS v3**: `@apply`, `@layer` 사용 가능, v4 문법 사용 금지
 - **라우팅**: React Router v7 (`Routes`, `Route`, `NavLink`, `useNavigate`, `useLocation`)
@@ -331,4 +313,4 @@ const getVehicleColor = (id) => {
 2. **한글 커밋 메시지**: 의미 있는 한글로 작성
 3. **console.error**: 에러 로깅 시 한글 설명 포함 (`console.error('로드 실패:', err)`)
 4. **JSX 중복 최소화**: 반복되는 UI 패턴은 함수 또는 서브 컴포넌트로 추출
-5. **하드코딩 금지**: 역할명(`'admin'`, `'employee'`), 이메일(`'ehsheh@gmail.com'`) 등은 상수로 관리
+5. **하드코딩 금지**: 역할명(`'admin'`, `'employee'`), 슈퍼관리자 이메일 등은 상수로 관리

@@ -16,7 +16,7 @@ description: 프로젝트 코드 정리 체크리스트 — 미사용 코드, �
 
 ```bash
 # 루트의 불필요 파일 확인
-fd -t f -d 1 -e txt -e json --no-ignore . d:\apps\차량운행일지
+fd -t f -d 1 -e txt -e json --no-ignore . d:\apps\bockdoli
 ```
 
 ## 2. 미사용 npm 패키지 탐지
@@ -33,8 +33,8 @@ npx -y depcheck --ignores="@types/*,autoprefixer,postcss,tailwindcss,@eslint/*,g
 특정 lib 파일의 export가 실제 import되는지 확인합니다:
 
 ```bash
-# 예: firestore.js의 특정 함수가 사용되는지 확인
-rg "함수명" --include "*.jsx" --include "*.js" src/
+# 예: lib 모듈의 특정 함수가 사용되는지 확인
+rg "함수명" -g "*.ts" -g "*.tsx" src/
 ```
 
 ## 4. ESLint 실행

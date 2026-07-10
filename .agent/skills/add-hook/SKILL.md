@@ -100,9 +100,9 @@ export default function useNewFeature() {
 
 | 패턴 | 설명 | 예시 |
 |------|------|------|
-| **데이터 훅** | Firestore 데이터 조회·가공 | `useTodayDashboard`, `useAnalytics` |
-| **폼 훅** | 폼 상태·유효성검사·제출 로직 | `useDriveLogForm` |
-| **CRUD 훅** | 목록 조회 + 생성·수정·삭제 핸들러 | `useVehicleManager`, `useEmployeeManager` |
+| **데이터 훅** | Firestore 데이터 조회·가공 | `useDashboardStats`, `useTeamCardStats` |
+| **폼 훅** | 폼 상태·유효성검사·제출 로직 | `useOrgApplication` |
+| **CRUD 훅** | 목록 조회 + 생성·수정·삭제 핸들러 | `useEmployeeManager`, `useTeams` |
 | **Context 훅** | 전역 상태 제공 (Provider 필요) | `useAuth`, `useToast` |
 
 ## 컴포넌트에서 사용

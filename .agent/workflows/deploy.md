@@ -1,5 +1,5 @@
 ---
-description: 차량운행일지 프로덕션 빌드 및 배포
+description: 복돌이 프로덕션 빌드 및 배포
 ---
 
 // turbo-all

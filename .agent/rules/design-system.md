@@ -1,10 +1,10 @@
 ---
-description: 차량 운행일지 앱 디자인 시스템 규칙. 새 컴포넌트를 만들거나, 기존 UI를 수정할 때 반드시 참고한다.
+description: 복돌이(교대근무 관리 SaaS) 디자인 시스템 규칙. 새 컴포넌트를 만들거나, 기존 UI를 수정할 때 반드시 참고한다.
 ---
 
 # 🎨 디자인 시스템
 
-이 문서는 차량 운행일지 앱의 **디자인 일관성**을 유지하기 위한 규칙이다.
+이 문서는 복돌이 앱의 **디자인 일관성**을 유지하기 위한 규칙이다.
 새 컴포넌트를 만들거나 기존 UI를 수정할 때 반드시 따른다.
 
 ---
@@ -19,7 +19,7 @@ description: 차량 운행일지 앱 디자인 시스템 규칙. 새 컴포넌�
 | `accent-*` | 성공, 긍정적 상태, 승인 | Green 계열 (`#16a34a` 기준) |
 | `surface-*` | 배경, 텍스트, 보더, 비활성 상태 | Slate 계열 (`#f8fafc` ~ `#0f172a`) |
 | `red-*` | 위험, 삭제, 에러 | Tailwind red (허용 예외) |
-| `amber-*` | 경고, 운행 중 상태 | Tailwind amber (허용 예외) |
+| `amber-*` | 경고, 대기 상태 | Tailwind amber (허용 예외) |
 
 ### 주요 사용 패턴
 - **배경**: `bg-surface-50` (앱 전체), `bg-white` (카드, 사이드바)
@@ -147,7 +147,6 @@ badge-neutral  — 중립 (회색)
 ### 4.3 그리드
 - **통계 카드**: `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4`
 - **달력 + 사이드 패널**: `grid grid-cols-1 lg:grid-cols-3 gap-6` (달력 2칸, 패널 1칸)
-- **차량 선택**: `grid grid-cols-3 gap-1.5`
 - **시간 입력 2칸**: `grid grid-cols-2 gap-2`
 
 ---
@@ -157,21 +156,14 @@ badge-neutral  — 중립 (회색)
 - **라이브러리**: Heroicons (outline, strokeWidth 1.5)
 - **사이드바/탭 아이콘**: `w-5 h-5` (사이드바), `w-6 h-6` (모바일 탭)
 - **버튼 내 아이콘**: `w-4 h-4` (btn-sm), `w-5 h-5` (기본)
-- **이모지**: 차량 타입 아이콘에만 사용 (🚗🚙🚐🚌), 빈 상태 장식 (📋📅 등)
+- **이모지**: 빈 상태 장식 등 제한적으로 사용 (📋📅 등)
 - **아이콘 컨테이너**: 정사각형 배경 + rounded
   - 대: `w-12 h-12 rounded-xl` (대시보드 통계)
   - 중: `w-10 h-10 rounded-lg` (예약 카드)
   - 소: `w-8 h-8 rounded-lg` (헤더 로고)
 
-### 차량 색상 시스템
-```js
-const VEHICLE_COLORS = [
-    'bg-red-200', 'bg-blue-200', 'bg-yellow-200', 'bg-green-200', 'bg-purple-200',
-    'bg-orange-300', 'bg-cyan-200', 'bg-pink-300', 'bg-indigo-300', 'bg-lime-300',
-];
-// 차량 ID를 해시하여 고유 색상을 배정한다
-```
-- 이 색상 배열과 해시 함수(`getVehicleColor`)는 차량을 표시하는 모든 곳에서 동일하게 사용한다.
+### 근무종류 색상
+- 근무종류(shift type)별 색상은 `src/lib/shiftColorUtils.ts`의 유틸리티를 사용해 모든 화면에서 동일하게 표시한다.
 
 ---
 
@@ -187,13 +179,7 @@ const VEHICLE_COLORS = [
 | `animate-pulse-soft` | 부드러운 강조 |
 
 ### 6.2 CSS 커스텀 애니메이션 (index.css)
-- **운행 중 상태** 전용:
-  - `driving-card` — 운행 중 카드 배경 (amber 그라데이션)
-  - `driving-progress-bar` — 상단 주행 애니메이션 바
-  - `driving-badge` — 운행 중 뱃지
-  - `driving-dot` — 점멸 도트
-  - `@keyframes carDrive` — 차 아이콘 흔들림
-  - `@keyframes drivePulse` — 뱃지 펄스
+- `index.css`에 정의된 커스텀 keyframes(`activeProgress`, `liveDot`, `activeBounce`, `activePulse`, `slideIn` 등)를 재사용한다. 새 keyframes를 추가하기 전에 기존 정의를 먼저 확인한다.
 
 ### 6.3 인터랙션
 - **버튼 클릭**: `active:scale-[0.98]` (btn 베이스에 포함)
@@ -239,66 +225,3 @@ const VEHICLE_COLORS = [
 
 - **모바일 줌 방지**: `input`, `select`, `textarea`는 `font-size: 16px`로 고정
 - **Safe area**: `safe-top`, `safe-bottom` 유틸리티 사용 (노치 대응)
-
----
-
-## 9. 차트 스타일 (Recharts)
-
-> `recharts` 라이브러리를 사용할 때의 디자인 규칙이다. `AnalyticsDashboard`, `TrendCharts`, `CostOptimization`, `MonthlyReport` 등에서 공통 적용한다.
-
-### 9.1 차트 색상
-
-커스텀 색상 토큰과 일관되게 사용한다:
-
-```js
-const CHART_COLORS = {
-    primary: '#2563eb',    // primary-600 — 주 데이터, 운행 건수 등
-    accent: '#16a34a',     // accent-600 — 긍정 지표, 효율 등
-    amber: '#d97706',      // amber-600 — 경고, 비용 등
-    red: '#dc2626',        // red-600 — 위험, 이상치 등
-    purple: '#9333ea',     // purple-600 — 보조 데이터
-    surface: '#94a3b8',    // surface-400 — 비활성, 그리드 라인
-};
-```
-
-### 9.2 차트 공통 설정
-
-```jsx
-<ResponsiveContainer width="100%" height={280}>
-    <BarChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-        <XAxis
-            dataKey="name"
-            tick={{ fontSize: 12, fill: 'var(--chart-text)' }}
-        />
-        <YAxis tick={{ fontSize: 12, fill: 'var(--chart-text)' }} />
-        <Tooltip
-            contentStyle={{
-                backgroundColor: 'var(--chart-tooltip-bg)',
-                border: '1px solid var(--chart-tooltip-border)',
-                borderRadius: '12px',
-                fontSize: '13px',
-            }}
-        />
-    </BarChart>
-</ResponsiveContainer>
-```
-
-### 9.3 다크 모드 대응
-
-차트는 CSS 변수를 활용하여 다크 모드를 처리한다. `index.css`에 정의된 CSS 변수를 사용한다:
-
-| CSS 변수 | 라이트 | 다크 | 용도 |
-|----------|--------|------|------|
-| `--chart-grid` | `#e2e8f0` | `#334155` | 그리드 라인 |
-| `--chart-text` | `#64748b` | `#94a3b8` | 축 레이블 |
-| `--chart-tooltip-bg` | `white` | `#1e293b` | 툴팁 배경 |
-| `--chart-tooltip-border` | `#e2e8f0` | `#334155` | 툴팁 보더 |
-
-### 9.4 차트 높이 규칙
-
-| 컨텍스트 | 높이 |
-|---------|------|
-| 대시보드 메인 차트 | `280px` |
-| 카드 내 소형 차트 | `200px` |
-| 히트맵 / 분포 차트 | `320px` |

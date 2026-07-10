@@ -9,40 +9,33 @@ description: functions/ 디렉터리에 새 Cloud Function을 추가하고 index
 
 ```
 functions/
-├── index.js              ← 엔트리 (모든 함수를 require → exports)
-├── package.json          ← Node 22, firebase-functions v6
-├── .env                  ← 환경변수 (API 키 등)
-│
-├── ocrDashboard.js       ← onCall 함수 (계기판 OCR)
-├── ocrDocument.js        ← Firestore 트리거 (고유번호증 OCR, autoVerifyDocument에서 호출)
-├── createReservationSafe.js ← onCall 함수 (서버 측 중복 검증 예약 생성)
-├── sendAdminNotice.js    ← onCall 함수 (관리자 공지 발송)
-├── holidayProxy.js       ← HTTP 프록시 함수
-├── tmapProxy.js          ← HTTP 프록시 함수
-├── warmupOcr.js          ← 스케줄 로직 (콜드 스타트 방지)
-│
-├── calendarSync.js       ← 헬퍼 모듈 (Google Calendar 연동, 함수 등록 X)
-├── sendNotification.js   ← 헬퍼 모듈 (FCM 푸시 알림)
-│
-├── autoVerifyDocument.js ← Firestore 트리거 (기관 신청 AI 자동 검증)
-├── notifyNewApplication.js ← Firestore 트리거 (신규 신청 시 슈퍼관리자 푸시)
-│
-├── syncHolidays.js       ← 스케줄 함수 (공휴일 동기화)
-├── reservationReminder.js← 스케줄 로직 (예약 알림, index.js에서 onSchedule 래핑)
-├── backupFirestore.js    ← 스케줄 함수 (Firestore 백업)
-├── autoPurgeOrgs.js      ← 스케줄 함수 (삭제된 기관 자동 퍼지)
-└── archiveDriveLogs.js   ← 스케줄 함수 (운행기록 아카이빙)
+├── src/                     ← TypeScript 소스 (새 함수는 여기에 작성)
+│   ├── index.ts             ← 엔트리 (모든 함수를 re-export)
+│   ├── helpers.ts           ← 공용 헬퍼 (함수 등록 X)
+│   ├── sendNotification.ts  ← 헬퍼 모듈 (FCM 푸시·인앱 알림, 함수 등록 X)
+│   ├── sendAdminNotice.ts   ← onCall 함수 (관리자 공지 발송)
+│   ├── analyzeOrgDocument.ts ← Firestore 트리거 (기관 신청 AI 자동 검증)
+│   ├── notifyNewApplication.ts ← Firestore 트리거 (신규 신청 이메일 알림)
+│   ├── onRequestApproved.ts ← Firestore 트리거 (요청 승인 시 근무표 반영)
+│   ├── onRequestNotify.ts   ← Firestore 트리거 (요청 생성/검토 알림)
+│   ├── syncHolidays.ts      ← 스케줄 함수 (공휴일 동기화, 매일 06:00 KST)
+│   ├── backupFirestore.ts   ← 스케줄 함수 (Firestore 백업)
+│   └── autoPurgeOrgs.ts     ← 스케줄 함수 (삭제된 기관 자동 퍼지)
+├── lib/                     ← tsc 빌드 산출물 (직접 수정 금지)
+├── tsconfig.json
+├── package.json             ← Node 22, firebase-functions v6, main: lib/index.js
+└── .env                     ← 환경변수 (API 키 등)
 ```
 
 ## 함수 유형별 템플릿
 
 ### 1. onCall 함수
 
-```js
-// newFunction.js
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+```ts
+// src/newFunction.ts
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 
-exports.myFunction = onCall(
+export const myFunction = onCall(
     {
         region: "asia-northeast3",
         // 필요 시: memory: "512MiB", timeoutSeconds: 60
@@ -68,11 +61,11 @@ exports.myFunction = onCall(
 
 ### 2. HTTP 함수 (onRequest)
 
-```js
-// newFunction.js
-const { onRequest } = require("firebase-functions/v2/https");
+```ts
+// src/newFunction.ts
+import { onRequest } from "firebase-functions/v2/https";
 
-exports.myFunction = onRequest(
+export const myFunction = onRequest(
     {
         region: "asia-northeast3",
         cors: true,
@@ -92,33 +85,27 @@ exports.myFunction = onRequest(
 
 ### 3. 스케줄 함수 (onSchedule)
 
-```js
-// 방법 A: 모듈에서 직접 onSchedule 래핑
-const { onSchedule } = require("firebase-functions/v2/scheduler");
+```ts
+import { onSchedule } from "firebase-functions/v2/scheduler";
 
-exports.myScheduledFn = onSchedule(
+export const myScheduledFn = onSchedule(
     {
         schedule: "every 1 hours",
         timeZone: "Asia/Seoul",
         retryCount: 0,
     },
-    async function () {
+    async () => {
         // 비즈니스 로직
     }
 );
-
-// 방법 B: 로직 함수만 export, index.js에서 onSchedule 래핑
-exports.myScheduledLogic = async function () {
-    // 비즈니스 로직
-};
 ```
 
 ### 4. Firestore 트리거
 
-```js
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+```ts
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 
-exports.onItemCreated = onDocumentCreated(
+export const onItemCreated = onDocumentCreated(
     "collectionName/{docId}",
     async (event) => {
         const data = event.data.data();
@@ -134,20 +121,16 @@ exports.onItemCreated = onDocumentCreated(
 );
 ```
 
-## index.js 등록 절차
+## index.ts 등록 절차
 
-새 파일을 만들었으면 `index.js`에 등록합니다:
+새 파일을 만들었으면 `src/index.ts`에 등록합니다:
 
-```js
-// 섹션 주석으로 그룹핑
-// ========================
-// 새 기능 이름
-// ========================
-const { myFunction } = require("./newFunction");
-exports.myFunction = myFunction;
+```ts
+// 새 기능 이름 (한글 설명)
+export { myFunction } from "./newFunction";
 ```
 
-> ⚠️ `index.js`에서 `exports`에 등록하지 않으면 배포되지 않는다.
+> ⚠️ `src/index.ts`에서 re-export하지 않으면 배포되지 않는다.
 
 ## 환경변수
 
@@ -165,7 +148,7 @@ const apiKey = process.env.MY_API_KEY;
 
 ## 주의사항
 
-1. **CommonJS 사용**: functions 디렉터리는 `"type": "module"`이 아니므로 `require/module.exports` 사용
+1. **TypeScript 소스**: `functions/src/*.ts`에 작성. 배포 시 `tsc`가 `lib/`로 컴파일하며, `lib/`는 직접 수정하지 않는다
 2. **리전**: `asia-northeast3` (서울) 고정
 3. **Node 버전**: 22 (package.json `engines.node`로 지정)
 4. **Firebase Admin**: `index.js`에서 한 번만 초기화. 개별 모듈에서는 `getFirestore()` 등만 호출
