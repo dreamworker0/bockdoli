@@ -498,7 +498,7 @@ export default function AiPatternDialog({ teamSize, staffNames, jobType = '생�
                                         24시간 커버리지
                                     </span>
                                     <span className={`text-xs font-bold ${validation.passRate >= 100 ? 'text-emerald-600 dark:text-emerald-400'
-                                        : validation.passRate >= 100 ? 'text-amber-600 dark:text-amber-400'
+                                        : validation.passRate >= 90 ? 'text-amber-600 dark:text-amber-400'
                                             : 'text-red-600 dark:text-red-400'
                                         }`}>
                                         {validation.passRate}%
@@ -508,7 +508,7 @@ export default function AiPatternDialog({ teamSize, staffNames, jobType = '생�
                                 <div className="h-2 bg-surface-200 dark:bg-surface-700 rounded-full overflow-hidden">
                                     <div
                                         className={`h-full rounded-full transition-all duration-500 ${validation.passRate >= 100 ? 'bg-emerald-500'
-                                            : validation.passRate >= 100 ? 'bg-amber-500'
+                                            : validation.passRate >= 90 ? 'bg-amber-500'
                                                 : 'bg-red-500'
                                             }`}
                                         style={{ width: `${validation.passRate}%` }}

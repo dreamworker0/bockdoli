@@ -15,7 +15,7 @@ import {
 } from '../lib/firestore/holidays';
 import { generateMonthlyRoster, adjustForHolidays, generateCycleRosters } from '../lib/rosterGenerator';
 import { analyzePatternCycle } from '../lib/patternCycleAnalysis';
-import type { MonthlyRoster, Employee, ShiftType, RosterCell } from '../types';
+import type { MonthlyRoster, Employee, ShiftType, RosterCell, HourOverride } from '../types';
 
 export default function useRoster(orgId: string | undefined, teamId: string | undefined, userUid?: string, userName?: string) {
     const { showToast } = useToast();
@@ -124,6 +124,31 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
             };
             updated.employees[employeeIndex].days[dayIndex] = cell;
             return updated;
+        });
+        setHasChanges(true);
+    }, []);
+
+    /** 일별 시간 가감(override) 설정/해제 (로컬 상태만 변경, 저장은 별도) */
+    const setHourOverride = useCallback((
+        employeeId: string,
+        dayIndex: number,
+        override: HourOverride | null,
+    ) => {
+        setRoster(prev => {
+            if (!prev) return prev;
+            const overrides: Record<string, Record<number, HourOverride>> = {
+                ...prev.hourOverrides,
+                [employeeId]: { ...prev.hourOverrides?.[employeeId] },
+            };
+            if (override) {
+                overrides[employeeId][dayIndex] = override;
+            } else {
+                delete overrides[employeeId][dayIndex];
+                if (Object.keys(overrides[employeeId]).length === 0) {
+                    delete overrides[employeeId];
+                }
+            }
+            return { ...prev, hourOverrides: overrides };
         });
         setHasChanges(true);
     }, []);
@@ -289,6 +314,6 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
 
     return {
         roster, loading, saving, hasChanges,
-        loadRoster, generateRoster, generateCycleRoster, editCell, save,
+        loadRoster, generateRoster, generateCycleRoster, editCell, setHourOverride, save,
     };
 }

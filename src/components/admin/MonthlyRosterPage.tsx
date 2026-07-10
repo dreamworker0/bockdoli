@@ -39,7 +39,7 @@ export default function MonthlyRosterPage() {
     const [year, setYear] = useState(now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
 
-    const { roster, loading, saving, hasChanges, loadRoster, generateCycleRoster, editCell, save } = useRoster(orgId, teamId, user?.uid, userData?.name || user?.displayName);
+    const { roster, loading, saving, hasChanges, loadRoster, generateCycleRoster, editCell, setHourOverride, save } = useRoster(orgId, teamId, user?.uid, userData?.name || user?.displayName);
     const { shiftTypes } = useShiftTypes(orgId, teamId);
     const { getMonthDays } = useHolidays(year);
     const { settings } = useOrgSettings(orgId);
@@ -453,22 +453,12 @@ export default function MonthlyRosterPage() {
                         <div className="flex gap-2 justify-end">
                             <button className="btn-secondary text-sm" onClick={() => {
                                 // 기존 override 지우기
-                                if (roster) {
-                                    const updated = { ...roster };
-                                    if (updated.hourOverrides?.[overrideTarget.empId]) {
-                                        delete updated.hourOverrides[overrideTarget.empId][overrideTarget.dayIdx];
-                                    }
-                                }
+                                setHourOverride(overrideTarget.empId, overrideTarget.dayIdx, null);
                                 setOverrideTarget(null);
                             }}>초기화</button>
                             <button className="btn-primary text-sm" onClick={() => {
                                 // roster에 hourOverrides 저장 (save 시 함께 반영)
-                                if (roster) {
-                                    const overrides = { ...roster.hourOverrides };
-                                    if (!overrides[overrideTarget.empId]) overrides[overrideTarget.empId] = {};
-                                    overrides[overrideTarget.empId][overrideTarget.dayIdx] = overrideForm;
-                                    Object.assign(roster, { hourOverrides: overrides });
-                                }
+                                setHourOverride(overrideTarget.empId, overrideTarget.dayIdx, overrideForm);
                                 setOverrideTarget(null);
                             }}>적용</button>
                         </div>

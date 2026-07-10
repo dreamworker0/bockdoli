@@ -56,33 +56,6 @@ export const WEEK_DAYS = ['일', '월', '화', '수', '목', '금', '토'] as co
 
 export const JOB_TYPE_OPTIONS = ['교대직', '상근직'] as const;
 
-/** 직군별 기본 근무종류 프리셋 (비번/휴가 제외) */
-export const DEFAULT_SHIFT_TYPES_BY_JOB: Record<string, {
-    code: string; name: string; startTime: string; endTime: string;
-    breakHours: number; nightHours: number;
-}[]> = {
-    '생활지원': [
-        { code: '주', name: '주간근무', startTime: '09:00', endTime: '18:00', breakHours: 1, nightHours: 0 },
-        { code: '야', name: '야간근무', startTime: '18:00', endTime: '09:00', breakHours: 2, nightHours: 6 },
-        { code: '만', name: '만근', startTime: '09:00', endTime: '09:00', breakHours: 4, nightHours: 6 },
-    ],
-    '사무': [
-        { code: '주', name: '주간근무', startTime: '09:00', endTime: '18:00', breakHours: 1, nightHours: 0 },
-    ],
-    '조리': [
-        { code: '조', name: '조리근무', startTime: '06:00', endTime: '15:00', breakHours: 1, nightHours: 0 },
-        { code: '석', name: '석식근무', startTime: '13:00', endTime: '20:00', breakHours: 1, nightHours: 0 },
-    ],
-    '간호': [
-        { code: '주', name: '주간근무', startTime: '07:00', endTime: '15:00', breakHours: 1, nightHours: 0 },
-        { code: '이', name: '이브닝', startTime: '15:00', endTime: '22:00', breakHours: 1, nightHours: 0 },
-        { code: '야', name: '야간근무', startTime: '22:00', endTime: '07:00', breakHours: 1, nightHours: 8 },
-    ],
-    '기타': [
-        { code: '주', name: '주간근무', startTime: '09:00', endTime: '18:00', breakHours: 1, nightHours: 0 },
-    ],
-};
-
 export const WORK_HOURS_SYSTEM_OPTIONS = ['일반', '유연'] as const;
 
 // ═══════════════════════════════════════════

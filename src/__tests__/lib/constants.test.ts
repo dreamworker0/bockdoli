@@ -13,8 +13,6 @@ import {
     PAID_LEAVE_HOURS,
     DEFAULT_WEEK_START,
     WEEK_DAYS,
-    JOB_TYPE_OPTIONS,
-    DEFAULT_SHIFT_TYPES_BY_JOB,
     MAX_TEAM_SIZE,
     AUTO_GENERATE_MONTHS,
     VALIDATION_LEVEL,
@@ -83,35 +81,6 @@ describe('특수 근무 코드', () => {
     it('유급휴가 코드는 "휴", 인정 시간 8h', () => {
         expect(CODE_PAID_LEAVE).toBe('휴');
         expect(PAID_LEAVE_HOURS).toBe(8);
-    });
-});
-
-describe('DEFAULT_SHIFT_TYPES_BY_JOB', () => {
-    it('모든 직군 옵션에 프리셋 존재', () => {
-        for (const job of JOB_TYPE_OPTIONS) {
-            expect(DEFAULT_SHIFT_TYPES_BY_JOB[job]).toBeDefined();
-            expect(DEFAULT_SHIFT_TYPES_BY_JOB[job].length).toBeGreaterThan(0);
-        }
-    });
-
-    it('각 프리셋의 필수 필드 존재', () => {
-        for (const [, shifts] of Object.entries(DEFAULT_SHIFT_TYPES_BY_JOB)) {
-            for (const s of shifts) {
-                expect(s.code).toBeTruthy();
-                expect(s.name).toBeTruthy();
-                expect(s.startTime).toMatch(/^\d{2}:\d{2}$/);
-                expect(s.endTime).toMatch(/^\d{2}:\d{2}$/);
-                expect(typeof s.breakHours).toBe('number');
-                expect(typeof s.nightHours).toBe('number');
-            }
-        }
-    });
-
-    it('생활지원에 주/야/만 포함', () => {
-        const codes = DEFAULT_SHIFT_TYPES_BY_JOB['생활지원'].map(s => s.code);
-        expect(codes).toContain('주');
-        expect(codes).toContain('야');
-        expect(codes).toContain('만');
     });
 });
 

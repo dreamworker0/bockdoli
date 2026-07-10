@@ -38,14 +38,9 @@ let _cache: PatternTemplate[] | null = null;
 /** 전체 템플릿 로드 (최초 1회만 import) */
 async function loadAll(): Promise<PatternTemplate[]> {
     if (_cache) return _cache;
-    try {
-        const mod = await import('../../prepare/patterns.json');
-        _cache = (mod.default || mod) as PatternTemplate[];
-        return _cache;
-    } catch (err) {
-        console.error('패턴 템플릿 로드 실패:', err);
-        return [];
-    }
+    const mod = await import('../data/patterns.json');
+    _cache = (mod.default || mod) as unknown as PatternTemplate[];
+    return _cache;
 }
 
 /** teamSize에 맞는 패턴 템플릿 목록 반환 */

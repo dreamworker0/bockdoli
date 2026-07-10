@@ -36,7 +36,7 @@ describe('getTemplatesByTeamSize', () => {
 describe('getTemplateById', () => {
     it('첫 번째 템플릿을 ID로 조회 가능', async () => {
         const all = await getTemplatesByTeamSize(6);
-        if (all.length === 0) return; // 데이터 없으면 스킵
+        expect(all.length).toBeGreaterThan(0);
 
         const tpl = await getTemplateById(all[0].id);
         expect(tpl).not.toBeNull();
