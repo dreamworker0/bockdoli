@@ -5,7 +5,7 @@
  * 순수 함수만 — Firebase 의존 없음
  */
 
-import type { Pattern, Employee, RosterCell, ShiftType, TeamHolidayAdjust } from '../types';
+import type { Pattern, Employee, RosterCell, ShiftType, TeamHolidayAdjust, HolidayAdjustRule } from '../types';
 import { CODE_PAID_LEAVE, CODE_OFF, AUTO_GENERATE_MONTHS } from './constants';
 import { formatYearMonth } from './dateUtils';
 import { getCommonPatternCode, getIndividualPatternCode } from './patternIndexing';
@@ -101,6 +101,7 @@ export function generateMonthlyRoster(input: GenerateRosterInput): GeneratedRost
  * - `custom`: 사용자 정의 규칙(dayOffset -1/0/+1) 적용.
  *   당일(0) 규칙 우선 → 전일(-1) → 익일(+1), 셀당 최대 1회 변경,
  *   전후일 대상이 그 자체로 공휴일이면 당일 규칙이 담당하므로 건너뜀.
+ *   규칙의 keepMin(최소 유지 인원)만큼 원본 코드 근무자를 남기고 초과분만 변환.
  * - `off`: 조정하지 않음
  *
  * @param roster 생성된 근무표
@@ -182,6 +183,20 @@ export function adjustForHolidays(
     const offsetOrder: (-1 | 0 | 1)[] = [0, -1, 1];
     const sortedHolidays = [...holidaySet].sort((a, b) => a - b);
 
+    // (날짜:원본코드)별 변환 가능 횟수 — 규칙의 keepMin(최소 유지 인원)만큼 남긴다
+    const quotas = new Map<string, number>();
+    const getQuota = (dayIdx: number, rule: HolidayAdjustRule): number => {
+        const qKey = `${dayIdx}:${rule.originalCode}`;
+        if (!quotas.has(qKey)) {
+            let count = 0;
+            for (const emp of adjusted.employees) {
+                if (emp.days[dayIdx]?.code === rule.originalCode) count++;
+            }
+            quotas.set(qKey, Math.max(0, count - (rule.keepMin ?? 0)));
+        }
+        return quotas.get(qKey)!;
+    };
+
     for (const offset of offsetOrder) {
         const offsetRules = rules.filter(r => r.dayOffset === offset);
         if (offsetRules.length === 0) continue;
@@ -201,9 +216,11 @@ export function adjustForHolidays(
 
                 const rule = offsetRules.find(r => r.originalCode === code);
                 if (!rule || rule.replacementCode === code) continue;
+                if (getQuota(dayIdx, rule) <= 0) continue; // 최소 유지 인원 보호
 
                 if (applyChange(empIdx, dayIdx, rule.replacementCode)) {
                     changedCells.add(key);
+                    quotas.set(`${dayIdx}:${rule.originalCode}`, getQuota(dayIdx, rule) - 1);
                 }
             }
         }

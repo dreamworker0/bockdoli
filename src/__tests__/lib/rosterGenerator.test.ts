@@ -246,6 +246,36 @@ describe('adjustForHolidays — 모드·사용자 정의 규칙 (Stage 7)', () =
         expect(adjusted.employees[0].days[0].code).toBe('주');
     });
 
+    it('keepMin: 최소 유지 인원만큼 원본 근무를 남기고 초과분만 변환', () => {
+        // 공휴일 당일 '야' 3명 → keepMin 1이면 2명만 '비'로, 1명은 '야' 유지
+        const roster = makeRoster([
+            ['야'],
+            ['야'],
+            ['야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [1], shiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: 0, originalCode: '야', replacementCode: '비', keepMin: 1 }],
+        });
+
+        const codes = adjusted.employees.map(e => e.days[0].code);
+        expect(codes.filter(c => c === '비')).toHaveLength(2);
+        expect(codes.filter(c => c === '야')).toHaveLength(1);
+    });
+
+    it('keepMin이 근무자 수 이상이면 아무도 변환하지 않음', () => {
+        const roster = makeRoster([
+            ['야'],
+            ['야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [1], shiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: 0, originalCode: '야', replacementCode: '비', keepMin: 3 }],
+        });
+
+        expect(adjusted.employees.map(e => e.days[0].code)).toEqual(['야', '야']);
+    });
+
     it('custom 셀당 최대 1회 변경: 이미 바뀐 셀은 후순위 규칙이 건드리지 않음', () => {
         // 3일은 4일 공휴일의 전일이자 2일 공휴일의 익일 — 전일 규칙이 먼저 바꾼 셀을
         // 익일 규칙이 다시 바꾸면 안 됨

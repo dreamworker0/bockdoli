@@ -106,6 +106,8 @@ export interface HolidayAdjustRule {
     originalCode: string;
     /** 이 코드로 변경 */
     replacementCode: string;
+    /** 최소 유지 인원 — 해당 날 원본 코드 근무자를 최소 N명 남기고 초과분만 변환 (기본 0 = 전부 변환) */
+    keepMin?: number;
 }
 
 export interface TeamHolidayAdjust {
