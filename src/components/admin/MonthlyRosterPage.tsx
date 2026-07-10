@@ -9,9 +9,10 @@ import { subscribeEmployeesByTeam, createSharedLink, subscribeTeams, getActivePa
 import { validateRoster } from '../../lib/validators';
 import MonthPicker from '../common/MonthPicker';
 import CycleGenerateDialog from './CycleGenerateDialog';
+import RosterTable from './roster/RosterTable';
+import ValidationBanner from './roster/ValidationBanner';
+import HourOverrideDialog from './roster/HourOverrideDialog';
 import type { Employee, HourOverride, ValidationResult, Team, Pattern } from '../../types';
-
-const WEEK_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export default function MonthlyRosterPage() {
     const { teamId: paramTeamId } = useParams<{ teamId: string }>();
@@ -157,10 +158,6 @@ export default function MonthlyRosterPage() {
         return map;
     }, [validationResults]);
 
-    // 경고 요약 카운트
-    const errorCount = validationResults.filter(r => r.level === 'error').length;
-    const warningCount = validationResults.filter(r => r.level === 'warning').length;
-    const infoCount = validationResults.filter(r => r.level === 'info').length;
     const [showWarningDetail, setShowWarningDetail] = useState(false);
 
     // 월 이동
@@ -172,6 +169,16 @@ export default function MonthlyRosterPage() {
     // 요일 계산
     const getDayOfWeek = (day: number) => {
         return new Date(year, month - 1, day).getDay();
+    };
+
+    // 셀 더블클릭 → 시간 가감 다이얼로그 오픈
+    const handleCellDoubleClick = (empIdx: number, dayIdx: number) => {
+        if (!roster) return;
+        const emp = roster.employees[empIdx];
+        const empId = emp.employeeId;
+        const existing = roster.hourOverrides?.[empId]?.[dayIdx];
+        setOverrideForm(existing || {});
+        setOverrideTarget({ empIdx, empId, empName: emp.employeeName, dayIdx });
     };
 
     if (loading) {
@@ -268,160 +275,27 @@ export default function MonthlyRosterPage() {
                     </button>
                 </div>
             ) : (
-                <div className="glass-card overflow-x-auto">
-                    <table className="w-full text-xs border-collapse">
-                        <thead>
-                            <tr className="bg-surface-50 dark:bg-surface-800">
-                                <th className="px-2 py-2 text-left font-medium text-surface-600 dark:text-surface-300 sticky left-0 bg-surface-50 dark:bg-surface-800 z-10 min-w-[80px] border-r border-surface-200 dark:border-surface-700">
-                                    직원
-                                </th>
-                                {Array.from({ length: daysInMonth }, (_, i) => {
-                                    const day = i + 1;
-                                    const dow = getDayOfWeek(day);
-                                    const isHoliday = holidayDays.has(day);
-                                    const isSunday = dow === 0;
-                                    const isSaturday = dow === 6;
-                                    return (
-                                        <th
-                                            key={day}
-                                            className={`px-0.5 py-1 text-center min-w-[36px] border-r border-surface-100 dark:border-surface-800 ${isHoliday || isSunday ? 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400' : isSaturday ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-surface-600 dark:text-surface-300'}`}
-                                        >
-                                            <div className="font-bold">{day}</div>
-                                            <div className="text-[10px] font-normal">{WEEK_LABELS[dow]}</div>
-                                        </th>
-                                    );
-                                })}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-surface-100 dark:divide-surface-700">
-                            {roster.employees.map((emp, empIdx) => {
-                                const empWarnList = empWarnings.get(empIdx) || [];
-                                const hasEmpError = empWarnList.some(w => w.level === 'error');
-                                const hasEmpWarning = empWarnList.some(w => w.level === 'warning');
-                                return (
-                                    <tr key={emp.employeeId} className="hover:bg-surface-50 dark:hover:bg-surface-800/30">
-                                        <td
-                                            className="px-2 py-1.5 font-medium text-surface-900 dark:text-surface-100 sticky left-0 bg-white dark:bg-surface-900 z-10 border-r border-surface-200 dark:border-surface-700 whitespace-nowrap"
-                                            title={empWarnList.length > 0 ? empWarnList.map(w => w.message).join('\n') : undefined}
-                                        >
-                                            <span className="flex items-center gap-1">
-                                                {emp.employeeName}
-                                                {hasEmpError && <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />}
-                                                {!hasEmpError && hasEmpWarning && <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />}
-                                            </span>
-                                        </td>
-                                        {emp.days.map((cell, dayIdx) => {
-                                            const isChanged = cell.isManuallyChanged;
-                                            const day = dayIdx + 1;
-                                            const dow = getDayOfWeek(day);
-                                            const isHoliday = holidayDays.has(day);
-                                            const isSunday = dow === 0;
-                                            const isSaturday = dow === 6;
-                                            const hasOverride = !!roster.hourOverrides?.[emp.employeeId]?.[dayIdx];
-                                            const warns = cellWarnings.get(`${empIdx}-${dayIdx}`) || [];
-                                            const hasError = warns.some(w => w.level === 'error');
-                                            const hasWarning = warns.some(w => w.level === 'warning');
-                                            const warnTitle = warns.length > 0 ? warns.map(w => `${w.level === 'error' ? '⚠️' : '⚡'} ${w.message}`).join('\n') : undefined;
-                                            return (
-                                                <td
-                                                    key={dayIdx}
-                                                    className={`px-0 py-0.5 text-center border-r border-surface-100 dark:border-surface-800 relative ${hasOverride ? 'bg-purple-50 dark:bg-purple-900/20' : isHoliday || isSunday ? 'bg-red-50/50 dark:bg-red-900/10' : isSaturday ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}
-                                                    onDoubleClick={() => {
-                                                        const empId = emp.employeeId;
-                                                        const existing = roster.hourOverrides?.[empId]?.[dayIdx];
-                                                        setOverrideForm(existing || {});
-                                                        setOverrideTarget({ empIdx, empId, empName: emp.employeeName, dayIdx });
-                                                    }}
-                                                    title={warnTitle}
-                                                >
-                                                    <select
-                                                        value={cell.code}
-                                                        onChange={e => editCell(empIdx, dayIdx, e.target.value)}
-                                                        className={`w-9 text-center py-1 rounded text-xs font-bold border-0 cursor-pointer transition-colors dark:bg-surface-900 ${isChanged ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300' : cell.code ? 'bg-transparent text-surface-800 dark:text-surface-200' : 'bg-transparent text-surface-300'}`}
-                                                    >
-                                                        <option value="" className="bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-100">-</option>
-                                                        {shiftCodes.map(c => (
-                                                            <option key={c} value={c} className="bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-100">{c}</option>
-                                                        ))}
-                                                    </select>
-                                                    {hasOverride && (
-                                                        <div className="h-1 w-full bg-purple-400 dark:bg-purple-500 rounded-b" />
-                                                    )}
-                                                    {hasError && (
-                                                        <div className="absolute top-0 right-0 w-2 h-2 rounded-full bg-red-500" />
-                                                    )}
-                                                    {!hasError && hasWarning && (
-                                                        <div className="absolute top-0 right-0 w-2 h-2 rounded-full bg-amber-500" />
-                                                    )}
-                                                </td>
-                                            );
-                                        })}
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
+                <RosterTable
+                    roster={roster}
+                    daysInMonth={daysInMonth}
+                    holidayDays={holidayDays}
+                    shiftCodes={shiftCodes}
+                    cellWarnings={cellWarnings}
+                    empWarnings={empWarnings}
+                    getDayOfWeek={getDayOfWeek}
+                    onEditCell={editCell}
+                    onCellDoubleClick={handleCellDoubleClick}
+                />
             )}
 
             {/* 검증 경고 배너 (하단) */}
             {roster && validationResults.length > 0 && (
-                <div
-                    className={`rounded-lg p-3 text-sm cursor-pointer transition-colors ${errorCount > 0
-                        ? 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-                        : warningCount > 0
-                            ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'
-                            : 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800'
-                        }`}
-                    onClick={() => setShowWarningDetail(v => !v)}
-                >
-                    <div className="flex items-center gap-3 flex-wrap">
-                        <span className="font-medium text-surface-900 dark:text-surface-100">
-                            근무표 검증 결과
-                        </span>
-                        {errorCount > 0 && (
-                            <span className="flex items-center gap-1 text-red-600 dark:text-red-400 font-semibold">
-                                🔴 법적 위반 {errorCount}건
-                            </span>
-                        )}
-                        {warningCount > 0 && (
-                            <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                                🟡 권장 위반 {warningCount}건
-                            </span>
-                        )}
-                        {infoCount > 0 && (
-                            <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
-                                🔵 정보 {infoCount}건
-                            </span>
-                        )}
-                        <span className="text-surface-400 text-xs ml-auto">
-                            {showWarningDetail ? '▲ 접기' : '▼ 상세보기'}
-                        </span>
-                    </div>
-                    {showWarningDetail && (
-                        <div className="mt-3 space-y-1 max-h-48 overflow-y-auto">
-                            {validationResults.map((r, i) => (
-                                <div
-                                    key={i}
-                                    className={`flex items-start gap-2 text-xs py-0.5 ${r.level === 'error' ? 'text-red-700 dark:text-red-300' :
-                                        r.level === 'warning' ? 'text-amber-700 dark:text-amber-300' :
-                                            'text-blue-700 dark:text-blue-300'
-                                        }`}
-                                >
-                                    <span className="flex-shrink-0">
-                                        {r.level === 'error' ? '⚠️' : r.level === 'warning' ? '⚡' : '💡'}
-                                    </span>
-                                    <span>
-                                        {r.employeeIndex != null && roster.employees[r.employeeIndex] && (
-                                            <strong>{roster.employees[r.employeeIndex].employeeName}: </strong>
-                                        )}
-                                        {r.message}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                <ValidationBanner
+                    results={validationResults}
+                    employees={roster.employees}
+                    expanded={showWarningDetail}
+                    onToggle={() => setShowWarningDetail(v => !v)}
+                />
             )}
 
             {/* 범례 */}
@@ -456,34 +330,23 @@ export default function MonthlyRosterPage() {
 
             {/* HourOverride 다이얼로그 */}
             {overrideTarget && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setOverrideTarget(null)}>
-                    <div className="glass-card p-5 w-80 space-y-4" onClick={e => e.stopPropagation()}>
-                        <h3 className="font-bold text-surface-900 dark:text-surface-100">
-                            {overrideTarget.empName} — {overrideTarget.dayIdx + 1}일 시간 가감
-                        </h3>
-                        <div className="space-y-3">
-                            <OverrideField label="실근로 (h)" value={overrideForm.actualWorkHours} onChange={v => setOverrideForm(f => ({ ...f, actualWorkHours: v }))} />
-                            <OverrideField label="휴게 (h)" value={overrideForm.breakHours} onChange={v => setOverrideForm(f => ({ ...f, breakHours: v }))} />
-                            <OverrideField label="야간 (h)" value={overrideForm.nightHours} onChange={v => setOverrideForm(f => ({ ...f, nightHours: v }))} />
-                            <div>
-                                <label className="block text-xs font-medium text-surface-500 mb-1">메모</label>
-                                <input value={overrideForm.memo || ''} onChange={e => setOverrideForm(f => ({ ...f, memo: e.target.value }))} className="input-field w-full text-sm" placeholder="사유" />
-                            </div>
-                        </div>
-                        <div className="flex gap-2 justify-end">
-                            <button className="btn-secondary text-sm" onClick={() => {
-                                // 기존 override 지우기
-                                setHourOverride(overrideTarget.empId, overrideTarget.dayIdx, null);
-                                setOverrideTarget(null);
-                            }}>초기화</button>
-                            <button className="btn-primary text-sm" onClick={() => {
-                                // roster에 hourOverrides 저장 (save 시 함께 반영)
-                                setHourOverride(overrideTarget.empId, overrideTarget.dayIdx, overrideForm);
-                                setOverrideTarget(null);
-                            }}>적용</button>
-                        </div>
-                    </div>
-                </div>
+                <HourOverrideDialog
+                    empName={overrideTarget.empName}
+                    dayIdx={overrideTarget.dayIdx}
+                    value={overrideForm}
+                    onChange={setOverrideForm}
+                    onReset={() => {
+                        // 기존 override 지우기
+                        setHourOverride(overrideTarget.empId, overrideTarget.dayIdx, null);
+                        setOverrideTarget(null);
+                    }}
+                    onApply={() => {
+                        // roster에 hourOverrides 저장 (save 시 함께 반영)
+                        setHourOverride(overrideTarget.empId, overrideTarget.dayIdx, overrideForm);
+                        setOverrideTarget(null);
+                    }}
+                    onClose={() => setOverrideTarget(null)}
+                />
             )}
 
             {/* 주기 생성 다이얼로그 */}
@@ -506,24 +369,6 @@ export default function MonthlyRosterPage() {
                 shiftTypes={shiftTypes}
                 loading={loading}
                 lastRosterEndDate={lastRosterEndDate}
-            />
-        </div>
-    );
-}
-
-function OverrideField({ label, value, onChange }: { label: string; value?: number; onChange: (v: number | undefined) => void }) {
-    return (
-        <div>
-            <label className="block text-xs font-medium text-surface-500 mb-1">{label}</label>
-            <input
-                type="number"
-                step="0.5"
-                min="0"
-                max="24"
-                value={value ?? ''}
-                onChange={e => onChange(e.target.value ? Number(e.target.value) : undefined)}
-                className="input-field w-full text-sm"
-                placeholder="자동"
             />
         </div>
     );
