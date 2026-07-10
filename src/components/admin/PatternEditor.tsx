@@ -5,6 +5,9 @@ import usePatterns from '../../hooks/usePatterns';
 import useShiftTypes from '../../hooks/useShiftTypes';
 import { subscribeEmployeesByTeam } from '../../lib/firestore';
 import { analyzePatternCycle } from '../../lib/patternCycleAnalysis';
+import { analyzePatternQuality } from '../../lib/patternQuality';
+import useOrgSettings from '../../hooks/useOrgSettings';
+import PatternQualityPanel from '../common/PatternQualityPanel';
 import AiPatternDialog from './AiPatternDialog';
 import type { Employee, PatternType } from '../../types';
 
@@ -16,6 +19,7 @@ export default function PatternEditor() {
 
     const { patterns, loading: pLoading, addPattern, editPattern } = usePatterns(orgId, teamId);
     const { shiftTypes, loading: stLoading } = useShiftTypes(orgId, teamId);
+    const { settings } = useOrgSettings(orgId);
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [empLoading, setEmpLoading] = useState(true);
 
@@ -78,6 +82,24 @@ export default function PatternEditor() {
             shiftTypes,
         );
     }, [patternType, commonData, individualData, employees, shiftTypes, teamId]);
+
+    // 패턴 품질 분석 (가산수당 예측 + 규칙 검증 + 힌트)
+    const quality = useMemo(() => {
+        if (employees.length === 0 || shiftTypes.length === 0 || !settings) return null;
+        const currentData = patternType === 'common' ? commonData : individualData;
+        if (patternType === 'common') {
+            if (commonData.length === 0 || commonData.every(c => !c)) return null;
+        } else {
+            const hasData = Object.values(individualData).some(arr => arr.some(c => c));
+            if (!hasData) return null;
+        }
+        return analyzePatternQuality(
+            { id: '', teamId: teamId || '', type: patternType, data: currentData, startDate },
+            employees,
+            shiftTypes,
+            settings,
+        );
+    }, [patternType, commonData, individualData, employees, shiftTypes, teamId, startDate, settings]);
 
     // 공통형: 그리드 셀 변경
     const handleCommonChange = (dayIdx: number, code: string) => {
@@ -324,6 +346,9 @@ export default function PatternEditor() {
                     )}
                 </div>
             )}
+
+            {/* 패턴 품질 패널 (가산수당 예측 + 규칙 검증 + 힌트) */}
+            {quality && <PatternQualityPanel quality={quality} />}
 
             {/* 참고 안내 */}
             <div className="text-xs text-surface-500 dark:text-surface-400 space-y-1">
