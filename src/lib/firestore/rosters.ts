@@ -7,7 +7,7 @@
  */
 import {
     doc, getDoc, setDoc, updateDoc,
-    collection, getDocs,
+    collection, getDocs, query, orderBy, limit, documentId,
     serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -93,16 +93,11 @@ export const getLastRosterDate = async (
     teamId: string,
 ): Promise<string | null> => {
     const colRef = collection(db, 'organizations', orgId, 'teams', teamId, 'rosters');
-    const snap = await getDocs(colRef);
+    // 문서 ID가 'YYYY-MM' 형식이라 사전순 = 시간순 → 최신 1건만 조회
+    const snap = await getDocs(query(colRef, orderBy(documentId(), 'desc'), limit(1)));
     if (snap.empty) return null;
-    // 가장 최근(미래) 문서 ID 찾기
-    let latestId = '';
-    let latestDoc: typeof snap.docs[0] | null = null;
-    for (const d of snap.docs) {
-        if (d.id > latestId) { latestId = d.id; latestDoc = d; }
-    }
-    if (!latestDoc) return null;
-    const [y, m] = latestId.split('-').map(Number);
+    const latestDoc = snap.docs[0];
+    const [y, m] = latestDoc.id.split('-').map(Number);
     if (!y || !m) return null;
 
     // roster 데이터에서 마지막으로 코드가 있는 dayIndex 찾기

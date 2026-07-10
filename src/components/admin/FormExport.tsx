@@ -6,7 +6,6 @@ import useHolidays from '../../hooks/useHolidays';
 import { getRoster, getOrgSettings, subscribeEmployeesByTeam } from '../../lib/firestore';
 import { calculateMonthlySettlement, buildShiftMap, getCodeHours, type SettlementResult } from '../../lib/settlementCalc';
 import type { MonthlyRoster, OrgSettings, Employee } from '../../types';
-import * as XLSX from 'xlsx';
 import OvertimeOrderForm from './forms/OvertimeOrderForm';
 import Form1Table from './forms/Form1Table';
 import Form2Table from './forms/Form2Table';
@@ -94,8 +93,10 @@ export default function FormExport() {
 
     const handlePrint = () => window.print();
 
-    const handleExcel = () => {
+    const handleExcel = async () => {
         if (!roster) return;
+        // xlsx는 무거워서(≈140KB gzip) 내보내기 실행 시점에만 로드
+        const XLSX = await import('xlsx');
         const wb = XLSX.utils.book_new();
 
         if (activeForm === 'overtime-order') {

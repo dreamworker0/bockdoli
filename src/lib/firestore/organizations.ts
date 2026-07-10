@@ -157,17 +157,6 @@ export const subscribeRejectedOrganizations = (callback: (orgs: Organization[]) 
     });
 };
 
-// 거절된 기관 목록 조회
-export const getRejectedOrganizations = async (): Promise<Organization[]> => {
-    const q = query(
-        collection(db, 'organizations'),
-        where('status', '==', 'rejected'),
-        orderBy('createdAt', 'desc')
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map(d => snapToDoc<Organization>(d));
-};
-
 // 삭제된 기관 목록 조회
 export const getDeletedOrganizations = async (): Promise<Organization[]> => {
     const q = query(

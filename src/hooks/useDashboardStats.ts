@@ -50,15 +50,25 @@ export default function useDashboardStats(teams: Team[]) {
         }
 
         setLoading(true);
-        const results: TeamDashboardData[] = [];
 
-        for (const team of teams) {
+        // 팀과 무관한 데이터는 1회만 조회
+        const [settings, holidayDays] = await Promise.all([
+            getOrgSettings(orgId).catch(err => {
+                console.error('기관 설정 로드 실패:', err);
+                return null;
+            }),
+            getHolidayDaysForMonth(year, month).catch(err => {
+                console.error('공휴일 로드 실패:', err);
+                return [] as number[];
+            }),
+        ]);
+
+        // 팀별 데이터는 병렬 로드
+        const results = await Promise.all(teams.map(async (team): Promise<TeamDashboardData> => {
             try {
-                const [roster, shiftTypes, settings, holidayDays, patterns] = await Promise.all([
+                const [roster, shiftTypes, patterns] = await Promise.all([
                     getRoster(orgId, team.id, year, month),
                     getShiftTypes(orgId, team.id),
-                    getOrgSettings(orgId),
-                    getHolidayDaysForMonth(year, month),
                     getPatterns(orgId, team.id),
                 ]);
 
@@ -113,10 +123,10 @@ export default function useDashboardStats(teams: Team[]) {
                     teamData.errorCount = teamData.validationResults.filter(v => v.level === 'error').length;
                 }
 
-                results.push(teamData);
+                return teamData;
             } catch (err) {
                 console.error(`팀 ${team.name} 통계 로드 실패:`, err);
-                results.push({
+                return {
                     team,
                     hasRoster: false,
                     hasPattern: false,
@@ -127,9 +137,9 @@ export default function useDashboardStats(teams: Team[]) {
                     totalNightHours: 0,
                     warningCount: 0,
                     errorCount: 0,
-                });
+                };
             }
-        }
+        }));
 
         setStats(results);
         setLoading(false);

@@ -164,14 +164,6 @@ export const linkEmployeeToUser = async (
     });
 };
 
-/** 직원과 사용자 연결 해제 */
-export const unlinkEmployee = async (orgId: string, empId: string): Promise<void> => {
-    await updateDoc(employeeDoc(orgId, empId), {
-        linkedUid: null,
-        updatedAt: serverTimestamp(),
-    });
-};
-
 // ========================
 // 미배정 직원 (teamId === '')
 // ========================

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import usePatterns from '../../hooks/usePatterns';
@@ -8,8 +8,11 @@ import { analyzePatternCycle } from '../../lib/patternCycleAnalysis';
 import { analyzePatternQuality } from '../../lib/patternQuality';
 import useOrgSettings from '../../hooks/useOrgSettings';
 import PatternQualityPanel from '../common/PatternQualityPanel';
-import AiPatternDialog from './AiPatternDialog';
+import { lazyWithRetry } from '../../lib/lazyWithRetry';
 import type { Employee, PatternType } from '../../types';
+
+// AI 패턴 다이얼로그는 firebase/ai를 끌고 오므로 열 때만 로드
+const AiPatternDialog = lazyWithRetry(() => import('./AiPatternDialog'));
 
 export default function PatternEditor() {
     const { teamId } = useParams<{ teamId: string }>();
@@ -359,15 +362,17 @@ export default function PatternEditor() {
 
             {/* AI 패턴 대화상자 */}
             {showAiDialog && (
-                <AiPatternDialog
-                    teamSize={employees.length || 5}
-                    shiftTypes={shiftTypes}
-                    onApply={(pattern) => {
-                        setPatternType('common');
-                        setCommonData(pattern);
-                    }}
-                    onClose={() => setShowAiDialog(false)}
-                />
+                <Suspense fallback={null}>
+                    <AiPatternDialog
+                        teamSize={employees.length || 5}
+                        shiftTypes={shiftTypes}
+                        onApply={(pattern) => {
+                            setPatternType('common');
+                            setCommonData(pattern);
+                        }}
+                        onClose={() => setShowAiDialog(false)}
+                    />
+                </Suspense>
             )}
         </div>
     );

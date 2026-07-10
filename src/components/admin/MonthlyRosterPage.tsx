@@ -29,12 +29,13 @@ export default function MonthlyRosterPage() {
         if (paramTeamId || !orgId) return;
         const unsub = subscribeTeams(orgId, (data) => {
             setTeams(data);
-            if (data.length > 0 && !selectedTeamId) {
-                setSelectedTeamId(data[0].id);
+            if (data.length > 0) {
+                // 최초 로드 시에만 첫 팀 자동 선택 (팀 변경 시 재구독 방지)
+                setSelectedTeamId(prev => prev || data[0].id);
             }
         });
         return unsub;
-    }, [orgId, paramTeamId, selectedTeamId]);
+    }, [orgId, paramTeamId]);
 
     const now = new Date();
     const [year, setYear] = useState(now.getFullYear());
@@ -112,9 +113,10 @@ export default function MonthlyRosterPage() {
     }, [orgId, teamId, year, month]);
 
     const daysInMonth = new Date(year, month, 0).getDate();
-    const holidayDays = new Set(getMonthDays(month));
-    const holidayDaysArr = getMonthDays(month);
-    const shiftCodes = shiftTypes.map(st => st.code);
+    // 참조 안정화: validationResults useMemo의 의존성이므로 매 렌더 재생성 금지
+    const holidayDaysArr = useMemo(() => getMonthDays(month), [getMonthDays, month]);
+    const holidayDays = useMemo(() => new Set(holidayDaysArr), [holidayDaysArr]);
+    const shiftCodes = useMemo(() => shiftTypes.map(st => st.code), [shiftTypes]);
 
     // ── 검증 실행 ──
     const validationResults = useMemo<ValidationResult[]>(() => {

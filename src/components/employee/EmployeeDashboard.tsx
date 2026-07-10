@@ -14,13 +14,14 @@ export default function EmployeeDashboard() {
     const { orgId, teamId, employeeId, employeeName } = useEmployeeIdentity();
     const navigate = useNavigate();
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- captured at render time
-    const now = new Date();
+    // 마운트 시점 고정 — 매 렌더 새 객체가 생기면 nextShift useMemo가 무력화됨
+    const [now] = useState(() => new Date());
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
     const todayDate = now.getDate();
 
     const { shiftTypes } = useShiftTypes(orgId, teamId);
+    const shiftMap = useMemo(() => buildShiftMap(shiftTypes), [shiftTypes]);
     const { holidays: allHolidays } = useHolidays(year);
     const holidayDays = useMemo(() => {
         const prefix = `${year}-${String(month).padStart(2, '0')}`;
@@ -78,10 +79,9 @@ export default function EmployeeDashboard() {
         const dayIdx = todayDate - 1;
         if (dayIdx < 0 || dayIdx >= emp.days.length) return null;
         const code = emp.days[dayIdx]?.code || '';
-        const shiftMap = buildShiftMap(shiftTypes);
         const shift = shiftMap[code];
         return { code, shift };
-    }, [roster, employeeId, todayDate, shiftTypes]);
+    }, [roster, employeeId, todayDate, shiftMap]);
 
     // 이번 주 데이터
     const weekData = useMemo(() => {
@@ -119,7 +119,6 @@ export default function EmployeeDashboard() {
         const emp = roster.employees.find(e => e.employeeId === employeeId);
         if (!emp) return null;
 
-        const shiftMap = buildShiftMap(shiftTypes);
         for (let i = todayDate; i <= emp.days.length; i++) {
             const code = emp.days[i]?.code || '';
             if (code && code !== '비' && code !== '휴' && shiftMap[code]) {
@@ -135,9 +134,8 @@ export default function EmployeeDashboard() {
             }
         }
         return null;
-    }, [roster, employeeId, todayDate, shiftTypes, year, month, now]);
+    }, [roster, employeeId, todayDate, shiftMap, year, month, now]);
 
-    const shiftMap = buildShiftMap(shiftTypes);
     const toggleLegend = useCallback(() => setLegendOpen(prev => !prev), []);
 
     // 근무종류 목록 (비번/휴가 제외한 실근무 + 비번/휴가 분리)
