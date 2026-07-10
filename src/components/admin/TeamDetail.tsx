@@ -317,6 +317,7 @@ function HolidayAdjustCard({ team, shiftTypes, onSave }: {
             dayOffset: 0,
             originalCode: workCodes[0] ?? '',
             replacementCode: CODE_PAID_LEAVE,
+            keepMin: 0,
         }]);
     };
 
@@ -337,7 +338,7 @@ function HolidayAdjustCard({ team, shiftTypes, onSave }: {
             if (seen.has(key)) return false;
             seen.add(key);
             return true;
-        });
+        }).map(r => ({ ...r, keepMin: Math.max(0, Number(r.keepMin) || 0) })); // Firestore에 undefined 금지 — 숫자로 정규화
         setSaving(true);
         try {
             await onSave({ mode, rules: mode === 'custom' ? validRules : [] });
@@ -428,6 +429,19 @@ function HolidayAdjustCard({ team, shiftTypes, onSave }: {
                                     <option key={code} value={code}>{code}</option>
                                 ))}
                             </select>
+                            <label className="flex items-center gap-1 text-xs text-surface-500 dark:text-surface-400 whitespace-nowrap">
+                                최소
+                                <input
+                                    type="number"
+                                    min={0}
+                                    max={20}
+                                    value={rule.keepMin ?? 0}
+                                    onChange={e => handleRuleChange(idx, { keepMin: Math.max(0, Number(e.target.value) || 0) })}
+                                    className="input-field w-14 px-2 py-1 text-sm text-center"
+                                    aria-label="최소 유지 인원"
+                                />
+                                명 유지
+                            </label>
                             <button
                                 onClick={() => handleRemoveRule(idx)}
                                 className="btn-icon btn-ghost ml-auto text-red-500 dark:text-red-400"
@@ -442,7 +456,9 @@ function HolidayAdjustCard({ team, shiftTypes, onSave }: {
                     <button onClick={handleAddRule} className="btn-secondary btn-sm">+ 규칙 추가</button>
                     <p className="text-[11px] text-surface-400">
                         당일 규칙이 전일·익일 규칙보다 우선하며, 셀당 한 번만 변경됩니다.
-                        '주간에만' 근무는 날짜별 최소 1명이 보호되어 변경되지 않을 수 있습니다.
+                        '최소 N명 유지'는 그날 원본 근무자를 N명 남기고 초과분만 변환합니다 (0 = 전부 변환).
+                        24시간 운영 시설은 야간 근무 규칙에 최소 인원을 꼭 지정하세요.
+                        '주간에만' 근무는 이와 별개로 날짜별 최소 1명이 항상 보호됩니다.
                     </p>
                 </div>
             )}
