@@ -30,6 +30,8 @@ export const NIGHT_END_HOUR_CONTINUOUS = 30;
 // ═══════════════════════════════════════════
 /** 주당 법정 근로시간 */
 export const WEEKLY_STANDARD_HOURS = 40;
+/** 일당 법정 근로시간 (초과분 = 연장근로) */
+export const DAILY_STANDARD_HOURS = 8;
 /** 주당 최대 근로시간 (연장 포함) */
 export const WEEKLY_MAX_HOURS = 52;
 /** 주당 최대 연장근로 */
@@ -57,6 +59,21 @@ export const WEEK_DAYS = ['일', '월', '화', '수', '목', '금', '토'] as co
 export const JOB_TYPE_OPTIONS = ['교대직', '상근직'] as const;
 
 export const WORK_HOURS_SYSTEM_OPTIONS = ['일반', '유연'] as const;
+
+/**
+ * 유연근로제 월 법정근로시간 계산 방식 (매뉴얼 p.13)
+ * - 역일수: (40h/7일) × 역일수
+ * - 역일수-휴일수: (40h/7일) × (역일수 − 휴일수)
+ * 구버전 저장값('기본', '소정근로', '통상임금')은 '역일수'로 간주합니다.
+ */
+export const LEGAL_HOURS_CALC_OPTIONS = ['역일수', '역일수-휴일수'] as const;
+
+/**
+ * 유연근로제 월 법정근로시간 계산 방식 (매뉴얼 p.13)
+ * - 역일수: (40h/7일) × 그 달의 역일수
+ * - 역일수-휴일수: (40h/7일) × (역일수 − 공휴일수)
+ */
+export const LEGAL_HOURS_OPTIONS = ['역일수', '역일수-휴일수'] as const;
 
 // ═══════════════════════════════════════════
 //  팀 최대 인원

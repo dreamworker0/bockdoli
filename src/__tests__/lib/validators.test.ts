@@ -151,4 +151,127 @@ describe('validateRoster', () => {
         expect(rule11.length).toBeGreaterThan(0);
         expect(rule11[0].level).toBe(VALIDATION_LEVEL.WARNING);
     });
+
+    it('규칙 2: 주 52h 미만이라도 일8h 초과 합이 12h 초과면 위반 (만 12h×4회 = 초과 16h)', () => {
+        const roster = {
+            year: 2026,
+            month: 3,
+            employees: [{
+                employeeId: 'e1',
+                employeeName: '김철수',
+                days: Array.from({ length: 31 }, (_, d) => {
+                    const dow = new Date(2026, 2, d + 1).getDay();
+                    return { code: [1, 2, 4, 5].includes(dow) ? '만' : '비' }; // 월화목금 12h
+                }),
+            }],
+        };
+
+        const results = validateRoster({ roster, shiftTypes: [...shiftTypes,
+            { id: '4', code: '만', name: '만근', startTime: '09:00', endTime: '22:00', breakHours: 1, actualWorkHours: 12, nightHours: 0, group: '주간에만' },
+        ], settings, holidayDays: [] });
+
+        // 주 48h < 52h → 규칙 1 침묵, 일별 초과 16h > 12h → 규칙 2 위반
+        expect(results.filter(r => r.ruleId === 1)).toHaveLength(0);
+        expect(results.filter(r => r.ruleId === 2).length).toBeGreaterThan(0);
+    });
+
+    it('규칙 4: 월 경계 부분주에는 40h 미만 경고 없음', () => {
+        // 월~금 주간 40h 패턴 → 부분주(월초/월말)는 40h 미만이어도 경고 억제
+        const roster = {
+            year: 2026,
+            month: 3,
+            employees: [{
+                employeeId: 'e1',
+                employeeName: '김철수',
+                days: Array.from({ length: 31 }, (_, d) => {
+                    const dow = new Date(2026, 2, d + 1).getDay();
+                    return { code: dow >= 1 && dow <= 5 ? '주' : '비' };
+                }),
+            }],
+        };
+
+        const results = validateRoster({ roster, shiftTypes, settings, holidayDays: [] });
+        expect(results.filter(r => r.ruleId === 4)).toHaveLength(0);
+    });
+
+    it('월 경계: 전월 말 연속근무를 이어받아 규칙 5 감지', () => {
+        // 전월 말 5일 연속근무 + 당월 1일 근무 → 1일에 6일 연속
+        const roster = {
+            year: 2026,
+            month: 3,
+            employees: [{
+                employeeId: 'e1',
+                employeeName: '김철수',
+                days: [{ code: '주' }, ...Array(30).fill({ code: '비' })],
+            }],
+        };
+
+        const results = validateRoster({
+            roster, shiftTypes, settings, holidayDays: [],
+            prevMonthTails: { e1: ['비', '주', '주', '주', '주', '주'] },
+        });
+
+        const rule5 = results.filter(r => r.ruleId === 5);
+        expect(rule5).toHaveLength(1);
+        expect(rule5[0].dayIndex).toBe(0);
+    });
+
+    it('월 경계: 전월 말일 야간 → 당월 1일 조간, 규칙 7(휴식 11h 미만) 감지', () => {
+        const roster = {
+            year: 2026,
+            month: 3,
+            employees: [{
+                employeeId: 'e1',
+                employeeName: '김철수',
+                days: [{ code: '조' }, ...Array(30).fill({ code: '비' })],
+            }],
+        };
+
+        const results = validateRoster({
+            roster, shiftTypes, settings, holidayDays: [],
+            prevMonthTails: { e1: ['비', '비', '비', '비', '비', '야'] },
+        });
+
+        expect(results.filter(r => r.ruleId === 7 && r.dayIndex === 0).length).toBeGreaterThan(0);
+    });
+
+    it('규칙 13: 야간근무 후 휴식 1일만 두고 복귀 → INFO', () => {
+        const roster = {
+            year: 2026,
+            month: 3,
+            employees: [{
+                employeeId: 'e1',
+                employeeName: '김철수',
+                days: [
+                    { code: '야' },  // 3/1
+                    { code: '비' },  // 3/2 (하루만 휴식)
+                    { code: '주' },  // 3/3 복귀
+                    ...Array(28).fill({ code: '비' }),
+                ],
+            }],
+        };
+
+        const results = validateRoster({ roster, shiftTypes, settings, holidayDays: [] });
+        const rule13 = results.filter(r => r.ruleId === 13);
+        expect(rule13).toHaveLength(1);
+        expect(rule13[0].level).toBe(VALIDATION_LEVEL.INFO);
+    });
+
+    it('규칙 13: 야간 후 이틀 비번이면 경고 없음', () => {
+        const roster = {
+            year: 2026,
+            month: 3,
+            employees: [{
+                employeeId: 'e1',
+                employeeName: '김철수',
+                days: [
+                    { code: '야' }, { code: '비' }, { code: '비' }, { code: '주' },
+                    ...Array(27).fill({ code: '비' }),
+                ],
+            }],
+        };
+
+        const results = validateRoster({ roster, shiftTypes, settings, holidayDays: [] });
+        expect(results.filter(r => r.ruleId === 13)).toHaveLength(0);
+    });
 });

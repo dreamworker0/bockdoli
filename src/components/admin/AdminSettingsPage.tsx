@@ -7,14 +7,13 @@ import { logout } from '../../lib/auth';
 import useNotification from '../../hooks/useNotification';
 import { getOrganization, updateOrganization } from '../../lib/firestore';
 import useOrgSettings from '../../hooks/useOrgSettings';
-import { JOB_TYPE_OPTIONS, WORK_HOURS_SYSTEM_OPTIONS } from '../../lib/constants';
+import { JOB_TYPE_OPTIONS, WORK_HOURS_SYSTEM_OPTIONS, LEGAL_HOURS_CALC_OPTIONS } from '../../lib/constants';
 import type { OrgSettings } from '../../types';
 import HolidayManager from './HolidayManager';
 import FeedbackForm from '../common/FeedbackForm';
 
 const WEEK_START_OPTIONS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 const WEEK_ORIGIN_OPTIONS = ['일요일', '월요일', '1일'];
-const LEGAL_HOURS_OPTIONS = ['기본', '소정근로', '통상임금'];
 
 interface OrgData {
     id: string;
@@ -293,8 +292,8 @@ function OrgSettingsSection({ orgId }: { orgId: string | undefined }) {
                         {WEEK_ORIGIN_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                     </select>
                 </SettingRow>
-                <SettingRow label="주휴일" description="상근직 주휴일">
-                    <select value={settings.weeklyHoliday} onChange={e => handleChange('weeklyHoliday', e.target.value)} className="input-field w-40">
+                <SettingRow label="주휴일" description={settings.jobType === '상근직' ? '상근직 주휴일 (해당 요일 근로는 휴일근로로 계산)' : '상근직 전용 — 교대직은 비번일이 주휴일이므로 적용되지 않습니다'}>
+                    <select value={settings.weeklyHoliday} onChange={e => handleChange('weeklyHoliday', e.target.value)} className="input-field w-40" disabled={settings.jobType !== '상근직'}>
                         {WEEK_START_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
                     </select>
                 </SettingRow>
@@ -306,12 +305,17 @@ function OrgSettingsSection({ orgId }: { orgId: string | undefined }) {
                 <SettingRow label="유급휴가 포함" description="주 근로시간에 유급휴가 시간 포함 여부">
                     <ToggleSwitch checked={settings.paidLeaveInclusion} onChange={v => handleChange('paidLeaveInclusion', v)} />
                 </SettingRow>
-                <SettingRow label="전월 이월 합산" description="전월 이월 근로시간을 당월에 합산">
-                    <ToggleSwitch checked={settings.carryOverPrevMonth} onChange={v => handleChange('carryOverPrevMonth', v)} />
+                <SettingRow label="전월 이월 합산" description="준비 중 — 전월 마지막 주 근로시간 이월 합산 (아직 정산에 반영되지 않습니다)">
+                    <ToggleSwitch checked={false} onChange={() => { /* 준비 중 */ }} disabled />
                 </SettingRow>
-                <SettingRow label="법정시간 계산" description="법정 근로시간 산출 방식">
-                    <select value={settings.legalHoursCalcMethod} onChange={e => handleChange('legalHoursCalcMethod', e.target.value)} className="input-field w-40">
-                        {LEGAL_HOURS_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+                <SettingRow label="법정시간 계산" description="유연근로제 월 법정근로시간 산출 방식: (40h÷7일)×역일수 또는 ×(역일수−휴일수)">
+                    <select
+                        value={LEGAL_HOURS_CALC_OPTIONS.includes(settings.legalHoursCalcMethod as typeof LEGAL_HOURS_CALC_OPTIONS[number]) ? settings.legalHoursCalcMethod : '역일수'}
+                        onChange={e => handleChange('legalHoursCalcMethod', e.target.value)}
+                        className="input-field w-40"
+                        disabled={settings.workHoursSystem !== '유연'}
+                    >
+                        {LEGAL_HOURS_CALC_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
                     </select>
                 </SettingRow>
                 <SettingRow label="통상시급" description="가산수당 금액 계산용 (원/시간, 미입력 시 금액 미표시)">
@@ -357,12 +361,13 @@ function SettingRow({ label, description, children }: {
 }
 
 /** 토글 스위치 */
-function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function ToggleSwitch({ checked, onChange, disabled }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
     return (
         <button
             type="button"
             onClick={() => onChange(!checked)}
-            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${checked ? 'bg-primary-600' : 'bg-surface-200 dark:bg-surface-600'}`}
+            disabled={disabled}
+            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${checked ? 'bg-primary-600' : 'bg-surface-200 dark:bg-surface-600'} ${disabled ? 'opacity-40 cursor-not-allowed' : ''}`}
         >
             <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
         </button>

@@ -6,6 +6,7 @@
  */
 
 import type { Pattern, Employee, ShiftType } from '../types';
+import { getCommonPatternCode } from './patternIndexing';
 
 // ═══════════════════════════════════════════
 //  GCD / LCM 기본 연산
@@ -132,7 +133,7 @@ export function analyzePatternCycle(
             let totalNightHours = 0;
 
             for (let day = 0; day < cycleLengthDays; day++) {
-                const code = getCommonCode(data, empIdx, day, employees.length, pattern.fixedRows);
+                const code = getCommonPatternCode(data, empIdx, day, employees.length, pattern.fixedRows);
                 if (code) {
                     shiftCounts[code] = (shiftCounts[code] || 0) + 1;
                     totalHours += hoursMap.get(code) || 0;
@@ -221,51 +222,3 @@ export function analyzePatternCycle(
     };
 }
 
-// ═══════════════════════════════════════════
-//  내부 헬퍼 — rosterGenerator.ts의 로직 축소 복사
-//  (rosterGenerator에서 export하면 순환 의존 위험이 있으므로 독립 구현)
-// ═══════════════════════════════════════════
-
-function getCommonCode(
-    pattern: string[],
-    employeeIndex: number,
-    dayOffset: number,
-    totalEmployees: number,
-    fixedRows?: number[],
-): string {
-    if (pattern.length === 0 || totalEmployees === 0) return '';
-
-    const patternLen = pattern.length;
-    const cycleDays = patternLen / totalEmployees;
-
-    if (cycleDays !== Math.floor(cycleDays) || cycleDays === 0) {
-        const idx = ((dayOffset) % patternLen + patternLen) % patternLen;
-        return pattern[Math.floor(idx)] || '';
-    }
-
-    const dayInCycle = ((dayOffset % cycleDays) + cycleDays) % cycleDays;
-
-    if (!fixedRows || fixedRows.length === 0) {
-        const cycleIdx = Math.floor(((dayOffset % patternLen) + patternLen) / cycleDays) % totalEmployees;
-        const rowIdx = (employeeIndex + cycleIdx) % totalEmployees;
-        return pattern[rowIdx * cycleDays + dayInCycle] || '';
-    }
-
-    const fixedSet = new Set(fixedRows);
-
-    if (fixedSet.has(employeeIndex)) {
-        return pattern[employeeIndex * cycleDays + dayInCycle] || '';
-    }
-
-    const rotatingRows = Array.from({ length: totalEmployees }, (_, i) => i)
-        .filter(i => !fixedSet.has(i));
-    const rotatingCount = rotatingRows.length;
-    if (rotatingCount === 0) return '';
-
-    const myRotatingIdx = rotatingRows.indexOf(employeeIndex);
-    if (myRotatingIdx < 0) return '';
-
-    const cycleNumber = Math.floor(((dayOffset % (cycleDays * rotatingCount)) + cycleDays * rotatingCount) / cycleDays) % rotatingCount;
-    const rowIdx = rotatingRows[(myRotatingIdx + cycleNumber) % rotatingCount];
-    return pattern[rowIdx * cycleDays + dayInCycle] || '';
-}

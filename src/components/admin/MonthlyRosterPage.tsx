@@ -5,7 +5,7 @@ import useRoster from '../../hooks/useRoster';
 import useShiftTypes from '../../hooks/useShiftTypes';
 import useHolidays from '../../hooks/useHolidays';
 import useOrgSettings from '../../hooks/useOrgSettings';
-import { subscribeEmployeesByTeam, createSharedLink, subscribeTeams, getActivePattern, getLastRosterDate } from '../../lib/firestore';
+import { subscribeEmployeesByTeam, createSharedLink, subscribeTeams, getActivePattern, getLastRosterDate, getRoster } from '../../lib/firestore';
 import { validateRoster } from '../../lib/validators';
 import MonthPicker from '../common/MonthPicker';
 import CycleGenerateDialog from './CycleGenerateDialog';
@@ -91,6 +91,25 @@ export default function MonthlyRosterPage() {
         loadRoster(year, month);
     }, [year, month, loadRoster]);
 
+    // 전월 말 근무코드 꼬리 (월 경계 연속근무·휴식 검증용)
+    const [prevMonthTails, setPrevMonthTails] = useState<Record<string, string[]>>({});
+    useEffect(() => {
+        if (!orgId || !teamId) return;
+        let cancelled = false;
+        const prevYear = month === 1 ? year - 1 : year;
+        const prevMonth = month === 1 ? 12 : month - 1;
+        getRoster(orgId, teamId, prevYear, prevMonth).then(prev => {
+            if (cancelled) return;
+            if (!prev) { setPrevMonthTails({}); return; }
+            const tails: Record<string, string[]> = {};
+            for (const emp of prev.employees) {
+                tails[emp.employeeId] = emp.days.slice(-6).map(d => d.code || '');
+            }
+            setPrevMonthTails(tails);
+        }).catch(() => setPrevMonthTails({}));
+        return () => { cancelled = true; };
+    }, [orgId, teamId, year, month]);
+
     const daysInMonth = new Date(year, month, 0).getDate();
     const holidayDays = new Set(getMonthDays(month));
     const holidayDaysArr = getMonthDays(month);
@@ -105,12 +124,13 @@ export default function MonthlyRosterPage() {
                 shiftTypes,
                 settings,
                 holidayDays: holidayDaysArr,
+                prevMonthTails,
             });
         } catch (e) {
             console.warn('검증 실행 오류:', e);
             return [];
         }
-    }, [roster, shiftTypes, settings, holidayDaysArr]);
+    }, [roster, shiftTypes, settings, holidayDaysArr, prevMonthTails]);
 
     // 셀별 경고 매핑: (empIdx, dayIdx) → ValidationResult[]
     const cellWarnings = useMemo(() => {

@@ -4,7 +4,7 @@ import useTeams from '../../hooks/useTeams';
 import useShiftTypes from '../../hooks/useShiftTypes';
 import useHolidays from '../../hooks/useHolidays';
 import { getRoster, getOrgSettings } from '../../lib/firestore';
-import { calculateMonthlySettlement, type SettlementResult } from '../../lib/settlementCalc';
+import { calculateMonthlySettlement, toSettlementOverrides, type SettlementResult } from '../../lib/settlementCalc';
 import type { OrgSettings } from '../../types';
 import MonthPicker from '../common/MonthPicker';
 
@@ -55,18 +55,6 @@ export default function WorkHoursAnalyzer() {
 
             const results: EmployeeSettlement[] = roster.employees.map(emp => {
                 const codes = emp.days.map(d => d.code || '');
-                // hourOverrides from roster
-                const overrides = roster.hourOverrides?.[emp.employeeId];
-                const overrideMap: Record<number, { workHours?: number; nightHours?: number }> = {};
-                if (overrides) {
-                    for (const [k, v] of Object.entries(overrides)) {
-                        overrideMap[Number(k)] = {
-                            workHours: v.actualWorkHours,
-                            nightHours: v.nightHours,
-                        };
-                    }
-                }
-
                 const result = calculateMonthlySettlement({
                     codes,
                     year,
@@ -74,7 +62,7 @@ export default function WorkHoursAnalyzer() {
                     shiftTypes,
                     settings: settings as OrgSettings,
                     holidayDays,
-                    hourOverrides: Object.keys(overrideMap).length > 0 ? overrideMap : undefined,
+                    hourOverrides: toSettlementOverrides(roster.hourOverrides?.[emp.employeeId]),
                 });
                 return { employeeId: emp.employeeId, employeeName: emp.employeeName, result };
             });

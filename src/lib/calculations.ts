@@ -8,6 +8,7 @@
 import {
     LEGAL_BREAK_THRESHOLDS,
     NIGHT_START_HOUR,
+    NIGHT_END_HOUR,
     NIGHT_END_HOUR_CONTINUOUS,
 } from './constants';
 
@@ -49,45 +50,8 @@ export function calcLegalBreak(totalHours: number): number {
 // ═══════════════════════════════════════════
 
 /**
- * 출퇴근 시각 기반 야간근로시간 계산 (22:00~06:00 구간)
- * @param startTime 출근 'HH:mm'
- * @param endTime   퇴근 'HH:mm'
- * @returns 야간근로 시간 (소수점)
- */
-export function calcNightHours(startTime: string, endTime: string): number {
-    const start = parseTime(startTime);
-    let end = parseTime(endTime);
-    if (end <= start) end += 24; // 익일 넘김
-
-    // 야간 구간 1: 당일 22:00 ~ 익일 06:00 (= 22~30 연속)
-    const nightStart = NIGHT_START_HOUR; // 22
-    const nightEnd = NIGHT_END_HOUR_CONTINUOUS; // 30
-
-    // 겹치는 구간 계산
-    const overlapStart = Math.max(start, nightStart);
-    const overlapEnd = Math.min(end, nightEnd);
-    let nightHours = Math.max(0, overlapEnd - overlapStart);
-
-    // 만약 출근이 0~6시 사이인 경우 (전날 야간의 일부)
-    if (start < 6) {
-        const earlyOverlap = Math.min(end, 6) - start;
-        nightHours += Math.max(0, earlyOverlap);
-        // 위에서 이미 22~30 구간을 계산했으므로 0~6 구간은 별도 처리
-        // 하지만 start < 6이면 22~30 구간에서 이미 포함되지 않았을 수 있음
-        // 실제로 start < 6이면 22~30 overlapStart = max(start, 22) = 22이므로 0~6 미포함
-        // 따라서 0~ min(end, 6) 구간 추가 필요
-    }
-
-    // 야간 구간 0: 전날 야간이 당일 0~6시까지 이어지는 경우
-    // 이미 위에서 처리됨 (start < 6인 경우)
-    // 중복 방지: start < 6이면 위 earlyOverlap에서 이미 처리
-
-    return Math.round(nightHours * 100) / 100;
-}
-
-/**
- * 야간근로시간 정확 계산 (개선 버전)
- * 근무 시간대가 22:00~06:00 구간과 겹치는 총 시간을 반환
+ * 야간근로시간 계산
+ * 근무 시간대가 22:00~06:00 구간과 겹치는 총 시간을 반환 (휴게 차감 전)
  */
 export function calcNightHoursExact(startTime: string, endTime: string): number {
     const start = parseTime(startTime);
@@ -97,14 +61,14 @@ export function calcNightHoursExact(startTime: string, endTime: string): number 
     let nightTotal = 0;
 
     // 구간 1: 0~6시 (start가 6시 이전에 시작하는 경우)
-    if (start < 6) {
-        nightTotal += Math.min(end, 6) - start;
+    if (start < NIGHT_END_HOUR) {
+        nightTotal += Math.min(end, NIGHT_END_HOUR) - start;
     }
 
-    // 구간 2: 22~30시 (= 22~06시)
-    if (end > 22) {
-        const oStart = Math.max(start, 22);
-        const oEnd = Math.min(end, 30);
+    // 구간 2: 22~30시 (= 22~익일 06시)
+    if (end > NIGHT_START_HOUR) {
+        const oStart = Math.max(start, NIGHT_START_HOUR);
+        const oEnd = Math.min(end, NIGHT_END_HOUR_CONTINUOUS);
         if (oEnd > oStart) {
             nightTotal += oEnd - oStart;
         }
@@ -135,6 +99,10 @@ export function calcActualWorkHours(
 
 /**
  * 출퇴근 시각으로 근무종류의 자동계산 필드를 한번에 산출
+ *
+ * 야간근로시간: 22~06시 겹침에서 휴게시간을 차감합니다.
+ * (매뉴얼 p.26 — 복돌이는 야간근무의 휴게시간이 전부 22~06시 사이에 있다고
+ * 보고 계산. 휴게가 일부라도 22~06시 밖에 있으면 nightOverride로 직접 입력)
  * @returns { breakHours, actualWorkHours, nightHours, group }
  */
 export function calcShiftTypeFields(
@@ -151,7 +119,9 @@ export function calcShiftTypeFields(
     const totalSpan = calcTotalSpan(startTime, endTime);
     const breakHours = breakOverride ?? calcLegalBreak(totalSpan);
     const actualWorkHours = Math.round(Math.max(0, totalSpan - breakHours) * 100) / 100;
-    const nightHours = nightOverride ?? calcNightHoursExact(startTime, endTime);
+    const nightOverlap = calcNightHoursExact(startTime, endTime);
+    const nightHours = nightOverride
+        ?? (nightOverlap > 0 ? Math.round(Math.max(0, nightOverlap - breakHours) * 100) / 100 : 0);
     const group = nightHours > 0 ? '야간포함' : '주간에만';
 
     return { breakHours, actualWorkHours, nightHours, group };

@@ -11,6 +11,8 @@ import {
     splitIntoWeeks,
     buildShiftMap,
     getCodeHours,
+    weekdayIndexOf,
+    toSettlementOverrides,
     type SettlementResult,
 } from './settlementCalc';
 import {
@@ -76,6 +78,7 @@ export function analyzeTeam(
             shiftTypes,
             settings,
             holidayDays,
+            hourOverrides: toSettlementOverrides(roster.hourOverrides?.[emp.employeeId]),
         });
         return {
             employeeId: emp.employeeId,
@@ -128,15 +131,28 @@ export function generateRecommendations(
         if (!empData) continue;
 
         const codes = empData.days.map(d => d.code || '');
+        const empOverrides = roster.hourOverrides?.[emp.employeeId];
         const weeks = splitIntoWeeks(roster.year, roster.month, settings.weekStart);
+        const holidaySet = new Set(holidayDays);
+        const weeklyHolidayIdx = settings.jobType === '상근직'
+            ? weekdayIndexOf(settings.weeklyHoliday)
+            : -1;
+
+        /** 일별 현재 근로/야간시간 (시간 가감 override 반영) */
+        const getDayInfo = (dayIdx: number) => {
+            const ov = empOverrides?.[dayIdx];
+            if (ov) {
+                const wh = ov.actualWorkHours ?? 0;
+                return { workHours: wh, nightHours: ov.nightHours ?? 0, isWorkDay: wh > 0 };
+            }
+            return getCodeHours(codes[dayIdx], shiftMap, settings);
+        };
 
         // 주별 현재 근로시간 계산
         const weeklyHours: number[] = weeks.map(w => {
             let h = 0;
             for (const date of w.dates) {
-                const dayIdx = date.getDate() - 1;
-                const info = getCodeHours(codes[dayIdx], shiftMap, settings);
-                h += info.workHours;
+                h += getDayInfo(date.getDate() - 1).workHours;
             }
             return h;
         });
@@ -151,7 +167,11 @@ export function generateRecommendations(
             for (const date of weeks[wi].dates) {
                 const dayIdx = date.getDate() - 1;
                 const code = codes[dayIdx];
-                const info = getCodeHours(code, shiftMap, settings);
+                // 휴일 근로는 S1(연장)이 아니라 S2(휴일)로 정산되므로 추천 대상에서 제외
+                const isHoliday = holidaySet.has(date.getDate()) || date.getDay() === weeklyHolidayIdx;
+                if (isHoliday) continue;
+
+                const info = getDayInfo(dayIdx);
                 const currentDayHours = info.workHours;
                 const dayRemaining = Math.max(0, DAILY_MAX_HOURS - currentDayHours);
                 const addable = Math.min(dayRemaining, weekRemaining - weekUsed);
@@ -203,7 +223,8 @@ export function generateRecommendations(
 
             if (maxHours < 0.5) continue;
 
-            // S1 기여: 1시간 추가 → 연장 1h + (야간 기여 ? 1/3 h : 0) → S1 기여 = 1 + nightContrib
+            // S1 기여 추정: 근무일(≥8h 기준)에 얹는 1시간 → 연장 1h + (야간대면 야간/3)
+            // (주 40h 미만 주에서는 실제 기여가 이보다 작을 수 있음 — 아래에서 정산 재계산으로 확정)
             const s1PerHour = 1 + slot.nightContrib;
             const neededHours = Math.ceil(remainingGap / s1PerHour * 2) / 2; // 0.5 단위 반올림
             const allocHours = Math.min(neededHours, maxHours);
@@ -218,8 +239,31 @@ export function generateRecommendations(
             }
         }
 
-        const totalAdded = allocated.reduce((sum, a) => sum + a.hours, 0);
-        const expectedS1 = Math.round((emp.currentS1 + totalAdded) * 100) / 100;
+        // 배분안을 시간 가감으로 반영해 정산을 재계산 → 정확한 expectedS1
+        // (그리디 배분의 s1PerHour는 추정치라 주 40h 미만 구간 등에서 어긋날 수 있음)
+        let expectedS1 = emp.currentS1;
+        if (allocated.length > 0) {
+            const simOverrides = toSettlementOverrides(empOverrides) ?? {};
+            const slotByDay = new Map(availableSlots.map(s => [s.dayIdx, s]));
+            for (const a of allocated) {
+                const base = getDayInfo(a.dayIdx);
+                const inNightZone = (slotByDay.get(a.dayIdx)?.nightContrib ?? 0) > 0;
+                simOverrides[a.dayIdx] = {
+                    workHours: base.workHours + a.hours,
+                    nightHours: base.nightHours + (inNightZone ? a.hours : 0),
+                };
+            }
+            const sim = calculateMonthlySettlement({
+                codes,
+                year: roster.year,
+                month: roster.month,
+                shiftTypes,
+                settings,
+                holidayDays,
+                hourOverrides: simOverrides,
+            });
+            expectedS1 = sim.premiumPay.s1;
+        }
 
         recommendations.push({
             employeeId: emp.employeeId,
@@ -228,7 +272,7 @@ export function generateRecommendations(
             targetS1,
             slots: allocated.sort((a, b) => a.dayIdx - b.dayIdx),
             expectedS1,
-            achievable: remainingGap <= 0.1,
+            achievable: expectedS1 >= targetS1 - 0.1,
         });
     }
 

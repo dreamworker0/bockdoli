@@ -196,7 +196,7 @@ export interface MonthlyRoster {
 
 // ===== 가산수당 =====
 export interface PremiumPay {
-    overtime: number;       // 연장근로(a): 주40h 초과
+    overtime: number;       // 연장근로(a): 휴일 제외, 주차별 max(주40h 초과, 일8h 초과 주간합). 유연제는 월간 합산−법정시간
     nightWork: number;      // 야간근로(b): 22~06시
     s1: number;             // S1 = a + b/3
     holidayUnder8: number;  // 휴일근로 8h이내(c)
