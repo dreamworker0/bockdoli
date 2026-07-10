@@ -362,9 +362,13 @@ export default function MonthlyRosterPage() {
                     if (hasCurrentMonth) {
                         loadRoster(year, month);
                     }
-                    // 다음 시작일 갱신
-                    const nextDate = await getLastRosterDate(orgId!, teamId);
-                    if (nextDate) setLastRosterEndDate(nextDate);
+                    // 다음 시작일 갱신 (부가 기능 — 실패해도 생성 결과에는 영향 없음)
+                    try {
+                        const nextDate = await getLastRosterDate(orgId!, teamId);
+                        if (nextDate) setLastRosterEndDate(nextDate);
+                    } catch (err) {
+                        console.error('다음 시작일 갱신 실패:', err);
+                    }
                 }}
                 pattern={activePattern}
                 employees={employees}
