@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import useTeams from '../../hooks/useTeams';
+import useUnifiedMembers, { type OrgMember, type UnifiedMember } from '../../hooks/useUnifiedMembers';
 import {
     subscribeEmployees,
     createEmployee,
@@ -15,7 +16,8 @@ import {
     getOrganization,
     regenerateInviteCode,
 } from '../../lib/firestore';
-import type { Employee } from '../../types';
+import type { Employee, Organization } from '../../types';
+import EmployeeFormModal, { type EmployeeFormValues } from './EmployeeFormModal';
 import * as XLSX from 'xlsx';
 
 export default function EmployeeManager() {
@@ -32,8 +34,8 @@ export default function EmployeeManager() {
     const [filterTeamId, setFilterTeamId] = useState('');
 
     // 관리자(users 컬렉션) 상태
-    const [members, setMembers] = useState<any[]>([]);
-    const [organization, setOrganization] = useState<any>(null);
+    const [members, setMembers] = useState<OrgMember[]>([]);
+    const [organization, setOrganization] = useState<Organization | null>(null);
     const [membersLoading, setMembersLoading] = useState(true);
     const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
@@ -41,7 +43,7 @@ export default function EmployeeManager() {
     // 모달 상태
     const [showModal, setShowModal] = useState(false);
     const [editId, setEditId] = useState<string | null>(null);
-    const [form, setForm] = useState({ name: '', email: '', teamId: '' });
+    const [form, setForm] = useState<EmployeeFormValues>({ name: '', email: '', teamId: '' });
     const [submitting, setSubmitting] = useState(false);
 
     // 실시간 구독 (employees 서브컬렉션)
@@ -89,7 +91,7 @@ export default function EmployeeManager() {
     useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
     // 역할 변경 (가입 멤버: users 컬렉션, 미가입 직원: employees 서브컬렉션)
-    const handleChangeRole = async (item: any, newRole: string) => {
+    const handleChangeRole = async (item: UnifiedMember, newRole: string) => {
         if (item.isCurrentUser) {
             showToast('자신의 역할은 변경할 수 없습니다.', 'warning');
             if (item.userId) await fetchMembers();
@@ -148,7 +150,7 @@ export default function EmployeeManager() {
         setRegenerating(true);
         try {
             const newCode = await regenerateInviteCode(orgId!);
-            setOrganization((prev: any) => ({ ...prev, inviteCode: newCode }));
+            setOrganization(prev => (prev ? { ...prev, inviteCode: newCode } : prev));
             showToast('초대 코드가 재발급되었습니다.', 'success');
         } catch (err) {
             console.error('코드 재발급 실패:', err);
@@ -159,7 +161,7 @@ export default function EmployeeManager() {
     };
 
     // 멤버 삭제 (기관에서 내보내기)
-    const handleRemoveMember = async (member: any) => {
+    const handleRemoveMember = async (member: { id: string; name: string; email: string }) => {
         if (member.id === userData?.id) {
             showToast('자신은 삭제할 수 없습니다.', 'warning');
             return;
@@ -284,60 +286,12 @@ export default function EmployeeManager() {
 
     // ──────────────────────────────────────
     // 통합 목록: employees + members 이메일 매칭
+    // (관리자 → 가입 직원 → 미가입 직원 순 정렬)
     // ──────────────────────────────────────
-    const unifiedList = useMemo(() => {
-        const result: any[] = [];
-        const remaining = new Map(
-            members.map(m => [m.email?.toLowerCase(), m])
-        );
-
-        // 1) employees 기준 — 가입 여부 매칭
-        employees.forEach(emp => {
-            const matched = emp.email ? remaining.get(emp.email.toLowerCase()) : null;
-            result.push({
-                id: emp.id,
-                name: emp.name || matched?.name || '(이름 없음)',
-                email: emp.email || matched?.email || '',
-                teamId: emp.teamId || '',
-                active: emp.active,
-                role: matched?.role || (emp as any).role || 'employee',
-                source: matched ? 'both' : 'employee',
-                employeeId: emp.id,
-                userId: matched?.id || null,
-                isCurrentUser: matched?.id === userData?.id,
-            });
-            if (matched) remaining.delete(matched.email?.toLowerCase());
-        });
-
-        // 2) 남은 가입 계정 (직원 미등록)
-        remaining.forEach(m => {
-            result.push({
-                id: m.id,
-                name: m.name || '(이름 없음)',
-                email: m.email || '',
-                teamId: '',
-                active: true,
-                role: m.role || 'employee',
-                source: 'user',
-                employeeId: null,
-                userId: m.id,
-                isCurrentUser: m.id === userData?.id,
-            });
-        });
-
-        // 정렬: 관리자 → 가입 직원 → 미가입 직원
-        result.sort((a, b) => {
-            if (a.role === 'admin' && b.role !== 'admin') return -1;
-            if (a.role !== 'admin' && b.role === 'admin') return 1;
-            const aReg = a.source !== 'employee';
-            const bReg = b.source !== 'employee';
-            if (aReg && !bReg) return -1;
-            if (!aReg && bReg) return 1;
-            return (a.name || '').localeCompare(b.name || '');
-        });
-
-        return result;
-    }, [employees, members, userData?.id]);
+    const unifiedList = useUnifiedMembers(employees, members, {
+        sortByRole: true,
+        currentUserId: userData?.id,
+    });
 
     // 필터링
     const filtered = unifiedList.filter(item => {
@@ -506,7 +460,7 @@ export default function EmployeeManager() {
                                                 {item.employeeId && (
                                                     <>
                                                         <button
-                                                            onClick={() => openEdit({ id: item.employeeId, name: item.name, email: item.email, teamId: item.teamId } as Employee)}
+                                                            onClick={() => openEdit({ id: item.employeeId!, name: item.name, email: item.email, teamId: item.teamId } as Employee)}
                                                             className="btn-icon text-surface-400 hover:text-primary-600"
                                                             title="수정"
                                                         >
@@ -539,7 +493,7 @@ export default function EmployeeManager() {
                                                 )}
                                                 {item.userId && !item.isCurrentUser && (
                                                     <button
-                                                        onClick={() => handleRemoveMember({ id: item.userId, name: item.name, email: item.email })}
+                                                        onClick={() => handleRemoveMember({ id: item.userId!, name: item.name, email: item.email })}
                                                         className="btn-icon text-surface-300 hover:text-red-500"
                                                         title="내보내기"
                                                     >
@@ -560,61 +514,15 @@ export default function EmployeeManager() {
 
             {/* 추가/편집 모달 */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-                    <div className="glass-card w-full max-w-md p-6">
-                        <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100 mb-4">
-                            {editId ? '직원 정보 수정' : '직원 등록'}
-                        </h2>
-                        <form onSubmit={handleSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-surface-700 dark:text-surface-300 mb-1">이름</label>
-                                <input
-                                    type="text"
-                                    value={form.name}
-                                    onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                                    className="input-field"
-                                    placeholder="홍길동"
-                                    required
-                                    autoFocus
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-surface-700 dark:text-surface-300 mb-1">이메일</label>
-                                <input
-                                    type="email"
-                                    value={form.email}
-                                    onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                                    className="input-field"
-                                    placeholder="hong@example.com"
-                                />
-                                <p className="text-xs text-surface-400 mt-1">사용자 계정(Google 로그인) 연동에 사용됩니다.</p>
-                            </div>
-                            {editId && (
-                                <div>
-                                    <label className="block text-sm font-medium text-surface-700 dark:text-surface-300 mb-1">
-                                        소속팀 <span className="text-xs text-surface-400">(선택)</span>
-                                    </label>
-                                    <select
-                                        value={form.teamId}
-                                        onChange={e => setForm(f => ({ ...f, teamId: e.target.value }))}
-                                        className="input-field"
-                                    >
-                                        <option value="">미배정</option>
-                                        {teams.map(t => (
-                                            <option key={t.id} value={t.id}>{t.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-                            <div className="flex gap-3 pt-2">
-                                <button type="button" onClick={() => setShowModal(false)} className="btn-secondary flex-1">취소</button>
-                                <button type="submit" disabled={submitting} className="btn-primary flex-1">
-                                    {submitting ? '저장 중...' : editId ? '수정' : '등록'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                <EmployeeFormModal
+                    editId={editId}
+                    form={form}
+                    teams={teams}
+                    submitting={submitting}
+                    onFormChange={setForm}
+                    onSubmit={handleSubmit}
+                    onClose={() => setShowModal(false)}
+                />
             )}
         </div>
     );
