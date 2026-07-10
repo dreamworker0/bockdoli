@@ -7,9 +7,17 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+interface ToastItem {
+    id: number;
+    message: string;
+    type: string;
+    actionLabel: string | null;
+    onAction: (() => void) | null;
+}
+
 // Provider를 JSX로 감싸는 컴포넌트
-export function ToastProviderWrapper({ children }) {
-    const [toasts, setToasts] = useState<any[]>([]);
+export function ToastProviderWrapper({ children }: { children: ReactNode }) {
+    const [toasts, setToasts] = useState<ToastItem[]>([]);
 
     /**
      * 토스트 메시지를 표시한다.
@@ -37,11 +45,11 @@ export function ToastProviderWrapper({ children }) {
         }, config.duration);
     }, []);
 
-    const removeToast = useCallback((id) => {
+    const removeToast = useCallback((id: number) => {
         setToasts(prev => prev.filter(t => t.id !== id));
     }, []);
 
-    const handleAction = useCallback((toast) => {
+    const handleAction = useCallback((toast: ToastItem) => {
         removeToast(toast.id);
         if (toast.onAction) toast.onAction();
     }, [removeToast]);
@@ -99,7 +107,7 @@ export function useToast() {
     if (!context) {
         // fallback — context 밖에서 호출 시 console로 폴백
         return {
-            showToast: (message, type) => {
+            showToast: (message: string, type?: string) => {
                 if (type === 'error') console.error(message);
                 else console.log(message);
             }

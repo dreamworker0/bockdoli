@@ -8,15 +8,16 @@ import { useToast } from './useToast';
 /**
  * 네트워크/서버 에러인지 판별
  */
-function isNetworkError(err) {
+function isNetworkError(err: unknown) {
     if (!err) return false;
-    const msg = (err.message || '').toLowerCase();
+    const e = err as { message?: string; code?: string };
+    const msg = (e.message || '').toLowerCase();
     // 네트워크 오류 패턴
     if (msg.includes('network') || msg.includes('fetch') || msg.includes('timeout')) return true;
     if (msg.includes('failed to get document') || msg.includes('unavailable')) return true;
     // Firebase 에러 코드
-    if (err.code === 'unavailable' || err.code === 'deadline-exceeded') return true;
-    if (err.code === 'resource-exhausted' || err.code === 'aborted') return true;
+    if (e.code === 'unavailable' || e.code === 'deadline-exceeded') return true;
+    if (e.code === 'resource-exhausted' || e.code === 'aborted') return true;
     return false;
 }
 
@@ -32,9 +33,9 @@ interface RetryOptions {
  */
 export default function useRetry({ maxRetries = 2, retryLabel = '재시도' } = {}) {
     const { showToast } = useToast();
-    const retryCountRef = useRef(new Map());
+    const retryCountRef = useRef(new Map<string, number>());
     // 안정적인 최신 함수 참조를 위한 ref (순환 참조 방지)
-    const runWithRetryRef = useRef(null);
+    const runWithRetryRef = useRef<((key: string, asyncFn: () => Promise<any>, opts?: RetryOptions) => Promise<any>) | null>(null);
 
     /**
      * 비동기 함수를 실행하고, 실패 시 재시도 토스트를 표시한다.
@@ -89,7 +90,7 @@ export default function useRetry({ maxRetries = 2, retryLabel = '재시도' } = 
     /**
      * 재시도 카운터를 초기화
      */
-    const resetRetry = useCallback((key) => {
+    const resetRetry = useCallback((key?: string) => {
         if (key) {
             retryCountRef.current.delete(key);
         } else {

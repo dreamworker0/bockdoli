@@ -2,7 +2,7 @@
  * useOrgApplication — 기관 사용 신청 폼 로직 훅
  * 폼 상태, 파일 처리(검증/압축/드래그), 제출(익명로그인+업로드+OCR) 관리
  */
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { createOrganization, updateOrganization } from '../lib/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage, auth as firebaseAuth } from '../lib/firebase';
@@ -16,10 +16,10 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 /**
  * 이미지 압축 (최대 1200px, JPEG 70%)
  */
-function compressImage(file) {
+function compressImage(file: File): Promise<Blob> {
     return new Promise((resolve) => {
         const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d')!;
         const img = new Image();
         img.onload = () => {
             const maxSize = 1200;
@@ -34,7 +34,7 @@ function compressImage(file) {
             canvas.width = width;
             canvas.height = height;
             ctx.drawImage(img, 0, 0, width, height);
-            canvas.toBlob(resolve, 'image/jpeg', 0.7);
+            canvas.toBlob((blob) => resolve(blob as Blob), 'image/jpeg', 0.7);
         };
         img.src = URL.createObjectURL(file);
     });
@@ -43,7 +43,7 @@ function compressImage(file) {
 /**
  * 전화번호 포맷팅 (000-0000-0000)
  */
-export function formatPhoneNumber(value) {
+export function formatPhoneNumber(value: string) {
     const nums = value.replace(/[^0-9]/g, '').slice(0, 11);
     if (nums.length <= 3) return nums;
     if (nums.length <= 7) return `${nums.slice(0, 3)}-${nums.slice(3)}`;
@@ -51,7 +51,7 @@ export function formatPhoneNumber(value) {
 }
 
 export default function useOrgApplication() {
-    const fileInputRef = useRef(null);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
     const currentUser = firebaseAuth.currentUser;
 
     // 비인증 상태일 때 익명 로그인 (Storage 보안 규칙 인증 체크용)
@@ -75,8 +75,8 @@ export default function useOrgApplication() {
         applicantEmail: currentUser?.email || '',
         applicantPhone: '',
     });
-    const [imageFile, setImageFile] = useState(null);
-    const [imagePreview, setImagePreview] = useState(null);
+    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [ocrStatus, setOcrStatus] = useState(''); // '' | 'uploading' | 'analyzing' | 'done'
     const [error, setError] = useState('');
@@ -86,17 +86,17 @@ export default function useOrgApplication() {
     const [agreePrivacy, setAgreePrivacy] = useState(false);
 
     // 폼 입력 핸들러
-    const handleChange = useCallback((e) => {
+    const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
         setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
     }, []);
 
-    const handlePhoneChange = useCallback((e) => {
+    const handlePhoneChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
         const formatted = formatPhoneNumber(e.target.value);
         setForm(prev => ({ ...prev, applicantPhone: formatted }));
     }, []);
 
     // 파일 검증 및 설정
-    const processFile = useCallback((file) => {
+    const processFile = useCallback((file: File | undefined) => {
         if (!file) return;
         if (!ALLOWED_TYPES.includes(file.type)) {
             setError('JPG, PNG 이미지 또는 PDF 파일만 업로드 가능합니다.');
@@ -111,24 +111,24 @@ export default function useOrgApplication() {
         setImagePreview(URL.createObjectURL(file));
     }, []);
 
-    const handleImageChange = useCallback((e) => {
-        processFile(e.target.files[0]);
+    const handleImageChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+        processFile(e.target.files?.[0]);
     }, [processFile]);
 
     // 드래그 앤 드롭
-    const handleDragOver = useCallback((e) => {
+    const handleDragOver = useCallback((e: DragEvent<HTMLElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(true);
     }, []);
 
-    const handleDragLeave = useCallback((e) => {
+    const handleDragLeave = useCallback((e: DragEvent<HTMLElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
     }, []);
 
-    const handleDrop = useCallback((e) => {
+    const handleDrop = useCallback((e: DragEvent<HTMLElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
@@ -136,7 +136,7 @@ export default function useOrgApplication() {
     }, [processFile]);
 
     // 제출
-    const handleSubmit = useCallback(async (e) => {
+    const handleSubmit = useCallback(async (e: FormEvent) => {
         e.preventDefault();
 
         if (!form.orgName || !form.applicantName || !form.applicantEmail) {
@@ -177,7 +177,7 @@ export default function useOrgApplication() {
             });
 
             // 2. 파일 업로드
-            let fileToUpload = imageFile;
+            let fileToUpload: Blob = imageFile;
             let finalMimeType = imageFile.type;
 
             if (imageFile.type.startsWith('image/')) {
@@ -207,7 +207,7 @@ export default function useOrgApplication() {
     }, [form, imageFile]);
 
     // 뒤로가기 (익명 세션 정리)
-    const handleGoBack = useCallback(async (navigate) => {
+    const handleGoBack = useCallback(async (navigate: (path: string) => void) => {
         if (firebaseAuth.currentUser?.isAnonymous) {
             await logout();
         }

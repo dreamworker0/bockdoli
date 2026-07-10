@@ -17,7 +17,7 @@ export default function useBackButton() {
     const navigate = useNavigate();
     const { showToast } = useToast();
     const backPressedRef = useRef(false);
-    const timerRef = useRef(null);
+    const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
         // standalone 모드(PWA 설치)에서만 활성화
@@ -34,7 +34,7 @@ export default function useBackButton() {
             window.history.pushState({ guard: true }, '');
         }
 
-        const handlePopState = (e) => {
+        const handlePopState = (e: PopStateEvent) => {
             const currentPath = window.location.pathname;
             const atRoot = ROOT_PATHS.includes(currentPath);
 
@@ -42,7 +42,7 @@ export default function useBackButton() {
 
             if (backPressedRef.current) {
                 // 2초 이내 두 번째 뒤로가기 → 앱 종료 허용 (히스토리 비움)
-                clearTimeout(timerRef.current);
+                if (timerRef.current) clearTimeout(timerRef.current);
                 backPressedRef.current = false;
                 return; // popstate 기본 동작으로 앱 종료
             }
@@ -61,7 +61,7 @@ export default function useBackButton() {
         window.addEventListener('popstate', handlePopState);
         return () => {
             window.removeEventListener('popstate', handlePopState);
-            clearTimeout(timerRef.current);
+            if (timerRef.current) clearTimeout(timerRef.current);
         };
     }, [location.pathname, navigate, showToast]);
 }

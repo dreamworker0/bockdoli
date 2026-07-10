@@ -1,20 +1,21 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useState, useEffect, createContext, useContext } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { useState, useEffect, createContext, useContext, type ReactNode } from 'react';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { handleRedirectResult } from '../lib/auth';
+import type { AuthContextType, UserData } from '../types';
 
 const SYSTEM_ADMIN_EMAIL = 'ehsheh@gmail.com';
 
-const AuthContext = createContext(null);
+const AuthContext = createContext<AuthContextType | null>(null);
 
 
 
 
-export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [userData, setUserData] = useState(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+    const [user, setUser] = useState<FirebaseUser | null>(null);
+    const [userData, setUserData] = useState<UserData | null>(null);
     const [orgDeleted, setOrgDeleted] = useState(false);
     const [loading, setLoading] = useState(true);
 
@@ -33,8 +34,8 @@ export function AuthProvider({ children }) {
             console.error('Redirect 로그인 에러:', err);
         });
 
-        let unsubscribeUser = null;
-        let unsubscribeOrg = null;
+        let unsubscribeUser: (() => void) | null = null;
+        let unsubscribeOrg: (() => void) | null = null;
 
         const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
             // 이전 리스너 해제
@@ -51,7 +52,7 @@ export function AuthProvider({ children }) {
                     doc(db, 'users', firebaseUser.uid),
                     (docSnap) => {
                         if (docSnap.exists()) {
-                            const data = { id: docSnap.id, ...docSnap.data() } as any;
+                            const data = { id: docSnap.id, ...docSnap.data() } as UserData;
                             setUserData(data);
 
                             // 기관 상태 실시간 감시 (soft delete 감지)
@@ -122,7 +123,7 @@ export function AuthProvider({ children }) {
         userData?.role === 'superAdmin';
 
 
-    const value = {
+    const value: AuthContextType = {
         user,
         userData,
         loading,

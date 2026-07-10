@@ -7,10 +7,10 @@ import { getRoster, getPatterns } from '../lib/firestore';
 import { getShiftTypes } from '../lib/firestore/shiftTypes';
 import { getOrgSettings } from '../lib/firestore/orgSettings';
 import { getHolidayDaysForMonth } from '../lib/firestore/holidays';
-import { calculateMonthlySettlement, buildShiftMap } from '../lib/settlementCalc';
+import { calculateMonthlySettlement } from '../lib/settlementCalc';
 import { validateRoster } from '../lib/validators';
 
-import type { ShiftType, OrgSettings, Team, ValidationResult } from '../types';
+import type { Team, ValidationResult } from '../types';
 import type { SettlementResult } from '../lib/settlementCalc';
 
 export interface TeamDashboardData {
@@ -77,7 +77,6 @@ export default function useDashboardStats(teams: Team[]) {
 
                 if (roster && shiftTypes.length > 0 && settings) {
                     // 직원별 정산
-                    const _shiftMap = buildShiftMap(shiftTypes);
                     for (const emp of roster.employees) {
                         const codes = emp.days.map(d => d.code);
                         const settlement = calculateMonthlySettlement({

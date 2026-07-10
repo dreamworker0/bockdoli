@@ -5,7 +5,6 @@
 import {
     collection, doc, addDoc, updateDoc, deleteDoc, query,
     where, orderBy, onSnapshot, serverTimestamp, getDocs,
-    Timestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { EmployeeRequest, RequestStatus } from '../../types';

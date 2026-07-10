@@ -11,7 +11,7 @@ import {
     subscribeMyRequests,
     subscribeTeamRequests,
 } from '../lib/firestore/requests';
-import type { EmployeeRequest, RequestType, RequestStatus } from '../types';
+import type { EmployeeRequest, RequestType } from '../types';
 
 interface UseRequestsOptions {
     /** 직원 모드이면 employeeId, 관리자 모드이면 undefined */

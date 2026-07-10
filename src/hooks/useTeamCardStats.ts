@@ -7,7 +7,7 @@
 import { useState, useEffect } from 'react';
 import { getRoster } from '../lib/firestore';
 import { getShiftTypes } from '../lib/firestore/shiftTypes';
-import type { MonthlyRoster, ShiftType } from '../types';
+import type { ShiftType } from '../types';
 
 export interface TodayDetail {
     name: string;

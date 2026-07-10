@@ -7,9 +7,11 @@ import {
     orderBy, limit, serverTimestamp, onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { snapToDoc } from './helpers';
+import type { Feedback } from '../../types';
 
 // 피드백 생성
-export const createFeedback = async (data) => {
+export const createFeedback = async (data: Omit<Feedback, 'id' | 'status' | 'createdAt'>) => {
     return await addDoc(collection(db, 'feedbacks'), {
         ...data,
         status: 'unread',
@@ -18,29 +20,29 @@ export const createFeedback = async (data) => {
 };
 
 // 전체 피드백 목록 조회
-export const getAllFeedbacks = async (limitCount = 100) => {
+export const getAllFeedbacks = async (limitCount = 100): Promise<Feedback[]> => {
     const q = query(
         collection(db, 'feedbacks'),
         orderBy('createdAt', 'desc'),
         limit(limitCount)
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return snap.docs.map(d => snapToDoc<Feedback>(d));
 };
 
 // 피드백 상태 수정
-export const updateFeedback = async (feedbackId, data) => {
+export const updateFeedback = async (feedbackId: string, data: Partial<Feedback>): Promise<void> => {
     await updateDoc(doc(db, 'feedbacks', feedbackId), data);
 };
 
 // 피드백 실시간 구독 (사이드바 배지용)
-export const subscribeFeedbacks = (callback) => {
+export const subscribeFeedbacks = (callback: (feedbacks: Feedback[]) => void) => {
     const q = query(
         collection(db, 'feedbacks'),
         orderBy('createdAt', 'desc')
     );
     return onSnapshot(q, (snap) => {
-        const feedbacks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const feedbacks = snap.docs.map(d => snapToDoc<Feedback>(d));
         callback(feedbacks);
     }, (error) => {
         console.error('[subscribeFeedbacks]', error);

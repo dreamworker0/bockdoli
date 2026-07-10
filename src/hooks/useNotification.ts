@@ -22,10 +22,10 @@ export default function useNotification() {
     const { user } = useAuth();
     const { showToast } = useToast();
     const NotificationAPI = getNotificationAPI();
-    const [permission, setPermission] = useState(
+    const [permission, setPermission] = useState<NotificationPermission>(
         NotificationAPI ? NotificationAPI.permission : 'denied'
     );
-    const [token, setToken] = useState(null);
+    const [token, setToken] = useState<string | null>(null);
     const [isSupported, setIsSupported] = useState(false);
 
     // FCM 지원 여부를 firebase/messaging의 isSupported()로 직접 판별
@@ -105,7 +105,7 @@ export default function useNotification() {
 
     // 포그라운드 메시지 수신
     useEffect(() => {
-        let unsubscribe;
+        let unsubscribe: (() => void) | undefined;
         (async () => {
             const messaging = await getMessagingInstance();
             if (!messaging) return;

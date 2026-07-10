@@ -10,7 +10,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const STORAGE_KEY = 'theme-preference';
 
-export function ThemeProvider({ children }) {
+export function ThemeProvider({ children }: { children: ReactNode }) {
     const [theme, setTheme] = useState(() => {
         // 1) localStorage에 저장된 값 우선
         const stored = localStorage.getItem(STORAGE_KEY);
@@ -34,7 +34,7 @@ export function ThemeProvider({ children }) {
     // 시스템 설정 변경 감지 (사용자가 수동 설정한 경우 무시)
     useEffect(() => {
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const handler = (e) => {
+        const handler = (e: MediaQueryListEvent) => {
             const stored = localStorage.getItem(STORAGE_KEY);
             if (!stored) {
                 setTheme(e.matches ? 'dark' : 'light');

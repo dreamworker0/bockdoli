@@ -9,19 +9,29 @@ import { useConfirm } from './useConfirm';
 import { getOrganizationMembers, getOrganization, regenerateInviteCode, updateUser } from '../lib/firestore';
 import { collection, addDoc, doc, deleteDoc as firestoreDeleteDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import type { Organization, UserRole } from '../types';
+
+/** 기관 소속 사용자 (users 컬렉션 문서) */
+interface OrgMember {
+    id: string;
+    name?: string;
+    email?: string;
+    role?: UserRole;
+    [key: string]: unknown;
+}
 
 export default function useEmployeeManager() {
     const { userData } = useAuth();
     const { showToast } = useToast();
     const { confirm } = useConfirm();
-    const [employees, setEmployees] = useState<any[]>([]);
-    const [organization, setOrganization] = useState(null);
+    const [employees, setEmployees] = useState<OrgMember[]>([]);
+    const [organization, setOrganization] = useState<Organization | null>(null);
     const [loading, setLoading] = useState(true);
     const [showAddForm, setShowAddForm] = useState(false);
     const [newEmployee, setNewEmployee] = useState({ name: '', email: '' });
     const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
-    const [editingId, setEditingId] = useState(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
     const [editForm, setEditForm] = useState({ name: '', email: '' });
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -36,7 +46,7 @@ export default function useEmployeeManager() {
                 getOrganization(orgId),
             ]);
             setEmployees(
-                members
+                (members as OrgMember[])
                     .filter(m => m.role !== 'superAdmin')
                     .sort((a, b) => {
                         if (a.role === 'admin' && b.role !== 'admin') return -1;
@@ -44,7 +54,7 @@ export default function useEmployeeManager() {
                         return (a.name || '').localeCompare(b.name || '');
                     })
             );
-            setOrganization(org);
+            setOrganization(org as Organization | null);
         } catch (err) {
             console.error('데이터 로드 실패:', err);
         } finally {
@@ -56,9 +66,9 @@ export default function useEmployeeManager() {
     useEffect(() => { fetchData(); }, [orgId]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
-    const handleAddEmployee = async (e) => {
+    const handleAddEmployee = async (e: { preventDefault: () => void }) => {
         e.preventDefault();
-        if (!newEmployee.name.trim()) return;
+        if (!newEmployee.name.trim() || !orgId) return;
         try {
             await addDoc(collection(db, 'organizations', orgId, 'preRegistered'), {
                 name: newEmployee.name.trim(),
@@ -93,10 +103,11 @@ export default function useEmployeeManager() {
 
     const handleRegenerateCode = async () => {
         if (!(await confirm({ title: '초대 코드 재발급', message: '초대 코드를 재발급하시겠습니까?\n기존 코드는 더 이상 사용할 수 없습니다.', confirmColor: 'warning', confirmText: '재발급' }))) return;
+        if (!orgId) return;
         setRegenerating(true);
         try {
             const newCode = await regenerateInviteCode(orgId);
-            setOrganization(prev => ({ ...prev, inviteCode: newCode }));
+            setOrganization(prev => ({ ...prev, inviteCode: newCode } as Organization));
         } catch (err) {
             console.error('코드 재발급 실패:', err);
         } finally {
@@ -104,12 +115,12 @@ export default function useEmployeeManager() {
         }
     };
 
-    const handleEditEmployee = (emp) => {
+    const handleEditEmployee = (emp: OrgMember) => {
         setEditingId(emp.id);
         setEditForm({ name: emp.name || '', email: emp.email || '' });
     };
 
-    const handleSaveEdit = async (empId) => {
+    const handleSaveEdit = async (empId: string) => {
         try {
             await updateUser(empId, { name: editForm.name.trim() });
             setEditingId(null);
@@ -119,7 +130,7 @@ export default function useEmployeeManager() {
         }
     };
 
-    const handleDeleteEmployee = async (emp) => {
+    const handleDeleteEmployee = async (emp: OrgMember) => {
         // 자기 자신 삭제 금지
         if (emp.id === userData?.uid) {
             showToast('자기 자신은 삭제할 수 없습니다.', 'warning');
@@ -134,7 +145,7 @@ export default function useEmployeeManager() {
         }
     };
 
-    const handleChangeRole = async (emp, newRole) => {
+    const handleChangeRole = async (emp: OrgMember, newRole: UserRole) => {
         // 자기 자신 역할 변경 금지
         if (emp.id === userData?.uid) {
             showToast('자신의 역할은 변경할 수 없습니다.', 'warning');

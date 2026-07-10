@@ -8,18 +8,20 @@ import {
     onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { snapToDoc } from './helpers';
+import type { Organization } from '../../types';
 
 // ========================
 // 초대 코드
 // ========================
 
 // 초대 코드 생성 (6자리 영숫자)
-export const generateInviteCode = () => {
+export const generateInviteCode = (): string => {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
 };
 
 // 초대 코드로 기관 찾기
-export const findOrganizationByInviteCode = async (code) => {
+export const findOrganizationByInviteCode = async (code: string): Promise<Organization | null> => {
     const q = query(
         collection(db, 'organizations'),
         where('inviteCode', '==', code),
@@ -27,11 +29,11 @@ export const findOrganizationByInviteCode = async (code) => {
         limit(1)
     );
     const snap = await getDocs(q);
-    return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() };
+    return snap.empty ? null : snapToDoc<Organization>(snap.docs[0]);
 };
 
 // 초대 코드 재발급
-export const regenerateInviteCode = async (orgId) => {
+export const regenerateInviteCode = async (orgId: string): Promise<string> => {
     const newCode = generateInviteCode();
     await updateDoc(doc(db, 'organizations', orgId), {
         inviteCode: newCode,
@@ -44,7 +46,7 @@ export const regenerateInviteCode = async (orgId) => {
 // ========================
 
 // 기관 생성
-export const createOrganization = async (data) => {
+export const createOrganization = async (data: Omit<Organization, 'id' | 'status' | 'createdAt'>): Promise<string> => {
     const docRef = await addDoc(collection(db, 'organizations'), {
         ...data,
         status: 'pending',
@@ -54,18 +56,18 @@ export const createOrganization = async (data) => {
 };
 
 // 기관 조회
-export const getOrganization = async (orgId) => {
+export const getOrganization = async (orgId: string): Promise<Organization | null> => {
     const snap = await getDoc(doc(db, 'organizations', orgId));
-    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    return snap.exists() ? snapToDoc<Organization>(snap) : null;
 };
 
 // 기관 정보 수정
-export const updateOrganization = async (orgId, data) => {
+export const updateOrganization = async (orgId: string, data: Partial<Organization>): Promise<void> => {
     await updateDoc(doc(db, 'organizations', orgId), data);
 };
 
 // 기관 Soft delete (30일 내 복구 가능)
-export const deleteOrganization = async (orgId) => {
+export const deleteOrganization = async (orgId: string): Promise<void> => {
     await updateDoc(doc(db, 'organizations', orgId), {
         status: 'deleted',
         deletedAt: serverTimestamp(),
@@ -73,7 +75,7 @@ export const deleteOrganization = async (orgId) => {
 };
 
 // 영구 삭제 (소속 사용자 + 기관 문서 완전 제거)
-export const permanentDeleteOrganization = async (orgId) => {
+export const permanentDeleteOrganization = async (orgId: string): Promise<void> => {
     const usersQuery = query(
         collection(db, 'users'),
         where('organizationId', '==', orgId)
@@ -88,7 +90,7 @@ export const permanentDeleteOrganization = async (orgId) => {
 };
 
 // 삭제된 기관 복구
-export const restoreOrganization = async (orgId) => {
+export const restoreOrganization = async (orgId: string): Promise<void> => {
     await updateDoc(doc(db, 'organizations', orgId), {
         status: 'approved',
         deletedAt: null,
@@ -100,25 +102,25 @@ export const restoreOrganization = async (orgId) => {
 // ========================
 
 // 대기 중 기관 목록 조회
-export const getPendingOrganizations = async () => {
+export const getPendingOrganizations = async (): Promise<Organization[]> => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'pending'),
         orderBy('createdAt', 'desc')
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return snap.docs.map(d => snapToDoc<Organization>(d));
 };
 
 // 대기 중 기관 실시간 구독 (사이드바 배지용)
-export const subscribePendingOrganizations = (callback) => {
+export const subscribePendingOrganizations = (callback: (orgs: Organization[]) => void) => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'pending'),
         orderBy('createdAt', 'desc')
     );
     return onSnapshot(q, (snap) => {
-        const orgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const orgs = snap.docs.map(d => snapToDoc<Organization>(d));
         callback(orgs);
     }, (error) => {
         console.error('[subscribePendingOrganizations]', error);
@@ -126,14 +128,14 @@ export const subscribePendingOrganizations = (callback) => {
 };
 
 // 승인된 기관 실시간 구독
-export const subscribeApprovedOrganizations = (callback) => {
+export const subscribeApprovedOrganizations = (callback: (orgs: Organization[]) => void) => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'approved'),
         orderBy('createdAt', 'desc')
     );
     return onSnapshot(q, (snap) => {
-        const orgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const orgs = snap.docs.map(d => snapToDoc<Organization>(d));
         callback(orgs);
     }, (error) => {
         console.error('[subscribeApprovedOrganizations]', error);
@@ -141,14 +143,14 @@ export const subscribeApprovedOrganizations = (callback) => {
 };
 
 // 거절된 기관 실시간 구독
-export const subscribeRejectedOrganizations = (callback) => {
+export const subscribeRejectedOrganizations = (callback: (orgs: Organization[]) => void) => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'rejected'),
         orderBy('createdAt', 'desc')
     );
     return onSnapshot(q, (snap) => {
-        const orgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const orgs = snap.docs.map(d => snapToDoc<Organization>(d));
         callback(orgs);
     }, (error) => {
         console.error('[subscribeRejectedOrganizations]', error);
@@ -156,36 +158,36 @@ export const subscribeRejectedOrganizations = (callback) => {
 };
 
 // 거절된 기관 목록 조회
-export const getRejectedOrganizations = async () => {
+export const getRejectedOrganizations = async (): Promise<Organization[]> => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'rejected'),
         orderBy('createdAt', 'desc')
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return snap.docs.map(d => snapToDoc<Organization>(d));
 };
 
 // 삭제된 기관 목록 조회
-export const getDeletedOrganizations = async () => {
+export const getDeletedOrganizations = async (): Promise<Organization[]> => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'deleted'),
         orderBy('deletedAt', 'desc')
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return snap.docs.map(d => snapToDoc<Organization>(d));
 };
 
 // 승인된 기관 목록 조회
-export const getApprovedOrganizations = async () => {
+export const getApprovedOrganizations = async (): Promise<Organization[]> => {
     const q = query(
         collection(db, 'organizations'),
         where('status', '==', 'approved'),
         orderBy('createdAt', 'desc')
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    return snap.docs.map(d => snapToDoc<Organization>(d));
 };
 
 // ========================
@@ -193,7 +195,7 @@ export const getApprovedOrganizations = async () => {
 // ========================
 
 // 기관 승인
-export const approveOrganization = async (orgId) => {
+export const approveOrganization = async (orgId: string): Promise<void> => {
     await updateDoc(doc(db, 'organizations', orgId), {
         status: 'approved',
         approvedAt: serverTimestamp(),
@@ -202,7 +204,7 @@ export const approveOrganization = async (orgId) => {
 };
 
 // 기관 거절
-export const rejectOrganization = async (orgId) => {
+export const rejectOrganization = async (orgId: string): Promise<void> => {
     await updateDoc(doc(db, 'organizations', orgId), {
         status: 'rejected',
         rejectedAt: new Date(),
