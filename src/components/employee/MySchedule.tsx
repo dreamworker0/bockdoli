@@ -4,6 +4,7 @@ import useEmployeeIdentity from '../../hooks/useEmployeeIdentity';
 import { getRoster } from '../../lib/firestore';
 import useHolidays from '../../hooks/useHolidays';
 import useRequests from '../../hooks/useRequests';
+import { useConfirm } from '../../hooks/useConfirm';
 import { RequestCard } from './MyRequestList';
 import type { MonthlyRoster } from '../../types';
 
@@ -21,6 +22,7 @@ export default function MySchedule() {
     const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
     const { requests, loading: reqLoading, removeRequest } = useRequests(orgId, { employeeId });
+    const { confirm } = useConfirm();
 
     const { getMonthDays } = useHolidays(year);
     const holidayDays = new Set(getMonthDays(month));
@@ -173,7 +175,8 @@ export default function MySchedule() {
                     <div className="space-y-2">
                         {requests.map(req => (
                             <RequestCard key={req.id} request={req} onDelete={async () => {
-                                if (confirm('이 요청을 삭제하시겠습니까?')) await removeRequest(req.id);
+                                const ok = await confirm({ title: '요청 삭제', message: '이 요청을 삭제하시겠습니까?', confirmText: '삭제', confirmColor: 'danger' });
+                                if (ok) await removeRequest(req.id);
                             }} />
                         ))}
                     </div>

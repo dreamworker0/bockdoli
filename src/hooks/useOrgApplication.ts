@@ -188,7 +188,11 @@ export default function useOrgApplication() {
 
             const fileExt = finalMimeType === 'application/pdf' ? 'pdf' : 'jpg';
             const storageRef = ref(storage, `organizations/${orgId}/uniqueNumberImage.${fileExt}`);
-            await uploadBytes(storageRef, fileToUpload, { contentType: finalMimeType });
+            await uploadBytes(storageRef, fileToUpload, {
+                contentType: finalMimeType,
+                // storage.rules: 업로더 본인만 재조회 가능하도록 표시 (신청자 격리)
+                customMetadata: { uploaderUid: firebaseAuth.currentUser?.uid || '' },
+            });
             const imageUrl = await getDownloadURL(storageRef);
 
             // 3. 이미지 URL 저장 → AI 분석 트리거

@@ -1,6 +1,6 @@
 {
     "name": "functions",
-    "description": "Cloud Functions for 차량운행일지",
+    "description": "Cloud Functions for 복돌이(bockdoli)",
     "scripts": {
         "build": "tsc",
         "serve": "firebase emulators:start --only functions",

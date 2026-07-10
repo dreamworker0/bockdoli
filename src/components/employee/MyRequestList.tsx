@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import useEmployeeIdentity from '../../hooks/useEmployeeIdentity';
 import useRequests from '../../hooks/useRequests';
+import { useConfirm } from '../../hooks/useConfirm';
 import type { EmployeeRequest } from '../../types';
 
 // eslint-disable-next-line react-refresh/only-export-components -- shared constant
@@ -14,9 +15,11 @@ export default function MyRequestList() {
     const { orgId, employeeId } = useEmployeeIdentity();
     const navigate = useNavigate();
     const { requests, loading, removeRequest } = useRequests(orgId, { employeeId });
+    const { confirm } = useConfirm();
 
     const handleDelete = async (req: EmployeeRequest) => {
-        if (!confirm('이 요청을 삭제하시겠습니까?')) return;
+        const ok = await confirm({ title: '요청 삭제', message: '이 요청을 삭제하시겠습니까?', confirmText: '삭제', confirmColor: 'danger' });
+        if (!ok) return;
         await removeRequest(req.id);
     };
 

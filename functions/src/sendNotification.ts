@@ -21,11 +21,11 @@ export async function sendPushToUser(
         await getMessaging().send({
             token: fcmToken,
             notification,
-            data: { ...data, click_action: "https://vehicle-drive-log.web.app" },
+            data: { ...data, click_action: "https://bockdoli.web.app" },
             android: {
                 priority: "high",
                 notification: {
-                    channelId: "vehicle_drive_log_default",
+                    channelId: "bockdoli_default",
                     priority: "high",
                     defaultSound: true,
                     defaultVibrateTimings: true,
@@ -33,7 +33,7 @@ export async function sendPushToUser(
             },
             webpush: {
                 headers: { Urgency: "high" },
-                fcmOptions: { link: "https://vehicle-drive-log.web.app" },
+                fcmOptions: { link: "https://bockdoli.web.app" },
                 notification: {
                     requireInteraction: true,
                     vibrate: [200, 100, 200],

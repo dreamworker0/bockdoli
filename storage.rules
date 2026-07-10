@@ -1,12 +1,32 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // 기관 고유번호증 사본 업로드 (익명 인증 포함 인증 필수)
+    // 기관 고유번호증 사본 등 기관 서류 (기관 간 격리)
     match /organizations/{orgId}/{allPaths=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-                   && request.resource.size < 5 * 1024 * 1024
-                   && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      function isSuperAdmin() {
+        return request.auth != null
+          && (request.auth.token.role == 'superAdmin'
+              || (request.auth.token.email == 'ehsheh@gmail.com'
+                  && request.auth.token.email_verified == true));
+      }
+      function isOrgMember() {
+        return request.auth != null
+          && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.organizationId == orgId;
+      }
+
+      // 읽기: 소속 구성원 + superAdmin + 업로더 본인 (익명 신청자)
+      allow read: if isSuperAdmin()
+                  || isOrgMember()
+                  || (request.auth != null && resource.metadata.uploaderUid == request.auth.uid);
+
+      // 신규 업로드: 인증(익명 포함) + 크기/타입 제한 + 업로더 표시 필수
+      allow create: if request.auth != null
+                    && request.resource.size < 5 * 1024 * 1024
+                    && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
+                    && request.resource.metadata.uploaderUid == request.auth.uid;
+
+      // 덮어쓰기·삭제: 소속 구성원 + superAdmin만
+      allow update, delete: if isSuperAdmin() || isOrgMember();
     }
   }
 }

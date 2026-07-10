@@ -461,12 +461,24 @@ export const manualAnalyzeDocument = onCall(
         memory: "512MiB",
     },
     async (request) => {
-        const { orgId } = request.data;
-        if (!orgId) {
-            throw new HttpsError("invalid-argument", "orgId가 필요합니다.");
+        // 인증 + 슈퍼관리자 확인 (Custom Claim 또는 users 문서 role)
+        if (!request.auth) {
+            throw new HttpsError("unauthenticated", "로그인이 필요합니다.");
         }
 
         const db = getFirestore();
+
+        if (request.auth.token.role !== "superAdmin") {
+            const callerDoc = await db.doc(`users/${request.auth.uid}`).get();
+            if (callerDoc.data()?.role !== "superAdmin") {
+                throw new HttpsError("permission-denied", "슈퍼관리자만 호출할 수 있습니다.");
+            }
+        }
+
+        const { orgId } = request.data;
+        if (typeof orgId !== "string" || orgId.length === 0 || orgId.length > 128) {
+            throw new HttpsError("invalid-argument", "orgId가 필요합니다.");
+        }
         const orgDoc = await db.doc(`organizations/${orgId}`).get();
 
         if (!orgDoc.exists) {

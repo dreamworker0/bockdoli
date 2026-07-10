@@ -30,8 +30,8 @@ export const sendAdminNotice = onCall(
         }
 
         const userData = userDoc.data()!;
-        if (!["superAdmin", "admin", "employee"].includes(userData.role)) {
-            throw new HttpsError("permission-denied", "기관 소속 사용자만 공지를 보낼 수 있습니다.");
+        if (!["superAdmin", "admin"].includes(userData.role)) {
+            throw new HttpsError("permission-denied", "기관 관리자만 공지를 보낼 수 있습니다.");
         }
 
         // 자기 기관에만 공지 가능

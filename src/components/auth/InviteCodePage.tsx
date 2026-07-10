@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
-import { findOrganizationByInviteCode, createUser, getOrganizationMembers } from '../../lib/firestore';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../lib/auth';
 
@@ -28,42 +27,27 @@ export default function InviteCodePage() {
         setError('');
 
         try {
-            const org = await findOrganizationByInviteCode(code.toUpperCase());
-            if (!org) {
-                setError('유효하지 않은 초대 코드입니다.');
-                return;
-            }
-
-            // 기존 직원 목록에서 이메일 매칭 확인
-            // 미가입 사용자는 users 컬렉션 쿼리 권한이 없으므로 실패 시 빈 배열로 폴백
-            let members: any[] = [];
-            try {
-                members = await getOrganizationMembers(org.id);
-            } catch {
-                // 권한 없음 — 첫 가입자이거나 미가입 사용자
-            }
-            const matchedMember = members.find(m => m.email === user!.email);
-
-            // 기관에 admin이 없으면 첫 등록자를 admin으로 설정
-            const hasAdmin = members.some(m => m.role === 'admin');
-            const role = hasAdmin ? 'employee' : 'admin';
-
-            await createUser(user!.uid, {
-                email: user!.email,
-                name: matchedMember?.name || user!.displayName || '',
-                role,
-                organizationId: org.id,
-                phone: '',
-            });
+            // 초대 코드 검증·역할 결정은 서버(joinOrganization Callable)가 수행
+            const { getFunctions, httpsCallable } = await import('firebase/functions');
+            const functions = getFunctions(undefined, 'asia-northeast3');
+            const join = httpsCallable<{ inviteCode: string }, { role: string; organizationId: string }>(functions, 'joinOrganization');
+            const { data } = await join({ inviteCode: code.toUpperCase() });
 
             // 첫 번째 가입자(관리자)에게 안내 플래그 저장
-            if (role === 'admin') {
+            if (data.role === 'admin') {
                 sessionStorage.setItem('bockdoli_admin_welcome', 'true');
             }
 
             await refreshUserData();
-        } catch (err) {
-            setError('오류가 발생했습니다. 다시 시도해주세요.');
+        } catch (err: unknown) {
+            const errCode = (err as { code?: string }).code || '';
+            if (errCode.includes('not-found')) {
+                setError('유효하지 않은 초대 코드입니다.');
+            } else if (errCode.includes('already-exists')) {
+                setError('이미 기관에 소속된 계정입니다.');
+            } else {
+                setError('오류가 발생했습니다. 다시 시도해주세요.');
+            }
             console.error(err);
         } finally {
             setLoading(false);

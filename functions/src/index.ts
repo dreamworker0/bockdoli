@@ -18,6 +18,9 @@ export { notifyNewApplication } from "./notifyNewApplication";
 // AI 비영리 증빙서류 자동 검증
 export { autoVerifyDocument, manualAnalyzeDocument } from "./analyzeOrgDocument";
 
+// 초대 코드 검증 + 기관 가입 (역할 서버 결정)
+export { joinOrganization } from "./joinOrganization";
+
 // 공휴일 동기화 (매일 06:00 KST)
 export { syncHolidays } from "./syncHolidays";
 
