@@ -329,10 +329,15 @@ function HolidayAdjustCard({ team, shiftTypes, onSave }: {
     };
 
     const handleSave = async () => {
-        // 미완성·자기 자신 대체 규칙은 저장에서 제외
-        const validRules = rules.filter(r =>
-            r.originalCode && r.replacementCode && r.originalCode !== r.replacementCode,
-        );
+        // 미완성·자기 자신 대체 규칙 제외 + 중복(같은 시점·원본코드) 제거 — 엔진도 첫 매칭만 적용
+        const seen = new Set<string>();
+        const validRules = rules.filter(r => {
+            if (!r.originalCode || !r.replacementCode || r.originalCode === r.replacementCode) return false;
+            const key = `${r.dayOffset}:${r.originalCode}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
         setSaving(true);
         try {
             await onSave({ mode, rules: mode === 'custom' ? validRules : [] });
