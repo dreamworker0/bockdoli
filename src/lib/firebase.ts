@@ -1,7 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, getFirestore } from 'firebase/firestore';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
+import type { Messaging } from 'firebase/messaging';
 // firebase/messaging은 getMessagingInstance()에서 동적 import (번들 최적화)
 
 const firebaseConfig = {
@@ -37,15 +38,16 @@ if (typeof window !== 'undefined') {
     });
 }
 
-let db;
+let db: Firestore;
 try {
     db = initializeFirestore(app, {
         localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     });
 } catch (err) {
-    const errMsg = err?.message || '';
+    const e = err as { code?: string; message?: string };
+    const errMsg = e?.message || '';
     // 이미 초기화된 경우(PWA 재시작 등) 기존 인스턴스 재사용
-    if (err?.code === 'failed-precondition' || errMsg.includes('already initialized')) {
+    if (e?.code === 'failed-precondition' || errMsg.includes('already initialized')) {
         db = getFirestore(app);
     } else if (errMsg.includes('exclusive access') || errMsg.includes('INTERNAL ASSERTION')) {
         // IndexedDB 지속성 실패 시 메모리 캐시로 폴백
@@ -59,12 +61,8 @@ try {
         }
     } else {
         console.warn('Firestore 초기화 실패, 기본 설정으로 시도:', err);
-        try {
-            db = getFirestore(app);
-        } catch {
-            console.error('Firestore를 초기화할 수 없습니다');
-            db = null;
-        }
+        // 여기서도 실패하면 앱은 어차피 동작 불가 — throw로 조기 실패
+        db = getFirestore(app);
     }
 }
 export { db };
@@ -72,10 +70,10 @@ export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
 
 // FCM — 브라우저 지원 시에만 초기화 (동적 import로 번들 최적화)
-let _messaging = null;
+let _messaging: Messaging | null = null;
 let _messagingInit = false;
 
-export async function getMessagingInstance() {
+export async function getMessagingInstance(): Promise<Messaging | null> {
     if (_messagingInit) return _messaging;
     _messagingInit = true;
     try {

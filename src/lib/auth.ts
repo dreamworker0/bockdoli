@@ -1,5 +1,6 @@
 import { signInWithPopup, signInWithRedirect, signOut, getRedirectResult } from 'firebase/auth';
 import { auth, googleProvider } from './firebase';
+import { getErrorCode, getErrorMessage } from './errors';
 
 /**
  * PWA standalone 모드 또는 팝업 불가 환경 감지.
@@ -32,12 +33,13 @@ export const signInWithGoogle = async () => {
         return result.user;
     } catch (error) {
         // 팝업 차단 시 redirect로 자동 전환
-        if (error.code === 'auth/popup-blocked' ||
-            error.code === 'auth/popup-closed-by-user') {
+        const code = getErrorCode(error);
+        if (code === 'auth/popup-blocked' ||
+            code === 'auth/popup-closed-by-user') {
             await signInWithRedirect(auth, googleProvider);
             return;
         }
-        console.error('Google 로그인 실패:', error.code, error.message, error);
+        console.error('Google 로그인 실패:', code, getErrorMessage(error), error);
         throw error;
     }
 };
@@ -52,7 +54,7 @@ export const handleRedirectResult = async () => {
         const result = await getRedirectResult(auth);
         return result?.user ?? null;
     } catch (error) {
-        console.error('Redirect 로그인 결과 처리 실패:', error.code, error.message);
+        console.error('Redirect 로그인 결과 처리 실패:', getErrorCode(error), getErrorMessage(error));
         throw error;
     }
 };

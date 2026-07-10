@@ -18,7 +18,7 @@ emailjs.init(EMAILJS_PUBLIC_KEY);
  * @param {string} inviteCode - 기관관리자 초대 코드
  * @returns {Promise<boolean>} 발송 성공 여부
  */
-export const sendApprovalEmail = async (recipientEmail, orgName, inviteCode) => {
+export const sendApprovalEmail = async (recipientEmail: string, orgName: string, inviteCode: string): Promise<boolean> => {
     try {
         const templateParams = {
             to_email: recipientEmail,

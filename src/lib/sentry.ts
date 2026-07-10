@@ -32,7 +32,7 @@ export function initSentry() {
     }
 }
 
-export function captureError(error, context = {}) {
+export function captureError(error: unknown, context: Record<string, unknown> = {}) {
     if (SENTRY_DSN) {
         Sentry.captureException(error, { extra: context });
     }
@@ -44,7 +44,7 @@ export function captureError(error, context = {}) {
  */
 function reportWebVitals() {
     import('web-vitals').then(({ onCLS, onFCP, onLCP, onTTFB, onINP }) => {
-        const sendToSentry = (metric) => {
+        const sendToSentry = (metric: { name: string; value: number }) => {
             Sentry.setMeasurement(metric.name, metric.value, metric.name === 'CLS' ? '' : 'millisecond');
         };
         onCLS(sendToSentry);
