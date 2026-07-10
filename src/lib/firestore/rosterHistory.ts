@@ -3,6 +3,7 @@
  * 근무표 수정 이력 — 셀 변경 기록 + 조회
  */
 import { db } from '../firebase';
+import { formatYearMonth } from '../dateUtils';
 import {
     doc, getDoc,
     collection,
@@ -76,7 +77,7 @@ export async function revertHistoryEntry(
     currentUserName: string,
 ): Promise<void> {
     // 1) 근무표 로드
-    const rosterDocId = `${entry.year}-${String(entry.month).padStart(2, '0')}`;
+    const rosterDocId = formatYearMonth(entry.year, entry.month);
     const rosterRef = doc(db, 'organizations', orgId, 'teams', entry.teamId, 'rosters', rosterDocId);
     const rosterSnap = await getDoc(rosterRef);
     if (!rosterSnap.exists()) throw new Error('근무표가 존재하지 않습니다.');

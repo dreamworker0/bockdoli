@@ -3,6 +3,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import useHolidays from '../../../hooks/useHolidays';
 import { getRoster } from '../../../lib/firestore';
 import { buildShiftMap } from '../../../lib/settlementCalc';
+import { formatYearMonth } from '../../../lib/dateUtils';
 import type { MonthlyRoster, OrgSettings, ShiftType } from '../../../types';
 
 // ── 서식1 명령서: 시간외(연장·휴일)근무 명령서 ──
@@ -72,7 +73,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
     // 공휴일 정보
     const { holidays: allHolidays } = useHolidays(year);
     const holidayDays = useMemo(() => {
-        const prefix = `${year}-${String(month).padStart(2, '0')}`;
+        const prefix = formatYearMonth(year, month);
         return new Set(allHolidays.filter(h => h.date.startsWith(prefix)).map(h => parseInt(h.date.split('-')[2], 10)));
     }, [year, month, allHolidays]);
 

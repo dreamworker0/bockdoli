@@ -4,6 +4,7 @@
  */
 import { useState, useMemo, useEffect } from 'react';
 import { analyzePatternCycle } from '../../lib/patternCycleAnalysis';
+import { formatDateISO } from '../../lib/dateUtils';
 import type { Pattern, Employee, ShiftType } from '../../types';
 
 interface Props {
@@ -45,7 +46,7 @@ export default function CycleGenerateDialog({
         if (!startDate || totalDays <= 0) return '';
         const [y, m, d] = startDate.split('-').map(Number);
         const end = new Date(y, m - 1, d + totalDays - 1);
-        return `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
+        return formatDateISO(end);
     }, [startDate, totalDays]);
 
     // 생성될 월 목록

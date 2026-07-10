@@ -6,6 +6,7 @@ import useHolidays from '../../hooks/useHolidays';
 import { getRoster, getOrgSettings } from '../../lib/firestore';
 import { calculateMonthlySettlement, toSettlementOverrides, type SettlementResult } from '../../lib/settlementCalc';
 import type { OrgSettings } from '../../types';
+import { formatYearMonth } from '../../lib/dateUtils';
 import MonthPicker from '../common/MonthPicker';
 
 interface EmployeeSettlement {
@@ -29,7 +30,7 @@ export default function WorkHoursAnalyzer() {
     const { shiftTypes } = useShiftTypes(orgId, teamId);
     const { holidays: allHolidays } = useHolidays(year);
     const holidayDays = useMemo(() => {
-        const prefix = `${year}-${String(month).padStart(2, '0')}`;
+        const prefix = formatYearMonth(year, month);
         return allHolidays
             .filter(h => h.date.startsWith(prefix))
             .map(h => parseInt(h.date.split('-')[2], 10));

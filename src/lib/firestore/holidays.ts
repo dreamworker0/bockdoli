@@ -10,6 +10,7 @@ import {
     serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { formatYearMonth } from '../dateUtils';
 
 // ========================
 // 공휴일 타입
@@ -55,7 +56,7 @@ export const saveHolidayCache = async (year: number, holidays: Holiday[]): Promi
 /** 특정 월의 공휴일 날짜 목록 (1-based day) */
 export const getHolidayDaysForMonth = async (year: number, month: number): Promise<number[]> => {
     const holidays = await getHolidaysByYear(year);
-    const prefix = `${year}-${String(month).padStart(2, '0')}`;
+    const prefix = formatYearMonth(year, month);
     return holidays
         .filter(h => h.date.startsWith(prefix))
         .map(h => parseInt(h.date.split('-')[2], 10));

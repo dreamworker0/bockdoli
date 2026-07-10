@@ -5,6 +5,7 @@ import { getRoster, getOrgSettings, getPendingRequestCount } from '../../lib/fir
 import useShiftTypes from '../../hooks/useShiftTypes';
 import useHolidays from '../../hooks/useHolidays';
 import { calculateMonthlySettlement, buildShiftMap, type SettlementResult } from '../../lib/settlementCalc';
+import { formatYearMonth } from '../../lib/dateUtils';
 import { getShiftBadgeColor } from '../../lib/shiftColorUtils';
 import type { MonthlyRoster, OrgSettings } from '../../types';
 
@@ -24,7 +25,7 @@ export default function EmployeeDashboard() {
     const shiftMap = useMemo(() => buildShiftMap(shiftTypes), [shiftTypes]);
     const { holidays: allHolidays } = useHolidays(year);
     const holidayDays = useMemo(() => {
-        const prefix = `${year}-${String(month).padStart(2, '0')}`;
+        const prefix = formatYearMonth(year, month);
         return allHolidays
             .filter(h => h.date.startsWith(prefix))
             .map(h => parseInt(h.date.split('-')[2], 10));

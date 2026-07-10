@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useEmployeeIdentity from '../../hooks/useEmployeeIdentity';
 import { getRoster } from '../../lib/firestore';
+import { formatYMD } from '../../lib/dateUtils';
 import useHolidays from '../../hooks/useHolidays';
 import useRequests from '../../hooks/useRequests';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -138,13 +139,13 @@ export default function MySchedule() {
                             </div>
                             <div className="flex gap-2">
                                 <button
-                                    onClick={() => navigate(`/employee/requests/overtime?date=${year}-${String(month).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`)}
+                                    onClick={() => navigate(`/employee/requests/overtime?date=${formatYMD(year, month, selectedDay)}`)}
                                     className="btn-secondary text-xs flex-1"
                                 >
                                     연장근로 신청
                                 </button>
                                 <button
-                                    onClick={() => navigate(`/employee/requests/shift-change?date=${year}-${String(month).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}&current=${myData.days[selectedDay - 1]?.code || ''}`)}
+                                    onClick={() => navigate(`/employee/requests/shift-change?date=${formatYMD(year, month, selectedDay)}&current=${myData.days[selectedDay - 1]?.code || ''}`)}
                                     className="btn-secondary text-xs flex-1"
                                 >
                                     근무변경 요청

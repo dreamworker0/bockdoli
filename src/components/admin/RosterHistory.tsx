@@ -5,6 +5,7 @@ import { getRosterHistory, revertHistoryEntry } from '../../lib/firestore';
 import type { RosterHistoryEntry } from '../../lib/firestore';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
+import { formatDateISO } from '../../lib/dateUtils';
 import MonthPicker from '../common/MonthPicker';
 
 export default function RosterHistory() {
@@ -42,9 +43,7 @@ export default function RosterHistory() {
         const map = new Map<string, RosterHistoryEntry[]>();
         for (const e of entries) {
             const ts = e.createdAt?.toDate?.();
-            const key = ts
-                ? `${ts.getFullYear()}-${String(ts.getMonth() + 1).padStart(2, '0')}-${String(ts.getDate()).padStart(2, '0')}`
-                : 'unknown';
+            const key = ts ? formatDateISO(ts) : 'unknown';
             const arr = map.get(key) || [];
             arr.push(e);
             map.set(key, arr);
