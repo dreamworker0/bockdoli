@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { compareModels, MODEL_A, MODEL_B } from '../../lib/aiModelComparison';
-import type { ComparisonOutput, ModelComparisonResult } from '../../lib/aiModelComparison';
-import type { GeneratedShiftType } from '../../lib/aiPatternGenerator';
+import type { ComparisonOutput } from '../../lib/aiModelComparison';
+import ModelResultCard from './ModelResultCard';
 
 // ========================
 // 예시 프롬프트
@@ -24,267 +24,6 @@ const LOADING_STEPS = [
 ];
 
 // ========================
-// 모델 결과 카드
-// ========================
-function ModelResultCard({ data, dayLabels, staffNames }: {
-    data: ModelComparisonResult;
-    dayLabels: string[];
-    staffNames: string[];
-}) {
-    const { modelConfig, elapsedMs, result, violations } = data;
-
-    const errors = violations.filter(v => v.type === 'error');
-    const warnings = violations.filter(v => v.type === 'warning');
-
-    // 달력 미리보기
-    const calendarGrid = useMemo(() => {
-        if (!result.success || result.pattern.length === 0) return null;
-        const teamSize = staffNames.length || 1;
-        const cycleDays = result.pattern.length / teamSize;
-        if (cycleDays <= 0) return null;
-        const rows: string[][] = [];
-        for (let emp = 0; emp < teamSize; emp++) {
-            rows.push(result.pattern.slice(emp * cycleDays, (emp + 1) * cycleDays));
-        }
-        return { rows, cycleDays };
-    }, [result, staffNames]);
-
-    // 근무코드별 색상
-    const getCodeColor = (code: string) => {
-        if (!code || code === '비') return 'bg-surface-200 dark:bg-surface-700 text-surface-400';
-        if (code === '휴') return 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300';
-        const st = result.generatedShiftTypes?.find(s => s.code === code);
-        if (st && st.nightHours > 0) return 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300';
-        return 'bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300';
-    };
-
-    // 24시간 커버리지 계산
-    const coverageInfo = useMemo(() => {
-        if (!result.success || !result.generatedShiftTypes) return null;
-        const teamSize = staffNames.length || 1;
-        const cycleDays = result.pattern.length / teamSize;
-        const stMap: Record<string, GeneratedShiftType> = {};
-        for (const st of result.generatedShiftTypes) stMap[st.code] = st;
-
-        let total = 0, errorCount = 0;
-        for (let d = 0; d < cycleDays; d++) {
-            let dayCount = 0, nightCount = 0;
-            for (let emp = 0; emp < teamSize; emp++) {
-                const code = result.pattern[emp * cycleDays + d];
-                const st = stMap[code];
-                if (!st || code === '비' || code === '휴' || !code) continue;
-                dayCount++;
-                if (st.nightHours > 0) nightCount++;
-            }
-            total += 2;
-            if (dayCount === 0) errorCount++;
-            if (nightCount === 0) errorCount++;
-        }
-        const passRate = total > 0 ? Math.round(((total - errorCount) / total) * 100) : 100;
-        return { passRate, total, errorCount };
-    }, [result, staffNames]);
-
-    return (
-        <div className="flex-1 min-w-0 space-y-3">
-            {/* 모델 헤더 */}
-            <div className="flex items-center justify-between">
-                <h3 className="font-bold text-sm text-surface-900 dark:text-surface-100">
-                    {modelConfig.label}
-                </h3>
-                <span className={`text-xs px-2 py-1 rounded-full font-medium ${result.success
-                    ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300'
-                    }`}>
-                    {result.success ? '✅ 성공' : '❌ 실패'}
-                </span>
-            </div>
-
-            {/* 응답 시간 */}
-            <div className="flex items-center gap-4 text-xs text-surface-500 dark:text-surface-400">
-                <span>⏱️ {(elapsedMs / 1000).toFixed(1)}초</span>
-                <span className="text-[10px] text-surface-400 font-mono">{modelConfig.model}</span>
-            </div>
-
-            {/* 실패 시 에러 표시 */}
-            {!result.success && (
-                <div className="bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg p-3 text-sm">
-                    {result.impossible ? (
-                        <>
-                            <p className="font-medium mb-1">🚫 실현 불가능</p>
-                            <p className="text-xs">{result.impossibleReason}</p>
-                            {result.impossibleSuggestion && (
-                                <p className="text-xs mt-1">💡 {result.impossibleSuggestion}</p>
-                            )}
-                        </>
-                    ) : (
-                        result.error || 'AI 호출 실패'
-                    )}
-                </div>
-            )}
-
-            {/* 성공 시 결과 */}
-            {result.success && (
-                <>
-                    {/* 요약 카드 */}
-                    {result.summary && (
-                        <div className="bg-gradient-to-br from-primary-50 to-violet-50 dark:from-primary-900/20 dark:to-violet-900/20 rounded-xl p-3 border border-primary-200/50 dark:border-primary-700/50">
-                            <div className="flex items-center justify-between mb-2">
-                                <h4 className="font-bold text-surface-900 dark:text-surface-100 text-sm">
-                                    {result.summary.name}
-                                </h4>
-                            </div>
-                            <div className="flex gap-2 mb-2">
-                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 font-medium">
-                                    {result.summary.cycleDays}일 주기
-                                </span>
-                                <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${result.summary.avgWeeklyHours > 52
-                                    ? 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300'
-                                    : result.summary.avgWeeklyHours > 40
-                                        ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'
-                                        : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
-                                    }`}>
-                                    주 {result.summary.avgWeeklyHours}시간
-                                </span>
-                            </div>
-                            {result.summary.features.length > 0 && (
-                                <div className="space-y-1">
-                                    {result.summary.features.map((feat, i) => (
-                                        <div key={i} className="flex items-center gap-1.5 text-xs text-surface-700 dark:text-surface-300">
-                                            <svg className="w-3 h-3 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                            </svg>
-                                            {feat}
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                            {result.summary.caution && (
-                                <div className="mt-2 flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 rounded-lg p-2">
-                                    <span className="shrink-0">⚠️</span>
-                                    <span>{result.summary.caution}</span>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* 커버리지 바 */}
-                    {coverageInfo && (
-                        <div className="bg-surface-50 dark:bg-surface-800 rounded-lg p-2.5">
-                            <div className="flex items-center justify-between mb-1">
-                                <span className="text-[11px] font-medium text-surface-600 dark:text-surface-400">
-                                    24시간 커버리지
-                                </span>
-                                <span className={`text-[11px] font-bold ${coverageInfo.passRate >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
-                                    }`}>
-                                    {coverageInfo.passRate}%
-                                </span>
-                            </div>
-                            <div className="h-1.5 bg-surface-200 dark:bg-surface-700 rounded-full overflow-hidden">
-                                <div
-                                    className={`h-full rounded-full transition-all duration-500 ${coverageInfo.passRate >= 100 ? 'bg-emerald-500' : 'bg-red-500'
-                                        }`}
-                                    style={{ width: `${coverageInfo.passRate}%` }}
-                                />
-                            </div>
-                        </div>
-                    )}
-
-                    {/* 검증 오류/경고 */}
-                    {errors.length > 0 && (
-                        <div className="bg-red-50 dark:bg-red-900/20 rounded-lg p-2.5 space-y-0.5">
-                            <h4 className="text-[11px] font-bold text-red-700 dark:text-red-400">⚠️ 오류 ({errors.length}건)</h4>
-                            {errors.slice(0, 5).map((e, i) => (
-                                <p key={i} className="text-[11px] text-red-600 dark:text-red-400">• {e.message}</p>
-                            ))}
-                            {errors.length > 5 && (
-                                <p className="text-[11px] text-red-400">...외 {errors.length - 5}건</p>
-                            )}
-                        </div>
-                    )}
-                    {warnings.length > 0 && (
-                        <div className="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-2.5 space-y-0.5">
-                            <h4 className="text-[11px] font-bold text-amber-700 dark:text-amber-400">💡 경고 ({warnings.length}건)</h4>
-                            {warnings.slice(0, 3).map((w, i) => (
-                                <p key={i} className="text-[11px] text-amber-600 dark:text-amber-400">• {w.message}</p>
-                            ))}
-                        </div>
-                    )}
-                    {errors.length === 0 && warnings.length === 0 && (
-                        <div className="bg-emerald-50 dark:bg-emerald-900/20 rounded-lg p-2 text-center">
-                            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
-                                ✅ 근로기준법 검증 통과
-                            </span>
-                        </div>
-                    )}
-
-                    {/* 생성된 근무종류 */}
-                    {result.generatedShiftTypes && result.generatedShiftTypes.length > 0 && (
-                        <div className="bg-surface-50 dark:bg-surface-800 rounded-lg p-2.5">
-                            <h4 className="text-[11px] font-medium text-surface-500 dark:text-surface-400 mb-1.5">
-                                📋 근무종류 ({result.generatedShiftTypes.length}개)
-                            </h4>
-                            <div className="space-y-1">
-                                {result.generatedShiftTypes.map((st, i) => (
-                                    <div key={i} className="flex items-center justify-between text-xs">
-                                        <div className="flex items-center gap-1.5">
-                                            <span className={`inline-flex items-center justify-center w-6 h-6 rounded text-[10px] font-bold ${getCodeColor(st.code)}`}>{st.code}</span>
-                                            <span className="text-surface-700 dark:text-surface-300">{st.name}</span>
-                                        </div>
-                                        <span className="text-[10px] text-surface-400">
-                                            {st.startTime}~{st.endTime}
-                                            {st.nightHours > 0 && ` (야${st.nightHours}h)`}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* 달력형 미리보기 */}
-                    {calendarGrid && (
-                        <div className="bg-surface-50 dark:bg-surface-800 rounded-lg p-2.5">
-                            <h4 className="text-[11px] font-medium text-surface-500 dark:text-surface-400 mb-2">
-                                📅 패턴 ({calendarGrid.cycleDays}일 주기)
-                            </h4>
-                            <div className="overflow-x-auto">
-                                <table className="w-full border-collapse">
-                                    <thead>
-                                        <tr>
-                                            <th className="text-[10px] text-surface-400 font-medium p-0.5 w-8"></th>
-                                            {Array.from({ length: calendarGrid.cycleDays }, (_, d) => (
-                                                <th key={d} className="text-[9px] text-surface-400 font-medium p-0.5 text-center min-w-[24px]">
-                                                    <div>{dayLabels[d % 7]}</div>
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {calendarGrid.rows.map((row, emp) => (
-                                            <tr key={emp}>
-                                                <td className="text-[10px] text-surface-400 font-medium p-0.5 text-right whitespace-nowrap">
-                                                    {staffNames[emp] || `${emp + 1}`}
-                                                </td>
-                                                {row.map((code, d) => (
-                                                    <td key={d} className="p-0.5 text-center">
-                                                        <span className={`inline-flex items-center justify-center w-6 h-6 rounded text-[9px] font-bold ${getCodeColor(code)}`}>
-                                                            {code || '-'}
-                                                        </span>
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    )}
-                </>
-            )}
-        </div>
-    );
-}
-
-// ========================
 // 메인 페이지 컴포넌트
 // ========================
 export default function AiModelComparison() {
@@ -299,8 +38,6 @@ export default function AiModelComparison() {
         () => Array.from({ length: teamSize }, (_, i) => `직원${i + 1}`),
         [teamSize],
     );
-
-    const dayLabels = ['일', '월', '화', '수', '목', '금', '토'];
 
     const handleCompare = async () => {
         setGenerating(true);
@@ -537,18 +274,10 @@ export default function AiModelComparison() {
                     {/* 좌우 비교 */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div className="glass-card p-4 border-t-4 border-blue-500">
-                            <ModelResultCard
-                                data={comparison.modelA}
-                                dayLabels={dayLabels}
-                                staffNames={staffNames}
-                            />
+                            <ModelResultCard data={comparison.modelA} staffNames={staffNames} />
                         </div>
                         <div className="glass-card p-4 border-t-4 border-violet-500">
-                            <ModelResultCard
-                                data={comparison.modelB}
-                                dayLabels={dayLabels}
-                                staffNames={staffNames}
-                            />
+                            <ModelResultCard data={comparison.modelB} staffNames={staffNames} />
                         </div>
                     </div>
                 </>

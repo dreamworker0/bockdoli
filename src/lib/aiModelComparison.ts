@@ -4,14 +4,14 @@
  */
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import app from './firebase';
-import { buildPrompt, validateAiPattern } from './aiPatternGenerator';
+import { buildPrompt, validateAiPattern } from './aiPattern';
 import type {
     AiPatternInput,
     AiPatternResult,
     GeneratedShiftType,
     AiPatternSummary,
     PatternViolation,
-} from './aiPatternGenerator';
+} from './aiPattern';
 
 // ========================
 // 모델 정의
