@@ -36,7 +36,7 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
-          projectId: YOUR_PROJECT_ID  # ← 실제 Firebase 프로젝트 ID로 변경
+          projectId: bockdoli
 
       - name: Deploy Functions & Rules
         run: npx firebase-tools deploy --only functions,firestore:rules,storage --force --token "${{ secrets.FIREBASE_TOKEN }}"

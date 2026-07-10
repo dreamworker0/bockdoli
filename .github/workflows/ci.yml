@@ -24,11 +24,22 @@ jobs:
       - name: Install functions dependencies
         run: cd functions && npm ci
 
+      - name: Build functions
+        run: cd functions && npm run build
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
       - name: Build
         run: npm run build
 
       - name: Unit tests
         run: npx vitest run
 
-      - name: Security audit (non-blocking)
-        run: npm audit --audit-level=critical || true
+      - name: Security audit (Critical 발견 시 실패)
+        run: |
+          npm audit --audit-level=critical
+          cd functions && npm audit --omit=dev --audit-level=critical
