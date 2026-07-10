@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateRoster } from '../../lib/validators';
-import type { ShiftType, OrgSettings, Employee } from '../../types';
+import type { ShiftType, OrgSettings } from '../../types';
 import { VALIDATION_LEVEL } from '../../lib/constants';
 
 const shiftTypes: ShiftType[] = [
@@ -18,10 +18,6 @@ const settings: OrgSettings = {
     carryOverPrevMonth: false,
     legalHoursCalcMethod: '기본',
 };
-
-const _Employees: Employee[] = [
-    { id: 'e1', name: '김철수', email: 'a@t.com', teamId: 't1', active: true },
-];
 
 describe('validateRoster', () => {
     it('정상 주간 5일 패턴 → 경고 없음 (주 52h 이내)', () => {

@@ -13,7 +13,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "typecheck:strict": "tsc --noEmit -p tsconfig.strict.json",
     "test:e2e": "playwright test",
     "screenshots": "tsx scripts/generate-screenshots.ts"
   },

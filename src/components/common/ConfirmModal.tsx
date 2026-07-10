@@ -3,7 +3,24 @@
  * - type="confirm": 단순 확인/취소 (삭제, 복원 등)
  * - type="input": 텍스트 입력 + 확인/취소 (폐차 사유 등)
  */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+
+export type ConfirmColor = 'primary' | 'danger' | 'warning';
+
+interface ConfirmModalProps {
+    open: boolean;
+    title?: string;
+    message?: string;
+    type?: 'confirm' | 'input';
+    inputLabel?: string;
+    inputPlaceholder?: string;
+    inputDefault?: string;
+    confirmText?: string;
+    cancelText?: string;
+    confirmColor?: ConfirmColor;
+    onConfirm?: (value?: string) => void;
+    onCancel?: () => void;
+}
 
 export default function ConfirmModal({
     open,
@@ -18,9 +35,9 @@ export default function ConfirmModal({
     confirmColor = 'primary',  // 'primary' | 'danger' | 'warning'
     onConfirm,
     onCancel,
-}) {
+}: ConfirmModalProps) {
     const [inputValue, setInputValue] = useState(inputDefault);
-    const inputRef = useRef(null);
+    const inputRef = useRef<HTMLInputElement>(null);
 
     // 모달 열릴 때 기본값 초기화 + 포커스
     /* eslint-disable react-hooks/set-state-in-effect -- 모달 open 시 초기값 동기화 의도적 패턴 */
@@ -38,7 +55,7 @@ export default function ConfirmModal({
     // ESC 키로 닫기
     useEffect(() => {
         if (!open) return;
-        const handleKeyDown = (e) => {
+        const handleKeyDown = (e: globalThis.KeyboardEvent) => {
             if (e.key === 'Escape') onCancel?.();
         };
         window.addEventListener('keydown', handleKeyDown);
@@ -55,11 +72,11 @@ export default function ConfirmModal({
         }
     };
 
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') handleConfirm();
     };
 
-    const btnColors = {
+    const btnColors: Record<ConfirmColor, string> = {
         primary: 'btn-primary',
         danger: 'bg-red-500 hover:bg-red-600 text-white dark:bg-red-600 dark:hover:bg-red-700',
         warning: 'bg-amber-500 hover:bg-amber-600 text-white dark:bg-amber-600 dark:hover:bg-amber-700',

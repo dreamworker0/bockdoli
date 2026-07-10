@@ -1,6 +1,18 @@
 /**
  * OrgCard — 활성 기관 카드 (OrgManagement에서 분리)
  */
+import type { Timestamp } from 'firebase/firestore';
+import type { Organization, UserData, UserRole } from '../../types';
+
+/** 기관 상세 필드 (신청자 정보 등) 포함 타입 */
+export interface OrgDetail extends Organization {
+    uniqueNumber?: string;
+    address?: string;
+    applicantName?: string;
+    applicantPhone?: string;
+    approvedAt?: Timestamp;
+    deletedAt?: Timestamp;
+}
 
 /** Firestore Timestamp → 표시용 문자열 */
 function formatTimestampFull(ts: any): string {
@@ -9,11 +21,21 @@ function formatTimestampFull(ts: any): string {
     return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
+interface OrgCardProps {
+    org: OrgDetail;
+    members: UserData[];
+    isExpanded: boolean;
+    changingRole: string | null;
+    onToggle: (orgId: string) => void;
+    onDelete: (org: OrgDetail) => void;
+    onRoleChange: (member: UserData, orgId: string, newRole: UserRole) => void;
+    onRemoveMember: (member: UserData, orgId: string) => void;
+}
 
 export default function OrgCard({
     org, members, isExpanded, changingRole,
     onToggle, onDelete, onRoleChange, onRemoveMember,
-}) {
+}: OrgCardProps) {
     // 익명 계정 필터링 (이름이 없거나 '-'인 계정 제외)
     const visibleMembers = members.filter(m => m.name && m.name !== '-');
 
@@ -123,7 +145,7 @@ export default function OrgCard({
                                                 <td className="py-2.5 px-5">
                                                     <select
                                                         value={member.role || 'employee'}
-                                                        onChange={(e) => onRoleChange(member, org.id, e.target.value)}
+                                                        onChange={(e) => onRoleChange(member, org.id, e.target.value as UserRole)}
                                                         disabled={changingRole === member.id}
                                                         className={`text-xs border border-surface-200 dark:border-surface-600 rounded-lg px-2 py-1 bg-white dark:bg-surface-800 text-surface-600 dark:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 cursor-pointer transition-colors ${changingRole === member.id ? 'opacity-50' : ''}`}
                                                     >

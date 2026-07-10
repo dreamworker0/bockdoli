@@ -2,16 +2,26 @@
  * FeedbackForm — 의견남기기 모달 컴포넌트
  * 텍스트 + 이미지(최대 3장) 첨부 가능
  */
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage } from '../../lib/firebase';
 import { createFeedback } from '../../lib/firestore';
 import { useAuth } from '../../hooks/useAuth';
 
-export default function FeedbackForm({ onClose }) {
+/** 첨부 이미지 (원본 파일 + 미리보기 URL) */
+interface AttachedImage {
+    file: File;
+    preview: string;
+}
+
+interface FeedbackFormProps {
+    onClose?: () => void;
+}
+
+export default function FeedbackForm({ onClose }: FeedbackFormProps) {
     const { user, userData } = useAuth();
-    const fileInputRef = useRef(null);
-    const textareaRef = useRef(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     // 모달 열릴 때 의견 내용 textarea에 포커스
     useEffect(() => {
@@ -19,7 +29,7 @@ export default function FeedbackForm({ onClose }) {
     }, []);
 
     const [message, setMessage] = useState('');
-    const [images, setImages] = useState<any[]>([]); // { file, preview }
+    const [images, setImages] = useState<AttachedImage[]>([]); // { file, preview }
     const [sending, setSending] = useState(false);
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState('');
@@ -41,8 +51,8 @@ export default function FeedbackForm({ onClose }) {
                 }
                 canvas.width = width;
                 canvas.height = height;
-                ctx.drawImage(img, 0, 0, width, height);
-                canvas.toBlob(resolve, 'image/jpeg', 0.7);
+                ctx!.drawImage(img, 0, 0, width, height);
+                canvas.toBlob(resolve as BlobCallback, 'image/jpeg', 0.7);
             };
             img.src = URL.createObjectURL(file);
         });
@@ -77,7 +87,7 @@ export default function FeedbackForm({ onClose }) {
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
-    const removeImage = (index) => {
+    const removeImage = (index: number) => {
         setImages(prev => {
             const removed = prev[index];
             URL.revokeObjectURL(removed.preview);
@@ -85,7 +95,7 @@ export default function FeedbackForm({ onClose }) {
         });
     };
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if (!message.trim()) {
@@ -102,7 +112,7 @@ export default function FeedbackForm({ onClose }) {
             for (let i = 0; i < images.length; i++) {
                 const compressed = await compressImage(images[i].file);
                 const timestamp = Date.now();
-                const storageRef = ref(storage, `feedbacks/${user.uid}/${timestamp}_${i}.jpg`);
+                const storageRef = ref(storage, `feedbacks/${user!.uid}/${timestamp}_${i}.jpg`);
                 await uploadBytes(storageRef, compressed);
                 const url = await getDownloadURL(storageRef);
                 imageUrls.push(url);
@@ -112,8 +122,8 @@ export default function FeedbackForm({ onClose }) {
             await createFeedback({
                 message: message.trim(),
                 imageUrls,
-                userEmail: user.email,
-                userName: user.displayName || userData?.name || '',
+                userEmail: user!.email,
+                userName: user!.displayName || userData?.name || '',
                 organizationId: userData?.organizationId || '',
             });
 

@@ -1,14 +1,16 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import { getSuperAdmins, addSuperAdmin, removeSuperAdmin } from '../../lib/firestore';
+import { getErrorMessage } from '../../lib/errors';
+import type { UserData } from '../../types';
 
 export default function SuperAdminManager() {
     const { user } = useAuth();
     const { showToast } = useToast();
     const { confirm } = useConfirm();
-    const [admins, setAdmins] = useState<any[]>([]);
+    const [admins, setAdmins] = useState<UserData[]>([]);
     const [loading, setLoading] = useState(true);
     const [email, setEmail] = useState('');
     const [adding, setAdding] = useState(false);
@@ -19,7 +21,7 @@ export default function SuperAdminManager() {
             const list = await getSuperAdmins();
             setAdmins(list);
         } catch (e) {
-            showToast('목록을 불러오지 못했습니다: ' + e.message, 'error');
+            showToast('목록을 불러오지 못했습니다: ' + getErrorMessage(e), 'error');
         } finally {
             setLoading(false);
         }
@@ -27,7 +29,7 @@ export default function SuperAdminManager() {
 
     useEffect(() => { load(); }, [load]);
 
-    const handleAdd = async (e) => {
+    const handleAdd = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!email.trim()) return;
         setAdding(true);
@@ -37,13 +39,13 @@ export default function SuperAdminManager() {
             setEmail('');
             await load();
         } catch (err) {
-            showToast(err.message, 'error');
+            showToast(getErrorMessage(err), 'error');
         } finally {
             setAdding(false);
         }
     };
 
-    const handleRemove = async (admin) => {
+    const handleRemove = async (admin: UserData) => {
         if (admin.id === user?.uid) {
             showToast('본인은 제거할 수 없습니다.', 'error');
             return;
@@ -54,7 +56,7 @@ export default function SuperAdminManager() {
             showToast('슈퍼관리자에서 제거했습니다.', 'success');
             await load();
         } catch (err) {
-            showToast(err.message, 'error');
+            showToast(getErrorMessage(err), 'error');
         }
     };
 

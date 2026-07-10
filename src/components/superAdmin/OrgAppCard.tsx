@@ -2,6 +2,48 @@
  * OrgAppCard — 기관 신청 카드 컴포넌트
  * OrgApplicationList에서 추출된 서브 컴포넌트
  */
+import type { Organization } from '../../types';
+
+/** AI 검증 상세 결과 */
+export interface AiVerifyDetail {
+    documentType?: string;
+    extractedName?: string;
+    nameMatch?: boolean;
+    uniqueNumber?: string;
+    address?: string;
+    rejected?: boolean;
+    reason?: string;
+}
+
+/** 기관 신청 문서 (organizations 컬렉션의 pending/rejected 상태) */
+export interface OrgApp extends Organization {
+    applicantName?: string;
+    applicantPhone?: string;
+    uniqueNumber?: string;
+    address?: string;
+    uniqueNumberImageUrl?: string;
+    aiVerified?: boolean;
+    aiVerifyDetail?: AiVerifyDetail;
+    /** Firestore Timestamp 또는 직렬화된 값 — 표시 시 toDate 여부로 분기 */
+    rejectedAt?: any;
+    createdAt?: any;
+}
+
+/** 신청 카드 액션 종류 */
+export type AppAction = 'approve' | 'reject' | 'delete' | 'ai' | null;
+
+interface OrgAppCardProps {
+    app: OrgApp;
+    tab: 'pending' | 'rejected';
+    actionLoading: Record<string, AppAction>;
+    selectedApp: string | null;
+    onApprove: (app: OrgApp) => void;
+    onReject: (app: OrgApp) => void;
+    onDelete: (app: OrgApp) => void;
+    onAiReanalyze: (app: OrgApp) => void;
+    onToggleImage: (id: string) => void;
+}
+
 export default function OrgAppCard({
     app,
     tab,
@@ -12,7 +54,7 @@ export default function OrgAppCard({
     onDelete,
     onAiReanalyze,
     onToggleImage,
-}) {
+}: OrgAppCardProps) {
     return (
         <div className="glass-card p-5 hover:shadow-glass-lg transition-shadow">
             <div className="flex flex-col md:flex-row md:items-start gap-4">

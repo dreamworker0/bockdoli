@@ -4,17 +4,17 @@ import { sendApprovalEmail } from '../../lib/emailService';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
-import OrgAppCard from './OrgAppCard';
+import OrgAppCard, { type OrgApp, type AppAction } from './OrgAppCard';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 
 export default function OrgApplicationList({ onCountChange }: { onCountChange?: () => void }) {
-    const [tab, setTab] = useState('pending'); // 'pending' | 'rejected'
-    const [applications, setApplications] = useState<any[]>([]);
-    const [rejectedApps, setRejectedApps] = useState<any[]>([]);
+    const [tab, setTab] = useState<'pending' | 'rejected'>('pending');
+    const [applications, setApplications] = useState<OrgApp[]>([]);
+    const [rejectedApps, setRejectedApps] = useState<OrgApp[]>([]);
     const [loading, setLoading] = useState(true);
-    const [actionLoading, setActionLoading] = useState({});
-    const [selectedApp, setSelectedApp] = useState(null);
+    const [actionLoading, setActionLoading] = useState<Record<string, AppAction>>({});
+    const [selectedApp, setSelectedApp] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const { showToast } = useToast();
     const { confirm } = useConfirm();
@@ -28,14 +28,14 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
         };
 
         const unsubPending = subscribePendingOrganizations((pending) => {
-            setApplications(pending);
+            setApplications(pending as OrgApp[]);
             pendingReady = true;
             checkReady();
             onCountChange?.();
         });
 
         const unsubRejected = subscribeRejectedOrganizations((rejected) => {
-            setRejectedApps(rejected);
+            setRejectedApps(rejected as OrgApp[]);
             rejectedReady = true;
             checkReady();
         });
@@ -47,7 +47,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
         // eslint-disable-next-line react-hooks/exhaustive-deps -- onCountChange는 초기 마운트 시에만 바인딩
     }, []);
 
-    const handleApprove = async (app) => {
+    const handleApprove = async (app: OrgApp) => {
         setActionLoading(prev => ({ ...prev, [app.id]: 'approve' }));
         try {
             const inviteCode = generateInviteCode();
@@ -99,7 +99,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
         }
     };
 
-    const handleReject = async (app) => {
+    const handleReject = async (app: OrgApp) => {
         if (!(await confirm({ title: '신청 거절', message: `${app.name} 기관의 신청을 거절하시겠습니까?`, confirmColor: 'danger', confirmText: '거절' }))) return;
 
         setActionLoading(prev => ({ ...prev, [app.id]: 'reject' }));
@@ -130,7 +130,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
         }
     };
 
-    const handleDelete = async (app) => {
+    const handleDelete = async (app: OrgApp) => {
         if (!(await confirm({ title: '신청 기록 삭제', message: `${app.name} 기관의 신청 기록을 완전히 삭제하시겠습니까?`, confirmColor: 'danger', confirmText: '삭제' }))) return;
 
         setActionLoading(prev => ({ ...prev, [app.id]: 'delete' }));
@@ -145,7 +145,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
     };
 
     // AI 재분석 — Cloud Function 호출
-    const handleAiReanalyze = async (app: any) => {
+    const handleAiReanalyze = async (app: OrgApp) => {
         setActionLoading(prev => ({ ...prev, [app.id]: 'ai' }));
         try {
             const { getFunctions, httpsCallable } = await import('firebase/functions');
@@ -263,7 +263,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                             onReject={handleReject}
                             onDelete={handleDelete}
                             onAiReanalyze={handleAiReanalyze}
-                            onToggleImage={(id) => setSelectedApp(selectedApp === id ? null : id)}
+                            onToggleImage={(id: string) => setSelectedApp(selectedApp === id ? null : id)}
                         />
                     ))}
                 </div>

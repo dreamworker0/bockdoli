@@ -8,9 +8,15 @@ import { useState, useEffect, useRef } from 'react';
 const DISMISS_KEY = 'pwa-install-dismissed-at';
 const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000; // 2주(밀리초)
 
+/** Chrome 전용 beforeinstallprompt 이벤트 (표준 lib에 타입 미제공) */
+interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
 export default function InstallPrompt() {
     const [show, setShow] = useState(false);
-    const deferredPromptRef = useRef(null);
+    const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
     useEffect(() => {
         // 이미 standalone 모드(설치됨)이면 표시 안 함
@@ -21,9 +27,9 @@ export default function InstallPrompt() {
         const dismissedAt = localStorage.getItem(DISMISS_KEY);
         if (dismissedAt && Date.now() - Number(dismissedAt) < TWO_WEEKS_MS) return;
 
-        const handleBeforeInstall = (e) => {
+        const handleBeforeInstall = (e: Event) => {
             e.preventDefault();
-            deferredPromptRef.current = e;
+            deferredPromptRef.current = e as BeforeInstallPromptEvent;
             setShow(true);
         };
 

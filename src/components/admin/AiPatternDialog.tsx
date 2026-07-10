@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { generateAiPatternWithFeedback } from '../../lib/aiPatternGenerator';
 import type { ShiftType } from '../../types';
-import type { GeneratedShiftType, AiPatternSummary, PatternViolation } from '../../lib/aiPatternGenerator';
+import type { GeneratedShiftType, AiPatternSummary } from '../../lib/aiPatternGenerator';
 import { WEEKLY_MAX_HOURS, LEGAL_BREAK_THRESHOLDS } from '../../lib/constants';
 
 
@@ -403,7 +403,7 @@ export default function AiPatternDialog({ teamSize, staffNames, jobType = 'ÏÉùÌô
             {generating && (
                 <div className="mb-4 space-y-2">
                     <div className="flex gap-1">
-                        {LOADING_STEPS.map((step, i) => (
+                        {LOADING_STEPS.map((_step, i) => (
                             <div
                                 key={i}
                                 className={`h-1 flex-1 rounded-full transition-all duration-500 ${i <= loadingStep

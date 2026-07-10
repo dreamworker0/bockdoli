@@ -39,7 +39,7 @@ export default function MonthlyRosterPage() {
     const [year, setYear] = useState(now.getFullYear());
     const [month, setMonth] = useState(now.getMonth() + 1);
 
-    const { roster, loading, saving, hasChanges, loadRoster, generateCycleRoster, editCell, setHourOverride, save } = useRoster(orgId, teamId, user?.uid, userData?.name || user?.displayName);
+    const { roster, loading, saving, hasChanges, loadRoster, generateCycleRoster, editCell, setHourOverride, save } = useRoster(orgId, teamId, user?.uid, (userData?.name || user?.displayName) as string | undefined);
     const { shiftTypes } = useShiftTypes(orgId, teamId);
     const { getMonthDays } = useHolidays(year);
     const { settings } = useOrgSettings(orgId);

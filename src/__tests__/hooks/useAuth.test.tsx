@@ -8,7 +8,7 @@ vi.mock('../../lib/firebase', () => ({
 }));
 vi.mock('firebase/auth', () => ({
     getAuth: vi.fn(() => ({ currentUser: null })),
-    onAuthStateChanged: vi.fn((auth, cb) => { cb(null); return vi.fn(); }),
+    onAuthStateChanged: vi.fn((_auth, cb) => { cb(null); return vi.fn(); }),
     GoogleAuthProvider: vi.fn(),
 }));
 vi.mock('firebase/firestore', () => ({

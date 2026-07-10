@@ -36,7 +36,6 @@ export default function OvertimeRequestForm() {
 
     const today = new Date().toISOString().slice(0, 10);
     const [date, setDate] = useState(searchParams.get('date') || today);
-    const _isPastDate = date < today;
     const [hours, setHours] = useState(Number(searchParams.get('hours')) || 1);
     const [reason, setReason] = useState(searchParams.get('reason') || '');
     const [overtimePosition, setOvertimePosition] = useState<'before' | 'after'>(

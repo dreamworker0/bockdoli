@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { findOrganizationByInviteCode, createUser, getOrganizationMembers } from '../../lib/firestore';
 import { useNavigate } from 'react-router-dom';
@@ -11,7 +11,7 @@ export default function InviteCodePage() {
     const [error, setError] = useState('');
     const navigate = useNavigate();
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (code.length !== 6) {
             setError('6자리 초대 코드를 입력해주세요.');
@@ -42,15 +42,15 @@ export default function InviteCodePage() {
             } catch {
                 // 권한 없음 — 첫 가입자이거나 미가입 사용자
             }
-            const matchedMember = members.find(m => m.email === user.email);
+            const matchedMember = members.find(m => m.email === user!.email);
 
             // 기관에 admin이 없으면 첫 등록자를 admin으로 설정
             const hasAdmin = members.some(m => m.role === 'admin');
             const role = hasAdmin ? 'employee' : 'admin';
 
-            await createUser(user.uid, {
-                email: user.email,
-                name: matchedMember?.name || user.displayName || '',
+            await createUser(user!.uid, {
+                email: user!.email,
+                name: matchedMember?.name || user!.displayName || '',
                 role,
                 organizationId: org.id,
                 phone: '',

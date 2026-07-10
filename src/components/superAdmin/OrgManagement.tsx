@@ -6,9 +6,18 @@ import { useState, useEffect } from 'react';
 import { getApprovedOrganizations, deleteOrganization, getDeletedOrganizations, restoreOrganization, permanentDeleteOrganization, getOrganizationMembers, updateUser, leaveOrganization } from '../../lib/firestore';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
-import OrgCard from './OrgCard';
+import OrgCard, { type OrgDetail } from './OrgCard';
+import type { UserData, UserRole } from '../../types';
+
+interface DeletedOrgCardProps {
+    org: OrgDetail;
+    isDeleting: boolean;
+    onRestore: (org: OrgDetail) => void;
+    onPermanentDelete: (org: OrgDetail) => void;
+}
+
 /** 삭제된 기관 카드 (인라인) */
-function DeletedOrgCard({ org, isDeleting, onRestore, onPermanentDelete }: any) {
+function DeletedOrgCard({ org, isDeleting, onRestore, onPermanentDelete }: DeletedOrgCardProps) {
     return (
         <div className="glass-card p-4 border-l-4 border-red-300 dark:border-red-700">
             <div className="flex items-center justify-between">
@@ -30,15 +39,15 @@ function DeletedOrgCard({ org, isDeleting, onRestore, onPermanentDelete }: any) 
 }
 
 export default function OrgManagement() {
-    const [organizations, setOrganizations] = useState<any[]>([]);
-    const [deletedOrgs, setDeletedOrgs] = useState<any[]>([]);
+    const [organizations, setOrganizations] = useState<OrgDetail[]>([]);
+    const [deletedOrgs, setDeletedOrgs] = useState<OrgDetail[]>([]);
     const [loading, setLoading] = useState(true);
-    const [membersMap, setMembersMap] = useState({});
-    const [expandedOrg, setExpandedOrg] = useState(null);
+    const [membersMap, setMembersMap] = useState<Record<string, UserData[]>>({});
+    const [expandedOrg, setExpandedOrg] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
-    const [changingRole, setChangingRole] = useState(null);
-    const [activeTab, setActiveTab] = useState('active');
-    const [deletingOrgId, setDeletingOrgId] = useState(null);
+    const [changingRole, setChangingRole] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<'active' | 'deleted'>('active');
+    const [deletingOrgId, setDeletingOrgId] = useState<string | null>(null);
     const { showToast } = useToast();
     const { confirm } = useConfirm();
 
@@ -52,10 +61,10 @@ export default function OrgManagement() {
                     return [];
                 }),
             ]);
-            setOrganizations(orgs);
-            setDeletedOrgs(deleted);
+            setOrganizations(orgs as OrgDetail[]);
+            setDeletedOrgs(deleted as OrgDetail[]);
 
-            const mMap = {};
+            const mMap: Record<string, UserData[]> = {};
             await Promise.all(
                 orgs.map(async (org) => {
                     const members = await getOrganizationMembers(org.id);
@@ -74,7 +83,7 @@ export default function OrgManagement() {
         fetchOrganizations();
     }, []);
 
-    const handleDelete = async (org) => {
+    const handleDelete = async (org: OrgDetail) => {
         if (!(await confirm({ title: '기관 삭제', message: `${org.name} 기관을 삭제하시겠습니까?\n\n• 30일 내 복구 가능합니다.\n• 소속 직원은 기능 접근이 차단됩니다.`, confirmColor: 'danger', confirmText: '삭제' }))) return;
         try {
             await deleteOrganization(org.id);
@@ -86,7 +95,7 @@ export default function OrgManagement() {
         }
     };
 
-    const handleRestore = async (org) => {
+    const handleRestore = async (org: OrgDetail) => {
         if (!(await confirm({ title: '기관 복구', message: `${org.name} 기관을 복구하시겠습니까?`, confirmText: '복구' }))) return;
         try {
             await restoreOrganization(org.id);
@@ -98,7 +107,7 @@ export default function OrgManagement() {
         }
     };
 
-    const handlePermanentDelete = async (org) => {
+    const handlePermanentDelete = async (org: OrgDetail) => {
         if (!(await confirm({ title: '⚠️ 영구 삭제', message: `${org.name} 기관을 영구 삭제하시겠습니까?\n\n이 작업은 되돌릴 수 없습니다.\n소속된 모든 사용자 계정도 함께 삭제됩니다.`, confirmColor: 'danger', confirmText: '영구 삭제' }))) return;
         if (!(await confirm({ title: '최종 확인', message: '정말로 영구 삭제를 진행하시겠습니까? 마지막 확인입니다.', confirmColor: 'danger', confirmText: '확인' }))) return;
         setDeletingOrgId(org.id);
@@ -114,7 +123,7 @@ export default function OrgManagement() {
         }
     };
 
-    const handleRoleChange = async (member, orgId, newRole) => {
+    const handleRoleChange = async (member: UserData, orgId: string, newRole: UserRole) => {
         if (member.role === newRole) return;
         const roleLabel = newRole === 'admin' ? '기관관리자' : '직원';
         if (!(await confirm({ title: '역할 변경', message: `${member.name || member.email}의 역할을 "${roleLabel}"(으)로 변경하시겠습니까?`, confirmText: '변경' }))) return;
@@ -136,7 +145,7 @@ export default function OrgManagement() {
         }
     };
 
-    const handleRemoveMember = async (member, orgId) => {
+    const handleRemoveMember = async (member: UserData, orgId: string) => {
         if (!(await confirm({ title: '직원 제거', message: `${member.name || member.email || '이 사용자'}를 기관에서 제거하시겠습니까?\n\n제거된 사용자는 초대 코드를 통해 다시 가입할 수 있습니다.`, confirmColor: 'danger', confirmText: '제거' }))) return;
         try {
             await leaveOrganization(member.id);
@@ -151,7 +160,7 @@ export default function OrgManagement() {
         }
     };
 
-    const toggleExpand = (orgId) => {
+    const toggleExpand = (orgId: string) => {
         setExpandedOrg(prev => prev === orgId ? null : orgId);
     };
 

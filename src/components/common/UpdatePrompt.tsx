@@ -3,12 +3,12 @@ import { registerSW } from 'virtual:pwa-register';
 
 export default function UpdatePrompt() {
     const [needRefresh, setNeedRefresh] = useState(false);
-    const updateSWRef = useRef(null);
+    const updateSWRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
 
     const handleNeedRefresh = useCallback(() => setNeedRefresh(true), []);
 
     useEffect(() => {
-        let intervalId;
+        let intervalId: ReturnType<typeof setInterval> | undefined;
         const update = registerSW({
             onNeedRefresh: handleNeedRefresh,
             onOfflineReady() {

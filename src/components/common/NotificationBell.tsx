@@ -1,9 +1,16 @@
 ﻿import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { subscribeNotifications, markNotificationRead, getNotifications } from '../../lib/firestore';
+import type { Notification } from '../../types';
+
+/** 알림 문서 확장 필드 (type, message) */
+interface NotificationItem extends Notification {
+    type?: string;
+    message?: string;
+}
 
 /** 알림 유형별 아이콘 반환 */
-function getNotificationIcon(type) {
+function getNotificationIcon(type?: string) {
     switch (type) {
         case 'approval': return '✅';
         case 'rejection': return '❌';
@@ -16,22 +23,22 @@ function getNotificationIcon(type) {
 
 export default function NotificationBell() {
     const { user } = useAuth();
-    const [notifications, setNotifications] = useState<any[]>([]);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
     const [isOpen, setIsOpen] = useState(false);
-    const [allNotifications, setAllNotifications] = useState<any[]>([]);
-    const containerRef = useRef(null);
+    const [allNotifications, setAllNotifications] = useState<NotificationItem[]>([]);
+    const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (!user) return;
         const unsubscribe = subscribeNotifications(user.uid, (notifs) => {
-            setNotifications(notifs);
+            setNotifications(notifs as NotificationItem[]);
         });
         return () => unsubscribe();
     }, [user]);
 
     // 외부 클릭 감지
-    const handleClickOutside = useCallback((e) => {
-        if (containerRef.current && !containerRef.current.contains(e.target)) {
+    const handleClickOutside = useCallback((e: MouseEvent | TouchEvent) => {
+        if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
             setIsOpen(false);
         }
     }, []);
@@ -54,12 +61,12 @@ export default function NotificationBell() {
             for (const n of notifications) {
                 markNotificationRead(n.id).catch(() => { });
             }
-            const all = await getNotifications(user.uid, 20);
-            setAllNotifications(all.map(n => ({ ...n, read: true })));
+            const all = await getNotifications(user!.uid, 20);
+            setAllNotifications(all.map(n => ({ ...n, read: true })) as NotificationItem[]);
         }
     };
 
-    const handleMarkRead = async (id) => {
+    const handleMarkRead = async (id: string) => {
         await markNotificationRead(id);
         setAllNotifications(prev =>
             prev.map(n => n.id === id ? { ...n, read: true } : n)

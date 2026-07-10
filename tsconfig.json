@@ -20,9 +20,9 @@
         "noEmit": true,
         "jsx": "react-jsx",
         /* Linting */
-        "strict": false, /* 새 프로젝트에서 새 코드 작성 시 true로 변경 권장 */
-        "noUnusedLocals": false,
-        "noUnusedParameters": false,
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
         "noFallthroughCasesInSwitch": true,
         /* Paths */
         "baseUrl": ".",

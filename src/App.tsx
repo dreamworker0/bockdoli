@@ -1,4 +1,4 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, type ReactNode } from 'react';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { lazyWithRetry } from './lib/lazyWithRetry';
 import { Routes, Route, Navigate } from 'react-router-dom';
@@ -42,7 +42,7 @@ const legalRoutes = [
 ];
 
 /** 반복되는 Suspense + Routes + legalRoutes + catch-all 패턴 통합 */
-function AppRoutes({ children, fallbackPath }) {
+function AppRoutes({ children, fallbackPath }: { children: ReactNode; fallbackPath: string }) {
   return (
     <Suspense fallback={<LoadingScreen />}>
       <Routes>

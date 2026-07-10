@@ -15,7 +15,7 @@ import InstallPrompt from './components/common/InstallPrompt';
 import './index.css';
 import './styles/print.css';
 
-createRoot(document.getElementById('root')).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <InAppBrowserGuard>
       <BrowserRouter>

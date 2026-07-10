@@ -5,7 +5,7 @@
  * 목표 S1 달성을 위해 주 52h 한도 내에서 최적 연장근로를 추천
  * 순수 함수 — Firebase 의존 없음
  */
-import type { ShiftType, OrgSettings, MonthlyRoster, WeekSummary } from '../types';
+import type { ShiftType, OrgSettings, MonthlyRoster } from '../types';
 import {
     calculateMonthlySettlement,
     splitIntoWeeks,

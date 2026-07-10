@@ -1,5 +1,12 @@
 ﻿import { useState, useEffect } from 'react';
 import { subscribeFeedbacks, updateFeedback } from '../../lib/firestore';
+import type { Feedback } from '../../types';
+
+/** 피드백 문서 확장 필드 (본문 message, 첨부 이미지) */
+interface FeedbackItem extends Feedback {
+    message?: string;
+    imageUrls?: string[];
+}
 
 /** Firestore Timestamp → 표시용 문자열 (인라인) */
 function formatTimestampFull(ts: any): string {
@@ -9,23 +16,23 @@ function formatTimestampFull(ts: any): string {
 }
 
 export default function FeedbackManagement() {
-    const [feedbacks, setFeedbacks] = useState<any[]>([]);
+    const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [filter, setFilter] = useState('all'); // all, unread, read
-    const [selectedImage, setSelectedImage] = useState(null);
+    const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-    const [expandedId, setExpandedId] = useState(null);
+    const [expandedId, setExpandedId] = useState<string | null>(null);
 
     useEffect(() => {
         const unsub = subscribeFeedbacks((data) => {
-            setFeedbacks(data);
+            setFeedbacks(data as FeedbackItem[]);
             setLoading(false);
         });
         return () => unsub();
     }, []);
 
-    const handleToggleRead = async (fb) => {
+    const handleToggleRead = async (fb: FeedbackItem) => {
         const newStatus = fb.status === 'read' ? 'unread' : 'read';
         try {
             await updateFeedback(fb.id, { status: newStatus });
@@ -158,7 +165,7 @@ export default function FeedbackManagement() {
                                             </p>
                                             <div className="flex items-center gap-3 mt-2 text-xs text-surface-400">
                                                 <span>{formatTimestampFull(fb.createdAt) || '-'}</span>
-                                                {fb.imageUrls?.length > 0 && (
+                                                {fb.imageUrls && fb.imageUrls.length > 0 && (
                                                     <span className="flex items-center gap-1">
                                                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                                             <path strokeLinecap="round" strokeLinejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75a1.5 1.5 0 0 0-1.5 1.5v13.5a1.5 1.5 0 0 0 0 3z" />
@@ -200,7 +207,7 @@ export default function FeedbackManagement() {
                                         </div>
 
                                         {/* 첨부 이미지 */}
-                                        {fb.imageUrls?.length > 0 && (
+                                        {fb.imageUrls && fb.imageUrls.length > 0 && (
                                             <div>
                                                 <p className="text-xs font-medium text-surface-500 dark:text-surface-400 mb-2">첨부 이미지</p>
                                                 <div className="flex gap-3 flex-wrap">

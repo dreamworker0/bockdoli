@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 
 const PIN_KEY = 'bokdoli-pin';
-const PIN_LOCK_KEY = 'bokdoli-pin-locked';
 
 export default function PinLock() {
     const [savedPin, setSavedPin] = useState<string | null>(() => localStorage.getItem(PIN_KEY));

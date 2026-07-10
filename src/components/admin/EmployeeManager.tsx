@@ -148,7 +148,7 @@ export default function EmployeeManager() {
         setRegenerating(true);
         try {
             const newCode = await regenerateInviteCode(orgId!);
-            setOrganization(prev => ({ ...prev, inviteCode: newCode }));
+            setOrganization((prev: any) => ({ ...prev, inviteCode: newCode }));
             showToast('초대 코드가 재발급되었습니다.', 'success');
         } catch (err) {
             console.error('코드 재발급 실패:', err);

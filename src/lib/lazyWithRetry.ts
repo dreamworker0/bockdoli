@@ -7,7 +7,6 @@ import { lazy, type ComponentType } from 'react';
  * 청크 로드 실패 시 sessionStorage 플래그를 이용해
  * 한 번만 강제 새로고침하고, 두 번째 실패 시에는 에러를 그대로 전파한다.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- 컴포넌트 props는 반공변이라 any가 필요
 export function lazyWithRetry<T extends ComponentType<any>>(
     importFn: () => Promise<{ default: T }>,
 ) {
