@@ -7,6 +7,7 @@
 
 import type { Pattern, Employee, RosterCell, ShiftType } from '../types';
 import { CODE_PAID_LEAVE, CODE_OFF, AUTO_GENERATE_MONTHS } from './constants';
+import { formatYearMonth } from './dateUtils';
 import { getCommonPatternCode, getIndividualPatternCode } from './patternIndexing';
 
 // ═══════════════════════════════════════════
@@ -288,7 +289,7 @@ export function generateCycleRosters(input: GenerateCycleInput): GeneratedRoster
         const date = empDayData[0][d].date;
         const y = date.getFullYear();
         const m = date.getMonth() + 1;
-        const key = `${y}-${String(m).padStart(2, '0')}`;
+        const key = formatYearMonth(y, m);
 
         if (!monthMap.has(key)) {
             monthMap.set(key, {

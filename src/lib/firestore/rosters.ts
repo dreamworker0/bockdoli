@@ -11,13 +11,13 @@ import {
     serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { formatYearMonth, formatDateISO } from '../dateUtils';
 import type { MonthlyRoster, RosterCell } from '../../types';
 
 // ========================
 // 헬퍼
 // ========================
-const rosterDocId = (year: number, month: number) =>
-    `${year}-${String(month).padStart(2, '0')}`;
+const rosterDocId = formatYearMonth;
 
 const rosterDoc = (orgId: string, teamId: string, year: number, month: number) =>
     doc(db, 'organizations', orgId, 'teams', teamId, 'rosters', rosterDocId(year, month));
@@ -118,11 +118,9 @@ export const getLastRosterDate = async (
     if (lastDayIdx < 0) {
         // 데이터가 없으면 해당 월의 마지막 날 + 1
         const lastDay = new Date(y, m, 0).getDate();
-        const next = new Date(y, m - 1, lastDay + 1);
-        return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
+        return formatDateISO(new Date(y, m - 1, lastDay + 1));
     }
 
     // lastDayIdx는 0-based, 날짜는 (lastDayIdx + 1)일 → 다음날
-    const nextDay = new Date(y, m - 1, lastDayIdx + 2);
-    return `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+    return formatDateISO(new Date(y, m - 1, lastDayIdx + 2));
 };

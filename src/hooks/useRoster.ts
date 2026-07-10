@@ -15,6 +15,7 @@ import {
 } from '../lib/firestore/holidays';
 import { generateMonthlyRoster, adjustForHolidays, generateCycleRosters } from '../lib/rosterGenerator';
 import { analyzePatternCycle } from '../lib/patternCycleAnalysis';
+import { formatYearMonth } from '../lib/dateUtils';
 import type { MonthlyRoster, Employee, ShiftType, RosterCell, HourOverride } from '../types';
 
 export default function useRoster(orgId: string | undefined, teamId: string | undefined, userUid?: string, userName?: string) {
@@ -73,7 +74,7 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
             ]);
 
             // 커스텀 공휴일 중 해당 월 필터
-            const prefix = `${year}-${String(month).padStart(2, '0')}`;
+            const prefix = formatYearMonth(year, month);
             const customDays = customHolidays
                 .filter(h => h.date.startsWith(prefix))
                 .map(h => parseInt(h.date.split('-')[2], 10));
@@ -242,7 +243,7 @@ export default function useRoster(orgId: string | undefined, teamId: string | un
                     getHolidayDaysForMonth(gen.year, gen.month),
                 ]);
 
-                const prefix = `${gen.year}-${String(gen.month).padStart(2, '0')}`;
+                const prefix = formatYearMonth(gen.year, gen.month);
                 const customDays = customHolidays
                     .filter(h => h.date.startsWith(prefix))
                     .map(h => parseInt(h.date.split('-')[2], 10));

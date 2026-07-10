@@ -12,6 +12,7 @@ import {
     removeCustomHoliday,
 } from '../lib/firestore/holidays';
 import type { Holiday } from '../lib/firestore/holidays';
+import { formatYearMonth } from '../lib/dateUtils';
 
 export default function useHolidays(year: number) {
     const { userData } = useAuth();
@@ -50,7 +51,7 @@ export default function useHolidays(year: number) {
 
     /** 특정 월 공휴일 day 목록 */
     const getMonthDays = useCallback((month: number): number[] => {
-        const prefix = `${year}-${String(month).padStart(2, '0')}`;
+        const prefix = formatYearMonth(year, month);
         return allHolidays
             .filter(h => h.date.startsWith(prefix))
             .map(h => parseInt(h.date.split('-')[2], 10));

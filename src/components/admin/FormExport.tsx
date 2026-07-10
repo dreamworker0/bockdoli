@@ -5,6 +5,7 @@ import useShiftTypes from '../../hooks/useShiftTypes';
 import useHolidays from '../../hooks/useHolidays';
 import { getRoster, getOrgSettings, subscribeEmployeesByTeam } from '../../lib/firestore';
 import { calculateMonthlySettlement, buildShiftMap, getCodeHours, type SettlementResult } from '../../lib/settlementCalc';
+import { formatYearMonth } from '../../lib/dateUtils';
 import type { MonthlyRoster, OrgSettings, Employee } from '../../types';
 import OvertimeOrderForm from './forms/OvertimeOrderForm';
 import Form1Table from './forms/Form1Table';
@@ -39,7 +40,7 @@ export default function FormExport() {
     const { shiftTypes } = useShiftTypes(orgId, teamId);
     const { holidays: allHolidays } = useHolidays(year);
     const holidayDays = useMemo(() => {
-        const prefix = `${year}-${String(month).padStart(2, '0')}`;
+        const prefix = formatYearMonth(year, month);
         return allHolidays
             .filter(h => h.date.startsWith(prefix))
             .map(h => parseInt(h.date.split('-')[2], 10));
