@@ -9,15 +9,27 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { snapToDoc } from './helpers';
+import { INVITE_CODE_LENGTH, INVITE_CODE_CHARS } from '../constants';
 import type { Organization } from '../../types';
 
 // ========================
 // 초대 코드
 // ========================
 
-// 초대 코드 생성 (6자리 영숫자)
+// 초대 코드 생성 — CSPRNG 10자리, 혼동 문자 제외 (기존 Math.random 6자리 대체)
 export const generateInviteCode = (): string => {
-    return Math.random().toString(36).substring(2, 8).toUpperCase();
+    // 모듈러 편향 방지: 문자셋 배수 범위를 벗어난 바이트는 버리고 다시 뽑는다
+    const maxUnbiased = 256 - (256 % INVITE_CODE_CHARS.length);
+    let code = '';
+    while (code.length < INVITE_CODE_LENGTH) {
+        const bytes = crypto.getRandomValues(new Uint8Array(INVITE_CODE_LENGTH * 2));
+        for (const b of bytes) {
+            if (b < maxUnbiased && code.length < INVITE_CODE_LENGTH) {
+                code += INVITE_CODE_CHARS[b % INVITE_CODE_CHARS.length];
+            }
+        }
+    }
+    return code;
 };
 
 // 초대 코드로 기관 찾기

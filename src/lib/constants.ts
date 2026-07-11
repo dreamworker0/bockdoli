@@ -86,6 +86,14 @@ export const MAX_TEAM_SIZE = 15;
 export const AUTO_GENERATE_MONTHS = 3;
 
 // ═══════════════════════════════════════════
+//  초대 코드
+// ═══════════════════════════════════════════
+/** 초대 코드 길이 — functions/src/joinOrganization.ts의 형식 regex와 일치해야 함 */
+export const INVITE_CODE_LENGTH = 10;
+/** 초대 코드 문자셋 — 혼동 문자(I, L, O, 0, 1) 제외 대문자·숫자 */
+export const INVITE_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+// ═══════════════════════════════════════════
 //  검증 수준
 // ═══════════════════════════════════════════
 export const VALIDATION_LEVEL = {

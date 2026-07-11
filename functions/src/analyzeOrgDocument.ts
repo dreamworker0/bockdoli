@@ -18,7 +18,7 @@ import * as emailjs from "@emailjs/nodejs";
 import * as nodemailer from "nodemailer";
 import * as https from "https";
 import sharp from "sharp";
-import { log } from "./helpers";
+import { log, generateInviteCode } from "./helpers";
 
 // ─── Interfaces ───
 interface FileInfo {
@@ -393,7 +393,7 @@ async function analyzeDocument(orgId: string, orgData: any) {
 
     // ─── AI 검증 통과 → 자동 승인 ───
     if (aiVerified && updateData.status !== "rejected") {
-        const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const inviteCode = generateInviteCode();
         updateData.status = "approved";
         updateData.approvedAt = new Date();
         updateData.inviteCode = inviteCode;

@@ -3,7 +3,7 @@
  * 활성 기관 카드: OrgCard, 삭제된 기관 카드: DeletedOrgCard 서브 컴포넌트 사용
  */
 import { useState, useEffect } from 'react';
-import { getApprovedOrganizations, deleteOrganization, getDeletedOrganizations, restoreOrganization, permanentDeleteOrganization, getOrganizationMembers, updateUser, leaveOrganization } from '../../lib/firestore';
+import { getApprovedOrganizations, deleteOrganization, getDeletedOrganizations, restoreOrganization, permanentDeleteOrganization, getOrganizationMembers, updateUser, leaveOrganization, regenerateInviteCode } from '../../lib/firestore';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
 import OrgCard, { type OrgDetail } from './OrgCard';
@@ -48,6 +48,7 @@ export default function OrgManagement() {
     const [changingRole, setChangingRole] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<'active' | 'deleted'>('active');
     const [deletingOrgId, setDeletingOrgId] = useState<string | null>(null);
+    const [rotatingAll, setRotatingAll] = useState(false);
     const { showToast } = useToast();
     const { confirm } = useConfirm();
 
@@ -164,6 +165,36 @@ export default function OrgManagement() {
         setExpandedOrg(prev => prev === orgId ? null : orgId);
     };
 
+    // 전체 초대 코드 일괄 재발급 (구 6자리 코드 전체 교체용)
+    const handleRotateAllInviteCodes = async () => {
+        if (!(await confirm({
+            title: '초대 코드 전체 재발급',
+            message: `승인된 ${organizations.length}개 기관의 초대 코드를 모두 재발급합니다.\n기존 코드는 즉시 사용할 수 없게 되며, 각 기관 관리자에게 새 코드를 안내해야 합니다.`,
+            confirmColor: 'warning',
+            confirmText: '전체 재발급',
+        }))) return;
+        setRotatingAll(true);
+        try {
+            let failed = 0;
+            for (const org of organizations) {
+                try {
+                    await regenerateInviteCode(org.id);
+                } catch (err) {
+                    failed += 1;
+                    console.error(`초대 코드 재발급 실패 (${org.name}):`, err);
+                }
+            }
+            await fetchOrganizations();
+            if (failed > 0) {
+                showToast(`재발급 완료 — ${failed}개 기관은 실패했습니다. 다시 시도하세요.`, 'warning');
+            } else {
+                showToast('모든 기관의 초대 코드가 재발급되었습니다.', 'success');
+            }
+        } finally {
+            setRotatingAll(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex items-center justify-center py-20">
@@ -189,9 +220,21 @@ export default function OrgManagement() {
 
     return (
         <div className="max-w-4xl mx-auto animate-fade-in">
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">기관 관리</h1>
-                <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">승인된 기관 목록을 관리하세요</p>
+            <div className="mb-6 flex items-start justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100">기관 관리</h1>
+                    <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">승인된 기관 목록을 관리하세요</p>
+                </div>
+                {organizations.length > 0 && (
+                    <button
+                        onClick={handleRotateAllInviteCodes}
+                        disabled={rotatingAll}
+                        className="btn-secondary btn-sm whitespace-nowrap"
+                        title="모든 기관의 초대 코드를 새 형식으로 재발급"
+                    >
+                        {rotatingAll ? '재발급 중...' : '초대 코드 전체 재발급'}
+                    </button>
+                )}
             </div>
 
             {/* 탭 */}
