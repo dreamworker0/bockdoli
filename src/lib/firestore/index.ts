@@ -149,8 +149,10 @@ export {
 export {
     createSharedLink,
     getSharedLink,
+    buildRosterSnapshot,
+    SHARED_LINK_VALID_DAYS,
 } from './sharedLinks';
-export type { SharedLink } from './sharedLinks';
+export type { SharedLink, SharedRosterEmployee } from './sharedLinks';
 
 // 근무표 수정 이력
 export { addHistoryEntry, getRosterHistory, revertHistoryEntry } from './rosterHistory';
