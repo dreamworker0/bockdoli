@@ -3,7 +3,7 @@
  */
 import {
     doc, getDoc, updateDoc,
-    collection, query, where, getDocs, addDoc,
+    collection, query, where, getDocs,
     orderBy, serverTimestamp, writeBatch,
     onSnapshot,
 } from 'firebase/firestore';
@@ -47,15 +47,7 @@ export const regenerateInviteCode = async (orgId: string): Promise<string> => {
 // 기관 CRUD
 // ========================
 
-// 기관 생성
-export const createOrganization = async (data: Omit<Organization, 'id' | 'status' | 'createdAt'>): Promise<string> => {
-    const docRef = await addDoc(collection(db, 'organizations'), {
-        ...data,
-        status: 'pending',
-        createdAt: serverTimestamp(),
-    });
-    return docRef.id;
-};
+// (기관 신청 생성은 서버 submitOrgApplication Callable이 수행 — 클라이언트 직접 생성 함수는 제거됨)
 
 // 기관 조회
 export const getOrganization = async (orgId: string): Promise<Organization | null> => {

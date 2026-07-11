@@ -10,6 +10,9 @@ export { autoPurgeOrgs } from "./autoPurgeOrgs";
 // Admin Notice
 export { sendAdminNotice } from "./sendAdminNotice";
 
+// 기관 사용 신청 생성 (서버 검증 — 클라이언트 직접 생성 대체)
+export { submitOrgApplication } from "./submitOrgApplication";
+
 // 기관 신청 이메일 알림
 export { notifyNewApplication } from "./notifyNewApplication";
 
