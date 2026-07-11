@@ -7,6 +7,10 @@
  *
  * 인증: 익명 포함 로그인 필요 — 후속 증빙서류 Storage 업로드가 같은 uid로 이뤄진다.
  * 파일 업로드와 uniqueNumberImageUrl 저장은 기존 클라이언트 흐름을 유지한다.
+ *
+ * 매 신청마다 새 문서를 생성한다(기존 클라이언트 동작과 동일) — onDocumentCreated
+ * 트리거(알림)와 AI 재분석 정합성을 위해 pending 재사용/병합은 하지 않는다.
+ * 무제한 생성 방지는 App Check로 대응한다.
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -48,19 +52,6 @@ export const submitOrgApplication = onCall(
             applicantPhone = requireField(data.applicantPhone, "연락처", LIMITS.applicantPhone);
         }
 
-        // uid당 미처리(pending) 신청은 하나로 제한 — 재제출 시 기존 문서를 재사용(스팸 방지)
-        const existing = await db.collection("organizations")
-            .where("applicantUid", "==", uid)
-            .where("status", "==", "pending")
-            .limit(1)
-            .get();
-
-        if (!existing.empty) {
-            const docRef = existing.docs[0].ref;
-            await docRef.update({ orgName, name: orgName, applicantName, applicantEmail, applicantPhone });
-            return { orgId: docRef.id, reused: true };
-        }
-
         const docRef = await db.collection("organizations").add({
             name: orgName,
             applicantName,
@@ -74,6 +65,6 @@ export const submitOrgApplication = onCall(
         });
 
         console.log(`submitOrgApplication: org=${docRef.id}, uid=${uid}`);
-        return { orgId: docRef.id, reused: false };
+        return { orgId: docRef.id };
     }
 );
