@@ -56,26 +56,11 @@ jobs:
           channelId: live
           projectId: bockdoli
 
-      # ⚠️ CI에는 functions/.env가 없으므로 이 단계로 Functions를 배포하면
-      #    GEMINI/GMAIL/EMAILJS 환경변수가 빠진다. Functions는 로컬 배포를 유지하고,
-      #    CI 배포로 전환하려면 Secret Manager 연동이 선행돼야 한다.
-      # 규칙 배포 — FIREBASE_SERVICE_ACCOUNT로 인증 (deprecated FIREBASE_TOKEN 불필요)
-      #   SA에 'Firebase 규칙 관리자(roles/firebaserules.admin)' 역할이 필요하다.
-      #   시크릿은 원문 JSON 또는 base64 둘 다 허용(FirebaseExtended 액션과 동일 규칙).
-      #   ⚠️ firebase-tools 15.22.2+에 ADC 인증 회귀가 있어 15.22.1로 핀 고정
-      #      (https://github.com/firebase/firebase-tools/issues/10716 — 해소 확인 후 핀 제거)
-      - name: Deploy Rules
-        if: env.HAS_FIREBASE_SA == 'true'
-        env:
-          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          SA_FILE="$RUNNER_TEMP/firebase-sa.json"
-          # 원문 JSON은 '{'로 시작 — 아니면 base64로 보고 디코드
-          if printf '%s' "$FIREBASE_SA" | grep -q '^[[:space:]]*{'; then
-            printf '%s' "$FIREBASE_SA" > "$SA_FILE"
-          else
-            printf '%s' "$FIREBASE_SA" | base64 -d > "$SA_FILE"
-          fi
-          GOOGLE_APPLICATION_CREDENTIALS="$SA_FILE" \
-            npx firebase-tools@15.22.1 deploy --only firestore:rules,storage --force --project bockdoli
-          rm -f "$SA_FILE"
+      # 📌 배포 범위: 이 워크플로는 Hosting만 자동 배포한다.
+      #   - firestore:rules / storage / functions 는 로컬에서 배포한다:
+      #       firebase deploy --except firestore:indexes --non-interactive
+      #   - 이유(rules): firebase-tools CLI가 CI에서 SA 키(GOOGLE_APPLICATION_CREDENTIALS)를
+      #     안정적으로 인식하지 못해 "Failed to authenticate"로 실패한다. FirebaseExtended
+      #     액션(위 Hosting 스텝)은 자체 인증이라 정상. 규칙 CI 배포는 WIF 또는 Secret
+      #     Manager 연동이 선행돼야 하며, 그전까지는 로컬 배포를 유지한다.
+      #   - 이유(functions): functions/.env(GEMINI/GMAIL/EMAILJS)가 러너에 없어 환경변수가 유실된다.
