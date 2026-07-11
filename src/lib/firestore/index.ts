@@ -31,7 +31,6 @@ export {
     approveOrganization,
     rejectOrganization,
     generateInviteCode,
-    findOrganizationByInviteCode,
     regenerateInviteCode,
 } from './organizations';
 

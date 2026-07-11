@@ -176,15 +176,17 @@ export default function OrgManagement() {
         setRotatingAll(true);
         try {
             let failed = 0;
+            const newCodes: Record<string, string> = {};
             for (const org of organizations) {
                 try {
-                    await regenerateInviteCode(org.id);
+                    newCodes[org.id] = await regenerateInviteCode(org.id);
                 } catch (err) {
                     failed += 1;
                     console.error(`초대 코드 재발급 실패 (${org.name}):`, err);
                 }
             }
-            await fetchOrganizations();
+            // 변경된 필드는 inviteCode뿐 — 전체 리페치 대신 반환 코드로 타겟 갱신
+            setOrganizations(prev => prev.map(o => (newCodes[o.id] ? { ...o, inviteCode: newCodes[o.id] } : o)));
             if (failed > 0) {
                 showToast(`재발급 완료 — ${failed}개 기관은 실패했습니다. 다시 시도하세요.`, 'warning');
             } else {

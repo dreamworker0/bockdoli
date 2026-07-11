@@ -398,7 +398,8 @@ async function analyzeDocument(orgId: string, orgData: any) {
         updateData.approvedAt = new Date();
         updateData.inviteCode = inviteCode;
 
-        log("INFO", FN, `기관 ${orgName} (${orgId}) AI 자동 승인! 초대코드: ${inviteCode}`);
+        // 초대 코드는 가입 자격을 부여하는 비밀값 — 로그에 남기지 않는다
+        log("INFO", FN, `기관 ${orgName} (${orgId}) AI 자동 승인! (초대코드는 신청자 이메일로 발송)`);
 
         if (applicantEmail) {
             await sendApprovalEmailServer(
