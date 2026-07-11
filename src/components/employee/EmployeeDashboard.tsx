@@ -16,11 +16,20 @@ export default function EmployeeDashboard() {
     const navigate = useNavigate();
 
     // 1분 간격 갱신 — 렌더마다 새 객체를 만들면 nextShift useMemo가 무력화되고,
-    // 마운트 시점에 고정하면 오래 열어둔 탭에서 날짜·카운트다운이 어제에 머무름
+    // 마운트 시점에 고정하면 오래 열어둔 탭에서 날짜·카운트다운이 어제에 머무름.
+    // 실제 분이 바뀌는 시점에 갱신되도록 다음 정각 분까지 대기 후 60초 주기로 실행.
     const [now, setNow] = useState(() => new Date());
     useEffect(() => {
-        const id = setInterval(() => setNow(new Date()), 60_000);
-        return () => clearInterval(id);
+        let intervalId: ReturnType<typeof setInterval> | undefined;
+        const delay = 60_000 - (Date.now() % 60_000);
+        const timeoutId = setTimeout(() => {
+            setNow(new Date());
+            intervalId = setInterval(() => setNow(new Date()), 60_000);
+        }, delay);
+        return () => {
+            clearTimeout(timeoutId);
+            if (intervalId) clearInterval(intervalId);
+        };
     }, []);
     const year = now.getFullYear();
     const month = now.getMonth() + 1;

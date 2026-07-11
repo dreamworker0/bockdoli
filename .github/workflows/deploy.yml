@@ -61,6 +61,8 @@ jobs:
       #    CI 배포로 전환하려면 Secret Manager 연동이 선행돼야 한다.
       # 규칙 배포 — FIREBASE_SERVICE_ACCOUNT로 인증 (deprecated FIREBASE_TOKEN 불필요)
       #   SA에 'Firebase 규칙 관리자(roles/firebaserules.admin)' 역할이 필요하다.
+      #   ⚠️ firebase-tools 15.22.2+에 ADC 인증 회귀가 있어 15.22.1로 핀 고정
+      #      (https://github.com/firebase/firebase-tools/issues/10716 — 해소 확인 후 핀 제거)
       - name: Deploy Rules
         if: env.HAS_FIREBASE_SA == 'true'
         env:
@@ -68,5 +70,5 @@ jobs:
         run: |
           printf '%s' "$FIREBASE_SA" > "$RUNNER_TEMP/firebase-sa.json"
           GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" \
-            npx firebase-tools deploy --only firestore:rules,storage --force --project bockdoli
+            npx firebase-tools@15.22.1 deploy --only firestore:rules,storage --force --project bockdoli
           rm -f "$RUNNER_TEMP/firebase-sa.json"
