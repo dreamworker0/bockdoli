@@ -10,8 +10,8 @@ import type { Messaging } from 'firebase/messaging';
 // (오염된 .env / GitHub Secret으로도 안전. BOM이 API 키에 붙으면 auth 전체가 깨진다.)
 export const cleanEnv = (v: unknown): string | undefined => {
     if (typeof v !== 'string') return undefined;
-    const cleaned = v.replace(/^[\s]+|\s+$/g, '');
-    return cleaned || undefined;
+    // trim()은 ECMAScript WhiteSpace(U+FEFF/BOM 포함)를 앞뒤에서 제거한다.
+    return v.trim() || undefined;
 };
 
 const firebaseConfig = {
