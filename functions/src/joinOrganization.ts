@@ -8,8 +8,12 @@
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { INVITE_CODE_LENGTH } from "./helpers";
 
 const db = getFirestore();
+
+// 초대 코드 형식 — 길이는 helpers의 상수와 동기화 (generateInviteCode와 일치)
+const INVITE_CODE_RE = new RegExp(`^[A-Z0-9]{${INVITE_CODE_LENGTH}}$`);
 
 export const joinOrganization = onCall(
     { region: "asia-northeast3" },
@@ -27,7 +31,7 @@ export const joinOrganization = onCall(
         const { inviteCode } = request.data as { inviteCode?: string };
 
         // 10자리 고정 — 구 6자리(Math.random) 코드는 형식 단계에서 무효화 (2026-07 전체 교체)
-        if (typeof inviteCode !== "string" || !/^[A-Z0-9]{10}$/.test(inviteCode)) {
+        if (typeof inviteCode !== "string" || !INVITE_CODE_RE.test(inviteCode)) {
             throw new HttpsError("invalid-argument", "유효하지 않은 초대 코드 형식입니다.");
         }
 

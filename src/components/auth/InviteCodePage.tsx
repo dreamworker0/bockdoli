@@ -42,7 +42,7 @@ export default function InviteCodePage() {
             await refreshUserData();
         } catch (err: unknown) {
             const errCode = (err as { code?: string }).code || '';
-            if (errCode.includes('not-found')) {
+            if (errCode.includes('not-found') || errCode.includes('invalid-argument')) {
                 setError('유효하지 않은 초대 코드입니다.');
             } else if (errCode.includes('already-exists')) {
                 setError('이미 기관에 소속된 계정입니다.');
@@ -89,7 +89,7 @@ export default function InviteCodePage() {
                             <input
                                 type="text"
                                 value={code}
-                                onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, INVITE_CODE_LENGTH))}
+                                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, INVITE_CODE_LENGTH))}
                                 className="input text-center text-xl tracking-[0.2em] font-mono uppercase"
                                 placeholder={'_'.repeat(INVITE_CODE_LENGTH)}
                                 maxLength={INVITE_CODE_LENGTH}

@@ -4,7 +4,7 @@
 import {
     doc, getDoc, updateDoc,
     collection, query, where, getDocs, addDoc,
-    orderBy, limit, serverTimestamp, writeBatch,
+    orderBy, serverTimestamp, writeBatch,
     onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -32,17 +32,7 @@ export const generateInviteCode = (): string => {
     return code;
 };
 
-// 초대 코드로 기관 찾기
-export const findOrganizationByInviteCode = async (code: string): Promise<Organization | null> => {
-    const q = query(
-        collection(db, 'organizations'),
-        where('inviteCode', '==', code),
-        where('status', '==', 'approved'),
-        limit(1)
-    );
-    const snap = await getDocs(q);
-    return snap.empty ? null : snapToDoc<Organization>(snap.docs[0]);
-};
+// (초대 코드로 기관 찾기는 서버 joinOrganization Callable이 수행 — 클라이언트 조회 함수는 제거됨)
 
 // 초대 코드 재발급
 export const regenerateInviteCode = async (orgId: string): Promise<string> => {
@@ -103,10 +93,14 @@ export const permanentDeleteOrganization = async (orgId: string): Promise<void> 
 
 // 삭제된 기관 복구
 export const restoreOrganization = async (orgId: string): Promise<void> => {
-    await updateDoc(doc(db, 'organizations', orgId), {
-        status: 'approved',
-        deletedAt: null,
-    });
+    const patch: Record<string, unknown> = { status: 'approved', deletedAt: null };
+    // 구 6자리 코드로 삭제됐던 기관은 복구 시 가입이 영구 불가 → 신형식 아니면 재발급
+    const snap = await getDoc(doc(db, 'organizations', orgId));
+    const current = snap.data()?.inviteCode;
+    if (typeof current !== 'string' || !/^[A-Z0-9]{10}$/.test(current)) {
+        patch.inviteCode = generateInviteCode();
+    }
+    await updateDoc(doc(db, 'organizations', orgId), patch);
 };
 
 // ========================

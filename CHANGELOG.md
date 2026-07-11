@@ -1,5 +1,15 @@
 # 변경 이력
 
+## 2026-07-11 — 초대 코드 암호학적 강화 (P0 보안)
+
+기존 초대 코드는 `Math.random` 6자리(비암호학적·예측 가능)였음. CSPRNG 10자리(혼동 문자 I/L/O/0/1 제외 31문자셋)로 교체하고, 서버 검증 형식을 10자리로 고정.
+
+- 클라이언트(`crypto.getRandomValues`)·서버(`node:crypto`) 생성기 모두 교체, `joinOrganization` 형식 regex를 `{10}`으로 강화.
+- `firestore.rules`가 `inviteCode` 변경 시 10자리 형식을 강제.
+- superAdmin 기관 관리에 "초대 코드 전체 재발급" 버튼(구 코드 일괄 교체).
+- ⚠️ **배포 순서**: (1) Hosting(main 머지 자동) → (2) `firebase deploy --only functions:joinOrganization,functions:autoVerifyDocument` → (3) `firebase deploy --only firestore:rules` → (4) superAdmin에서 전체 재발급 1회 → (5) 각 기관에 새 코드 안내. functions 배포 시점부터 구 6자리 코드는 가입 불가(의도). 아직 미가입 신청자에게 발송된 이메일 코드도 무효화되므로 재안내 필요.
+- 남은 후속(P1): 초대 코드 생성을 서버 Callable로 완전 이관(현재 클라 생성 + 규칙 형식검증만이라 admin이 예측 가능한 코드를 설정할 수 있는 잔여 위험). EmailJS 승인 이메일 템플릿의 "코드" 안내 문구가 자릿수를 명시하지 않는지 확인 필요.
+
 ## 2026-07-11 — 공휴일 전후 근무 자동조정 (Stage 7)
 
 2026-07 점검에서 보류했던 Stage 7 구현. **정산 수치에는 영향 없음** (근무표 생성 시점의 코드 조정만 하며 `settlementCalc.ts` 등 정산 로직은 무변경).

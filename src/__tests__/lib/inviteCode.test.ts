@@ -33,11 +33,29 @@ describe('generateInviteCode', () => {
         expect(codes.size).toBe(100);
     });
 
-    it('모든 허용 문자가 실제로 등장할 수 있다 (편향 제거 샘플링 동작 확인)', () => {
+    it('모든 허용 문자가 실제로 등장할 수 있다 (커버리지)', () => {
         const seen = new Set<string>();
         for (let i = 0; i < 500 && seen.size < INVITE_CODE_CHARS.length; i++) {
             for (const ch of generateInviteCode()) seen.add(ch);
         }
         expect(seen.size).toBe(INVITE_CODE_CHARS.length);
+    });
+
+    it('모듈러 편향 제거: 임계값(248) 이상 바이트는 버려진다', () => {
+        // 문자셋 31자 → maxUnbiased=248. 첫 바이트 248은 버려지고 이후 0바이트들이 채워져야 한다.
+        // 248이 잘못 채택되면 CHARS[248 % 31]=CHARS[3]='D'가 첫 글자가 되어 실패한다.
+        const feed = [248, ...new Array(64).fill(0)];
+        const spy = vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(
+            (arr: ArrayBufferView) => {
+                const u8 = arr as Uint8Array;
+                u8.set(feed.slice(0, u8.length));
+                return arr;
+            },
+        );
+        try {
+            expect(generateInviteCode()).toBe(INVITE_CODE_CHARS[0].repeat(INVITE_CODE_LENGTH));
+        } finally {
+            spy.mockRestore();
+        }
     });
 });
