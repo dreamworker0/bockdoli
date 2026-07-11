@@ -2,17 +2,17 @@
 /**
  * Cloud Functions 상태 리포트 스크립트
  * Firebase CLI를 통해 최근 로그를 분석하여 에러/경고 빈도를 출력합니다.
- * 실행: node scripts/check-functions-health.js
+ * 실행: node scripts/check-functions-health.ts (Node 22: --experimental-strip-types 필요 시 추가)
  */
 import { execSync } from 'child_process';
 
+// functions/src/index.ts의 export 목록과 동기화할 것
 const FUNCTIONS = [
-    'ocrDashboard', 'ocrDocument', 'autoVerifyDocument',
-    'holidayProxy', 'syncHolidaysScheduled', 'tmapProxy',
-    'backupFirestore', 'autoPurgeOrgs', 'archiveDriveLogs',
-    'reservationReminder', 'warmupOcr',
-    'onReservationCreated', 'onReservationUpdated', 'onReservationDeleted',
-    'syncCalendarToApp', 'sendAdminNotice',
+    'backupFirestore', 'autoPurgeOrgs',
+    'sendAdminNotice', 'notifyNewApplication',
+    'autoVerifyDocument', 'manualAnalyzeDocument',
+    'joinOrganization', 'syncHolidays',
+    'onRequestApproved', 'onRequestCreated', 'onRequestReviewed',
 ];
 
 console.log('📊 Cloud Functions 상태 리포트');
