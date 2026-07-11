@@ -16,6 +16,9 @@ import type { Organization } from '../../types';
 // 초대 코드
 // ========================
 
+// 초대 코드 형식 검증 정규식 — 서버 joinOrganization·firestore.rules와 동일 형식
+const INVITE_CODE_RE = new RegExp(`^[A-Z0-9]{${INVITE_CODE_LENGTH}}$`);
+
 // 초대 코드 생성 — CSPRNG 6자리, 혼동 문자 제외
 export const generateInviteCode = (): string => {
     // 모듈러 편향 방지: 문자셋 배수 범위를 벗어난 바이트는 버리고 다시 뽑는다
@@ -91,8 +94,7 @@ export const restoreOrganization = async (orgId: string): Promise<void> => {
     // 서버 joinOrganization·firestore.rules의 검증 정규식과 동일하게 유지한다.
     const snap = await getDoc(doc(db, 'organizations', orgId));
     const current = snap.data()?.inviteCode;
-    const inviteCodeRe = new RegExp(`^[A-Z0-9]{${INVITE_CODE_LENGTH}}$`);
-    if (typeof current !== 'string' || !inviteCodeRe.test(current)) {
+    if (typeof current !== 'string' || !INVITE_CODE_RE.test(current)) {
         patch.inviteCode = generateInviteCode();
     }
     await updateDoc(doc(db, 'organizations', orgId), patch);
