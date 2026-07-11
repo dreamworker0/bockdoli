@@ -3,10 +3,11 @@
  * 폼 상태, 파일 처리(검증/압축/드래그), 제출(익명로그인+업로드+OCR) 관리
  */
 import { useState, useRef, useEffect, useCallback, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
-import { createOrganization, updateOrganization } from '../lib/firestore';
+import { updateOrganization } from '../lib/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { storage, auth as firebaseAuth } from '../lib/firebase';
 import { signInAnonymously } from 'firebase/auth';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { logout } from '../lib/auth';
 
 // 허용 파일 타입
@@ -164,17 +165,20 @@ export default function useOrgApplication() {
                 }
             }
 
-            // 1. 기관 신청 생성
+            // 1. 기관 신청 생성 — 서버(submitOrgApplication)가 검증·생성 (클라 직접 생성 차단)
             setOcrStatus('uploading');
-            const orgId = await createOrganization({
-                name: form.orgName,
+            const functions = getFunctions(undefined, 'asia-northeast3');
+            const submit = httpsCallable<
+                { orgName: string; applicantName: string; applicantEmail: string; applicantPhone: string },
+                { orgId: string; reused: boolean }
+            >(functions, 'submitOrgApplication');
+            const { data: submitResult } = await submit({
+                orgName: form.orgName,
                 applicantName: form.applicantName,
                 applicantEmail: form.applicantEmail,
                 applicantPhone: form.applicantPhone,
-                applicantUid: firebaseAuth.currentUser?.uid || '',
-                aiVerified: false,
-                uniqueNumberImageUrl: '',
             });
+            const orgId = submitResult.orgId;
 
             // 2. 파일 업로드
             let fileToUpload: Blob = imageFile;

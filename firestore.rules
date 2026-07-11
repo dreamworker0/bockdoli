@@ -83,10 +83,9 @@ service cloud.firestore {
                   || isOrgMember(orgId)
                   || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
 
-      // 생성: 인증 사용자(익명 포함) — 본인 UID의 pending 신청만
-      allow create: if isSignedIn()
-                    && request.resource.data.applicantUid == request.auth.uid
-                    && request.resource.data.status == 'pending';
+      // 생성: 금지 — 기관 신청은 서버(submitOrgApplication Callable, Admin SDK)만 생성한다.
+      //       클라이언트 직접 생성을 차단해 임의 필드 위조·무제한 pending 문서 생성을 방지.
+      allow create: if false;
 
       // 수정: 기관 admin + superAdmin — inviteCode 변경 시 형식(10자리 대문자·숫자) 강제
       //       신청자 본인은 pending 상태에서 증빙서류 URL 필드만 (신청 완료 단계)
