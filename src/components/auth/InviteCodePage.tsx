@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../lib/auth';
+import { INVITE_CODE_LENGTH } from '../../lib/constants';
 
 export default function InviteCodePage() {
     const { user, refreshUserData } = useAuth();
@@ -12,8 +13,8 @@ export default function InviteCodePage() {
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (code.length !== 6) {
-            setError('6자리 초대 코드를 입력해주세요.');
+        if (code.length !== INVITE_CODE_LENGTH) {
+            setError(`${INVITE_CODE_LENGTH}자리 초대 코드를 입력해주세요.`);
             return;
         }
 
@@ -65,7 +66,7 @@ export default function InviteCodePage() {
                     </div>
                     <h1 className="text-2xl font-bold text-surface-900 dark:text-surface-100 mb-1">초대 코드 입력</h1>
                     <p className="text-sm text-surface-500 dark:text-surface-400">
-                        기관에서 받은 6자리 코드를 입력하세요
+                        기관에서 받은 {INVITE_CODE_LENGTH}자리 코드를 입력하세요
                     </p>
                 </div>
 
@@ -88,10 +89,10 @@ export default function InviteCodePage() {
                             <input
                                 type="text"
                                 value={code}
-                                onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))}
-                                className="input text-center text-2xl tracking-[0.5em] font-mono uppercase"
-                                placeholder="______"
-                                maxLength={6}
+                                onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, INVITE_CODE_LENGTH))}
+                                className="input text-center text-xl tracking-[0.2em] font-mono uppercase"
+                                placeholder={'_'.repeat(INVITE_CODE_LENGTH)}
+                                maxLength={INVITE_CODE_LENGTH}
                                 autoFocus
                             />
                         </div>
@@ -102,7 +103,7 @@ export default function InviteCodePage() {
 
                         <button
                             type="submit"
-                            disabled={loading || code.length !== 6}
+                            disabled={loading || code.length !== INVITE_CODE_LENGTH}
                             className="btn-primary w-full"
                         >
                             {loading ? (

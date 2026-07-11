@@ -79,17 +79,9 @@ match /parentCollection/{parentId} {
 - `belongsToMyOrg()`는 `resource.data.organizationId == userOrgId()`를 검증
 - `newBelongsToMyOrg()`는 `request.resource.data.organizationId == userOrgId()`를 검증
 
-### 3.2 SuperAdmin 와일드카드
+### 3.2 SuperAdmin 접근
 
-`firestore.rules` 최상단에 SuperAdmin 전체 접근 규칙이 이미 존재한다. 이 규칙이 다른 모든 규칙보다 먼저 평가된다:
-
-```
-match /{document=**} {
-    allow read, write: if isSuperAdmin();
-}
-```
-
-> 따라서 개별 컬렉션 규칙에 `|| isSuperAdmin()`를 명시하지 않아도 SuperAdmin은 접근 가능하다. 다만 **가독성을 위해** 명시적으로 기술하는 것을 권장한다.
+SuperAdmin 전체 접근 와일드카드(`match /{document=**}`)는 **존재하지 않는다** (2026-07-10 보안 잠금 때 제거됨). SuperAdmin 접근이 필요한 컬렉션은 개별 규칙에 `isSuperAdmin()`을 **반드시 명시**해야 한다.
 
 ### 3.3 Firestore read 제한
 

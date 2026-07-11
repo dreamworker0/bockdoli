@@ -88,9 +88,11 @@ service cloud.firestore {
                     && request.resource.data.applicantUid == request.auth.uid
                     && request.resource.data.status == 'pending';
 
-      // 수정: 기관 admin + superAdmin
+      // 수정: 기관 admin + superAdmin — inviteCode 변경 시 형식(10자리 대문자·숫자) 강제
       //       신청자 본인은 pending 상태에서 증빙서류 URL 필드만 (신청 완료 단계)
-      allow update: if isSuperAdmin() || isOrgAdmin(orgId)
+      allow update: if ((isSuperAdmin() || isOrgAdmin(orgId))
+                        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['inviteCode'])
+                            || request.resource.data.inviteCode.matches('^[A-Z0-9]{10}$')))
                     || (isSignedIn()
                         && resource.data.applicantUid == request.auth.uid
                         && resource.data.status == 'pending'
