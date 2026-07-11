@@ -21,16 +21,18 @@ export default function EmployeeDashboard() {
     // 스로틀링에 자기보정되고, +1s 버퍼로 조기 발화 시 이전 분에 머무는 문제를 방지.
     const [now, setNow] = useState(() => new Date());
     useEffect(() => {
+        let alive = true;
         let timeoutId: ReturnType<typeof setTimeout>;
         const schedule = () => {
             const delay = 60_000 - (Date.now() % 60_000) + 1_000;
             timeoutId = setTimeout(() => {
+                if (!alive) return; // 언마운트 후 재스케줄 방지
                 setNow(new Date());
                 schedule();
             }, delay);
         };
         schedule();
-        return () => clearTimeout(timeoutId);
+        return () => { alive = false; clearTimeout(timeoutId); };
     }, []);
     const year = now.getFullYear();
     const month = now.getMonth() + 1;
