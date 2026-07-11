@@ -11,7 +11,7 @@ export const INVITE_CODE_LENGTH = 6;
 /** 초대 코드 문자셋 — 혼동 문자(I, L, O, 0, 1) 제외 대문자·숫자 */
 const INVITE_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** 초대 코드 생성 — CSPRNG(randomInt), 10자리 (클라이언트 generateInviteCode와 동일 형식) */
+/** 초대 코드 생성 — CSPRNG(randomInt), 6자리 (클라이언트 generateInviteCode와 동일 형식) */
 export function generateInviteCode(): string {
     return Array.from(
         { length: INVITE_CODE_LENGTH },
