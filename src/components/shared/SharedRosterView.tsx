@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { Timestamp } from 'firebase/firestore';
 import { getSharedLink } from '../../lib/firestore/sharedLinks';
 import type { SharedLink } from '../../lib/firestore/sharedLinks';
 import useHolidays from '../../hooks/useHolidays';
@@ -54,6 +55,7 @@ export default function SharedRosterView() {
 
     const { year, month, teamName, roster } = link;
     const daysInMonth = new Date(year, month, 0).getDate();
+    const createdDate = link.createdAt instanceof Timestamp ? link.createdAt.toDate() : null;
 
     return (
         <div className="min-h-screen bg-surface-50 dark:bg-surface-950 p-4 md:p-8">
@@ -62,7 +64,11 @@ export default function SharedRosterView() {
                     <h1 className="text-xl font-bold text-surface-900 dark:text-surface-100">
                         {teamName ? `${teamName} · ` : ''}{year}년 {month}월 근무표
                     </h1>
-                    <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">읽기전용 공유 링크</p>
+                    <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">
+                        읽기전용 공유 링크
+                        {createdDate ? ` · ${createdDate.getMonth() + 1}월 ${createdDate.getDate()}일 기준` : ''}
+                        {' — 이후 변경사항은 반영되지 않습니다'}
+                    </p>
                 </div>
 
                 <div className="glass-card overflow-x-auto">
@@ -90,13 +96,17 @@ export default function SharedRosterView() {
                                     <td className="px-2 py-1.5 font-medium text-surface-900 dark:text-surface-100 sticky left-0 bg-white dark:bg-surface-900 whitespace-nowrap">
                                         {emp.employeeName}
                                     </td>
-                                    {emp.days.map((cell, dayIdx) => (
-                                        <td key={dayIdx} className="px-1 py-1.5 text-center">
-                                            <span className={`font-bold ${cell.code ? 'text-surface-900 dark:text-surface-100' : 'text-surface-300 dark:text-surface-600'}`}>
-                                                {cell.code || '·'}
-                                            </span>
-                                        </td>
-                                    ))}
+                                    {/* 헤더(daysInMonth)와 열 수를 맞춰 스냅샷 길이 이상치에도 정렬 유지 */}
+                                    {Array.from({ length: daysInMonth }, (_, dayIdx) => {
+                                        const code = emp.days[dayIdx]?.code ?? '';
+                                        return (
+                                            <td key={dayIdx} className="px-1 py-1.5 text-center">
+                                                <span className={`font-bold ${code ? 'text-surface-900 dark:text-surface-100' : 'text-surface-300 dark:text-surface-600'}`}>
+                                                    {code || '·'}
+                                                </span>
+                                            </td>
+                                        );
+                                    })}
                                 </tr>
                             ))}
                         </tbody>
