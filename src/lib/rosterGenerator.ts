@@ -149,11 +149,15 @@ export function adjustForHolidays(
     /** 셀 교체 시도 — 주간 최소 1명 보호. 성공 시 true */
     const applyChange = (empIdx: number, dayIdx: number, replacementCode: string): boolean => {
         const cell = adjusted.employees[empIdx].days[dayIdx];
-        if (dayShiftCodes.has(cell.code)) {
+        const fromDayShift = dayShiftCodes.has(cell.code);
+        const toDayShift = dayShiftCodes.has(replacementCode);
+        // 주간→주간 변환은 총원이 줄지 않으므로 보호 대상 아님
+        if (fromDayShift && !toDayShift) {
             if (dayShiftWorkers[dayIdx] <= 1) return false; // 마지막 1명은 보호
             dayShiftWorkers[dayIdx]--;
+        } else if (!fromDayShift && toDayShift) {
+            dayShiftWorkers[dayIdx]++;
         }
-        if (dayShiftCodes.has(replacementCode)) dayShiftWorkers[dayIdx]++;
         adjusted.employees[empIdx].days[dayIdx] = {
             code: replacementCode,
             originalCode: cell.code,
