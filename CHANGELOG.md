@@ -1,5 +1,15 @@
 # 변경 이력
 
+## 2026-07-12 — App Check 클라이언트 통합 (P0 보안, 1/3단계)
+
+Firebase App Check(reCAPTCHA v3) 클라이언트 통합. `VITE_RECAPTCHA_SITE_KEY` 미설정 시 완전 no-op이라 배포에 안전하며, 키 설정 후에도 **강제(enforce) 전까지는 모니터링만** 된다.
+
+롤아웃 절차 (2·3단계는 수동):
+
+1. **[완료] 클라이언트 통합** — `firebase.ts`에서 키 존재 시 `initializeAppCheck`(reCAPTCHA v3, 토큰 자동 갱신). 로컬 dev는 디버그 토큰 모드(콘솔 출력 토큰을 App Check > 디버그 토큰에 등록).
+2. **콘솔 등록·모니터링**: Firebase 콘솔 > App Check > 웹 앱에 reCAPTCHA v3 등록 → 사이트 키를 로컬 `.env`와 GitHub Secrets(`VITE_RECAPTCHA_SITE_KEY`)에 추가 → main 재배포 → App Check 지표에서 "확인된 요청" 비율을 며칠간 관찰 (PWA 구 클라이언트가 새 번들로 교체될 시간 필요).
+3. **강제 전환** (검증률 ~100% 확인 후): ① 콘솔에서 Firestore·Storage 강제 ② Callable에 `enforceAppCheck: true` 추가(joinOrganization·submitOrgApplication·manualAnalyzeDocument) 후 functions 배포. 강제 후 미검증 클라이언트(스크립트·구 번들)는 차단됨 — 기관 신청 스팸(익명 세션 순환) 방어가 완성되는 시점.
+
 ## 2026-07-11 — 초대 코드 암호학적 강화 (P0 보안)
 
 기존 초대 코드는 `Math.random` 6자리(비암호학적·예측 가능)였음. CSPRNG 10자리(혼동 문자 I/L/O/0/1 제외 31문자셋)로 교체하고, 서버 검증 형식을 10자리로 고정.
