@@ -16,7 +16,7 @@ import type { Organization } from '../../types';
 // 초대 코드
 // ========================
 
-// 초대 코드 생성 — CSPRNG 10자리, 혼동 문자 제외 (기존 Math.random 6자리 대체)
+// 초대 코드 생성 — CSPRNG 6자리, 혼동 문자 제외
 export const generateInviteCode = (): string => {
     // 모듈러 편향 방지: 문자셋 배수 범위를 벗어난 바이트는 버리고 다시 뽑는다
     const maxUnbiased = 256 - (256 % INVITE_CODE_CHARS.length);
@@ -86,10 +86,13 @@ export const permanentDeleteOrganization = async (orgId: string): Promise<void> 
 // 삭제된 기관 복구
 export const restoreOrganization = async (orgId: string): Promise<void> => {
     const patch: Record<string, unknown> = { status: 'approved', deletedAt: null };
-    // 구 6자리 코드로 삭제됐던 기관은 복구 시 가입이 영구 불가 → 신형식 아니면 재발급
+    // 현재 형식(대문자·숫자 INVITE_CODE_LENGTH자리)이 아니면 재발급 —
+    // 구 형식(소문자 포함 등)으로 삭제됐던 기관을 복구할 때 가입 불가 방지.
+    // 서버 joinOrganization·firestore.rules의 검증 정규식과 동일하게 유지한다.
     const snap = await getDoc(doc(db, 'organizations', orgId));
     const current = snap.data()?.inviteCode;
-    if (typeof current !== 'string' || !/^[A-Z0-9]{10}$/.test(current)) {
+    const inviteCodeRe = new RegExp(`^[A-Z0-9]{${INVITE_CODE_LENGTH}}$`);
+    if (typeof current !== 'string' || !inviteCodeRe.test(current)) {
         patch.inviteCode = generateInviteCode();
     }
     await updateDoc(doc(db, 'organizations', orgId), patch);
