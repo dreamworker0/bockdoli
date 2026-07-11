@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useToast } from '../../hooks/useToast';
 import useRoster from '../../hooks/useRoster';
 import useShiftTypes from '../../hooks/useShiftTypes';
 import useHolidays from '../../hooks/useHolidays';
@@ -17,6 +18,7 @@ import type { Employee, HourOverride, ValidationResult, Team, Pattern } from '..
 export default function MonthlyRosterPage() {
     const { teamId: paramTeamId } = useParams<{ teamId: string }>();
     const { user, userData } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
     const orgId = userData?.organizationId;
 
@@ -26,10 +28,11 @@ export default function MonthlyRosterPage() {
     const teamId = paramTeamId || selectedTeamId;
 
     useEffect(() => {
-        if (paramTeamId || !orgId) return;
+        // 직접 진입(paramTeamId)에도 구독 — 공유 링크의 팀 이름 해석에 필요
+        if (!orgId) return;
         const unsub = subscribeTeams(orgId, (data) => {
             setTeams(data);
-            if (data.length > 0) {
+            if (!paramTeamId && data.length > 0) {
                 // 최초 로드 시에만 첫 팀 자동 선택 (팀 변경 시 재구독 방지)
                 setSelectedTeamId(prev => prev || data[0].id);
             }
@@ -236,11 +239,23 @@ export default function MonthlyRosterPage() {
                         <button
                             onClick={async () => {
                                 if (!orgId || !teamId || !userData?.id || !roster) return;
-                                const teamName = teams.find(t => t.id === teamId)?.name ?? '';
-                                const link = await createSharedLink(orgId, teamId, teamName, year, month, userData.id, roster);
-                                const url = `${window.location.origin}/shared/${link.id}`;
-                                setShareUrl(url);
-                                try { await navigator.clipboard.writeText(url); } catch { /* clipboard not available */ }
+                                if (hasChanges) {
+                                    showToast('저장하지 않은 변경이 있습니다. 저장 후 공유하세요.', 'info');
+                                    return;
+                                }
+                                try {
+                                    const teamName = teams.find(t => t.id === teamId)?.name ?? '';
+                                    const link = await createSharedLink({
+                                        orgId, teamId, teamName, year, month,
+                                        createdBy: userData.id, roster,
+                                    });
+                                    const url = `${window.location.origin}/shared/${link.id}`;
+                                    setShareUrl(url);
+                                    try { await navigator.clipboard.writeText(url); } catch { /* clipboard not available */ }
+                                } catch (err) {
+                                    console.error('공유 링크 생성 실패:', err);
+                                    showToast('공유 링크 생성에 실패했습니다.', 'error');
+                                }
                             }}
                             className="btn-secondary text-sm flex items-center gap-1"
                             title="공유 링크 생성"
@@ -258,7 +273,7 @@ export default function MonthlyRosterPage() {
                 <div className="glass-card p-3 flex items-center gap-2 text-sm">
                     <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                     <span className="text-surface-600 dark:text-surface-300 truncate">{shareUrl}</span>
-                    <span className="text-xs text-surface-400 dark:text-surface-500 whitespace-nowrap">{SHARED_LINK_VALID_DAYS}일 유효</span>
+                    <span className="text-xs text-surface-400 dark:text-surface-500 whitespace-nowrap">{SHARED_LINK_VALID_DAYS}일 유효 · 이후 수정 미반영</span>
                     <button onClick={() => { navigator.clipboard.writeText(shareUrl); }} className="btn-icon text-xs" aria-label="링크 복사">복사</button>
                     <button onClick={() => setShareUrl('')} className="btn-icon text-xs text-surface-400" aria-label="닫기">✕</button>
                 </div>
