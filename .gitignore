@@ -43,5 +43,8 @@ playwright-report/
 # Firebase
 .firebase/
 
+# Claude Code 개인 설정 (팀 공유 안 함)
+.claude/settings.local.json
+
 # OS
 Thumbs.db
