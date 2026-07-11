@@ -43,6 +43,10 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 - 새 파일은 `.tsx`/`.ts` (strict 모드, `any` 지양)
 - 커밋 메시지는 한글, `feat:`/`fix:`/`refactor:` 등 타입 접두사 사용. `main` 직접 push 금지(PR 경유)
 
+## PR 머지 워크플로 (리뷰 후 자동 머지 게이트)
+
+새 작업 → 브랜치 → 커밋 → PR 생성 → CI 대기 → `/code-review` 실행. **CI green + 리뷰 클린이면** 확인 없이 `gh pr merge --rebase --delete-branch`로 머지한다. 게이트 미충족(CI 실패 또는 리뷰 지적)이면 자동 머지하지 말고 멈추고 보고한다. main 머지 = 프로덕션 Hosting 자동 배포임에 유의.
+
 ## 상세 규칙 문서 (.agent/rules/ — 해당 작업 시 먼저 읽을 것)
 
 | 작업 | 문서 |
@@ -55,6 +59,8 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 | PWA (SW·매니페스트·업데이트 프롬프트) | `.agent/rules/pwa.md` |
 
 작업 유형별 절차 가이드는 `.agent/skills/`(add-component, add-hook, add-firestore-fn, add-cloud-function, add-unit-test, add-e2e-test, dark-mode-audit, debug-sentry, cleanup)에 있다. `/` 스킬로도 호출 가능(`.claude/skills/`가 래핑).
+
+> ⚠️ `.agent/workflows/`는 **Windsurf 전용** 워크플로다(Node 22 래핑이 없음). Claude는 이 디렉터리를 절차로 따르지 말고 `/deploy`, `/verify`, `/verify-settlement` 스킬을 사용한다.
 
 ## 도메인 문서 (docs/)
 

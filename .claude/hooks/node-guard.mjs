@@ -10,9 +10,11 @@ process.stdin.on('end', () => {
         process.exit(0);
     }
     const major = Number(process.versions.node.split('.')[0]);
+    // 따옴표 안 문자열(커밋 메시지 등 데이터 인자)은 빌드 키워드 판정에서 제외 — 오탐 방지
+    const cmdForCheck = cmd.replace(/"[^"]*"|'[^']*'/g, '""');
     const buildLike =
         /(npm(\.cmd)?\s+run\s+(build|preview)|vite(\.cmd)?\s+build|vitest|npm(\.cmd)?\s+test|test:e2e|playwright\s+test)/.test(
-            cmd
+            cmdForCheck
         );
     const wrapped = /fnm\s+(exec|use)/.test(cmd);
     if (buildLike && !wrapped && major !== 22) {

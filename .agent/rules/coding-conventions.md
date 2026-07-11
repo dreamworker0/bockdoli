@@ -100,7 +100,7 @@ src/
 
 ## 2. 컴포넌트 작성 규칙
 
-### 2.1 함수 컴포넌트 + named export
+### 2.1 함수 선언식 컴포넌트 + default export
 ```jsx
 // ✅ 권장
 export default function ComponentName() { ... }
@@ -283,7 +283,7 @@ import { useToast } from '../../hooks/useToast';
 const { showToast } = useToast();
 showToast('저장되었습니다', 'success');  // type: 'success' | 'error' | 'info'
 ```
-- 커스텀 훅 `useToast`를 사용 (`hooks/useToast.jsx`)
+- 커스텀 훅 `useToast`를 사용 (`hooks/useToast.tsx`)
 - 브라우저 기본 `alert()` 대신 이 훅을 사용한다
 
 ---
