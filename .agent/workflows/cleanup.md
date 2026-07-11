@@ -16,9 +16,9 @@ npx -y depcheck --ignores="@types/*,autoprefixer,postcss,tailwindcss,@eslint/*,g
 ```
 Working directory: `.`
 
-3. Verify production build:
+3. Verify production build (Node 22 래핑):
 // turbo
 ```
-npm run build
+fnm exec --using 22 -- npm.cmd run build
 ```
 Working directory: `.`

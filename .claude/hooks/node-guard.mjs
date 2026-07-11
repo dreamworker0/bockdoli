@@ -10,13 +10,18 @@ process.stdin.on('end', () => {
         process.exit(0);
     }
     const major = Number(process.versions.node.split('.')[0]);
-    // 따옴표 안 문자열(커밋 메시지 등 데이터 인자)은 빌드 키워드 판정에서 제외 — 오탐 방지
-    const cmdForCheck = cmd.replace(/"[^"]*"|'[^']*'/g, '""');
+    // 메시지 플래그(-m/--message, -b/--body, -t/--title) 바로 뒤의 따옴표 문자열만 판정에서 제외.
+    // 커밋 메시지·PR 본문의 빌드 키워드 오탐은 막되, bash -c "npm run build"처럼
+    // 따옴표 안이 실제 실행 명령인 경우는 계속 감지한다. \" 이스케이프 지원.
+    const cmdForCheck = cmd.replace(
+        /((?:^|\s)(?:-m|-b|-t|--message|--body|--title)[=\s]+)(?:"(?:\\.|[^"\\])*"|'[^']*')/g,
+        '$1""'
+    );
     const buildLike =
         /(npm(\.cmd)?\s+run\s+(build|preview)|vite(\.cmd)?\s+build|vitest|npm(\.cmd)?\s+test|test:e2e|playwright\s+test)/.test(
             cmdForCheck
         );
-    const wrapped = /fnm\s+(exec|use)/.test(cmd);
+    const wrapped = /fnm\s+(exec|use)/.test(cmdForCheck);
     if (buildLike && !wrapped && major !== 22) {
         console.error(
             `기본 Node가 v${process.versions.node}입니다. 이 프로젝트의 빌드/테스트는 반드시 Node 22로 실행해야 합니다(Node 24는 Rollup 크래시). ` +

@@ -31,17 +31,17 @@ npm run lint
 ```
 Working directory: `.`
 
-5. Run unit tests:
+5. Run unit tests (Node 22 래핑):
 // turbo
 ```
-npm run test
+fnm exec --using 22 -- npm.cmd run test
 ```
 Working directory: `.`
 
-6. Verify production build:
+6. Verify production build (Node 22 래핑):
 // turbo
 ```
-npm run build
+fnm exec --using 22 -- npm.cmd run build
 ```
 Working directory: `.`
 

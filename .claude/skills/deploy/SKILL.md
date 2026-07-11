@@ -14,5 +14,3 @@ description: 복돌이 프로덕션 빌드 및 Firebase 배포 절차. 배포/de
    - 보안 규칙만: `firebase deploy --only firestore:rules,storage`
    - 인덱스는 `firestore.indexes.json` 변경 시에만: `firebase deploy --only firestore:indexes`
 3. 배포 후 `firebase functions:log --limit 50`으로 에러 확인 (Functions 배포 시).
-
-세부 변형 워크플로우는 `.agent/workflows/deploy*.md` 참조.
