@@ -170,7 +170,7 @@ export default function useOrgApplication() {
             const functions = getFunctions(undefined, 'asia-northeast3');
             const submit = httpsCallable<
                 { orgName: string; applicantName: string; applicantEmail: string; applicantPhone: string },
-                { orgId: string; reused: boolean }
+                { orgId: string }
             >(functions, 'submitOrgApplication');
             const { data: submitResult } = await submit({
                 orgName: form.orgName,
@@ -206,7 +206,14 @@ export default function useOrgApplication() {
             setOcrStatus('done');
             setSuccess(true);
         } catch (err) {
-            setError('신청 중 오류가 발생했습니다. 다시 시도해주세요.');
+            // 서버(submitOrgApplication)의 형식 검증 메시지는 그대로 노출 — 클라는 필수값만 검사
+            const code = (err as { code?: string })?.code || '';
+            const message = (err as { message?: string })?.message || '';
+            if (code.includes('invalid-argument') && message) {
+                setError(message);
+            } else {
+                setError('신청 중 오류가 발생했습니다. 다시 시도해주세요.');
+            }
             console.error(err);
         } finally {
             setLoading(false);
