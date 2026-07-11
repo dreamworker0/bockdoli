@@ -6,13 +6,21 @@ import { getStorage } from 'firebase/storage';
 import type { Messaging } from 'firebase/messaging';
 // firebase/messaging은 getMessagingInstance()에서 동적 import (번들 최적화)
 
+// 환경변수 값 정제 — 붙여넣기 과정에서 값 앞뒤에 섞이는 BOM(U+FEFF)·공백을 제거한다.
+// (오염된 .env / GitHub Secret으로도 안전. BOM이 API 키에 붙으면 auth 전체가 깨진다.)
+export const cleanEnv = (v: unknown): string | undefined => {
+    if (typeof v !== 'string') return undefined;
+    const cleaned = v.replace(/^[\s]+|\s+$/g, '');
+    return cleaned || undefined;
+};
+
 const firebaseConfig = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    appId: import.meta.env.VITE_FIREBASE_APP_ID,
+    apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY),
+    authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+    projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+    storageBucket: cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+    messagingSenderId: cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+    appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID),
 };
 
 const app = initializeApp(firebaseConfig);
@@ -20,7 +28,7 @@ const app = initializeApp(firebaseConfig);
 // App Check — reCAPTCHA v3. VITE_RECAPTCHA_SITE_KEY가 설정된 경우에만 활성화되며,
 // 미설정 시 기존과 완전히 동일하게 동작한다(no-op). 강제(enforce)는 콘솔·Callable에서
 // 별도 단계로 전환한다 — 롤아웃 절차는 CHANGELOG.md 참조.
-const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
+const recaptchaSiteKey = cleanEnv(import.meta.env.VITE_RECAPTCHA_SITE_KEY);
 if (recaptchaSiteKey) {
     if (import.meta.env.DEV) {
         // 로컬 개발: 디버그 토큰 사용 — 최초 실행 시 콘솔에 출력되는 토큰을
