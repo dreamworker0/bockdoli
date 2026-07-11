@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
@@ -15,6 +16,27 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
+
+// App Check — reCAPTCHA v3. VITE_RECAPTCHA_SITE_KEY가 설정된 경우에만 활성화되며,
+// 미설정 시 기존과 완전히 동일하게 동작한다(no-op). 강제(enforce)는 콘솔·Callable에서
+// 별도 단계로 전환한다 — 롤아웃 절차는 CHANGELOG.md 참조.
+const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
+if (recaptchaSiteKey) {
+    if (import.meta.env.DEV) {
+        // 로컬 개발: 디버그 토큰 사용 — 최초 실행 시 콘솔에 출력되는 토큰을
+        // Firebase 콘솔 App Check > 디버그 토큰에 등록한다
+        (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+    try {
+        initializeAppCheck(app, {
+            provider: new ReCaptchaV3Provider(recaptchaSiteKey),
+            isTokenAutoRefreshEnabled: true,
+        });
+    } catch (err) {
+        // App Check 실패가 앱 자체를 막지 않도록 — 미강제 단계에선 토큰 없이도 동작
+        console.warn('App Check 초기화 실패:', err);
+    }
+}
 
 export const auth = getAuth(app);
 
