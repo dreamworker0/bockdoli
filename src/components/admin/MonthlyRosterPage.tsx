@@ -5,7 +5,7 @@ import useRoster from '../../hooks/useRoster';
 import useShiftTypes from '../../hooks/useShiftTypes';
 import useHolidays from '../../hooks/useHolidays';
 import useOrgSettings from '../../hooks/useOrgSettings';
-import { subscribeEmployeesByTeam, createSharedLink, subscribeTeams, getActivePattern, getLastRosterDate, getRoster } from '../../lib/firestore';
+import { subscribeEmployeesByTeam, createSharedLink, SHARED_LINK_VALID_DAYS, subscribeTeams, getActivePattern, getLastRosterDate, getRoster } from '../../lib/firestore';
 import { validateRoster } from '../../lib/validators';
 import MonthPicker from '../common/MonthPicker';
 import CycleGenerateDialog from './CycleGenerateDialog';
@@ -235,8 +235,9 @@ export default function MonthlyRosterPage() {
                     {roster && (
                         <button
                             onClick={async () => {
-                                if (!orgId || !teamId || !userData?.id) return;
-                                const link = await createSharedLink(orgId, teamId, year, month, userData.id);
+                                if (!orgId || !teamId || !userData?.id || !roster) return;
+                                const teamName = teams.find(t => t.id === teamId)?.name ?? '';
+                                const link = await createSharedLink(orgId, teamId, teamName, year, month, userData.id, roster);
                                 const url = `${window.location.origin}/shared/${link.id}`;
                                 setShareUrl(url);
                                 try { await navigator.clipboard.writeText(url); } catch { /* clipboard not available */ }
@@ -257,6 +258,7 @@ export default function MonthlyRosterPage() {
                 <div className="glass-card p-3 flex items-center gap-2 text-sm">
                     <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                     <span className="text-surface-600 dark:text-surface-300 truncate">{shareUrl}</span>
+                    <span className="text-xs text-surface-400 dark:text-surface-500 whitespace-nowrap">{SHARED_LINK_VALID_DAYS}일 유효</span>
                     <button onClick={() => { navigator.clipboard.writeText(shareUrl); }} className="btn-icon text-xs" aria-label="링크 복사">복사</button>
                     <button onClick={() => setShareUrl('')} className="btn-icon text-xs text-surface-400" aria-label="닫기">✕</button>
                 </div>
