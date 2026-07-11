@@ -25,6 +25,8 @@ jobs:
       VITE_EMAILJS_SERVICE_ID: ${{ secrets.VITE_EMAILJS_SERVICE_ID }}
       VITE_EMAILJS_TEMPLATE_ID: ${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+      # App Check reCAPTCHA v3 사이트 키 — 미설정(Secret 없음) 시 클라이언트에서 App Check 비활성(no-op)
+      VITE_RECAPTCHA_SITE_KEY: ${{ secrets.VITE_RECAPTCHA_SITE_KEY }}
 
     steps:
       - uses: actions/checkout@v4
