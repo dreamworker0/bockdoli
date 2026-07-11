@@ -4,7 +4,7 @@ description: TypeScript 코딩 규칙. .tsx/.ts 파일을 작성하거나 수정
 
 # 📘 TypeScript 규칙
 
-이 프로젝트는 TypeScript로 점진 전환 중이며, 새 파일은 반드시 `.tsx`/`.ts`로 작성한다.
+이 프로젝트는 TypeScript **strict 모드 전환이 완료**되었다(`tsconfig.json`의 `strict: true`, 2026-07). 모든 소스가 `.tsx`/`.ts`이며, 새 파일도 반드시 동일하게 작성한다.
 
 ---
 
@@ -19,7 +19,7 @@ description: TypeScript 코딩 규칙. .tsx/.ts 파일을 작성하거나 수정
 | 타입 정의 | `.ts` |
 | 테스트 (React) | `.test.tsx` |
 | 테스트 (순수 함수) | `.test.ts` |
-| Cloud Functions | `.js` (CommonJS 유지) |
+| Cloud Functions | `.ts` (ESM, `functions/src/` — `tsc`로 `lib/`에 컴파일, 상세는 `cloud-functions.md`) |
 
 ---
 
@@ -140,8 +140,8 @@ const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 
 ---
 
-## 6. 점진적 전환 규칙
+## 6. strict 유지 규칙
 
-- 기존 `.jsx`/`.js` 파일을 수정할 때 **전체 파일을 `.tsx`/`.ts`로 전환하지 않아도 된다**
-- 단, 새로 생성하는 파일은 반드시 `.tsx`/`.ts` 사용
-- 대규모 리팩토링 시에만 파일 확장자 일괄 전환
+- `.js`/`.jsx` 파일을 **재도입하지 않는다** (2026-07 strict 전환으로 소스에서 전부 제거됨)
+- strict 오류를 `any`, `@ts-ignore`, `as unknown as` 등으로 우회하지 않는다 — 타입을 좁히거나 타입 가드를 작성한다
+- `tsconfig.json`의 `strict: true`를 완화하는 옵션 변경 금지

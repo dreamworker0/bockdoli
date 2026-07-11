@@ -37,6 +37,12 @@
                         "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/settlement-reminder.mjs\"",
                         "shell": "bash",
                         "timeout": 10
+                    },
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/rules-reminder.mjs\"",
+                        "shell": "bash",
+                        "timeout": 10
                     }
                 ]
             }

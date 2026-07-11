@@ -49,7 +49,7 @@ Failed to fetch dynamically imported module
 
 ```bash
 # lazy import 중 lazyWithRetry를 사용하지 않는 것 찾기
-rg "React\.lazy\(" src/ --include "*.tsx" --include "*.ts"
+rg "React\.lazy\(" src/ -g "*.tsx" -g "*.ts"
 ```
 
 #### 2.3 IndexedDB 에러
@@ -60,7 +60,7 @@ UnknownError: Connection to Indexed Database server lost
 
 - **원인**: 인앱 브라우저(KakaoTalk, Instagram)에서 IndexedDB 불안정
 - **대응**: 외부 브라우저 유도 안내 표시 여부 확인
-- **참고**: `lib/inAppBrowser.js`에서 인앱 브라우저 감지 로직 확인
+- **참고**: `lib/inAppBrowser.ts`에서 인앱 브라우저 감지 로직 확인
 
 #### 2.4 TypeError (null/undefined 접근)
 
@@ -76,10 +76,10 @@ TypeError: Cannot read properties of undefined (reading 'xxx')
 
 ```bash
 # 스택 트레이스의 함수명/파일명으로 검색
-rg "functionName" src/ --include "*.tsx" --include "*.ts"
+rg "functionName" src/ -g "*.tsx" -g "*.ts"
 
 # 에러 메시지 문자열로 검색
-rg "에러 메시지 일부" src/ --include "*.tsx" --include "*.ts"
+rg "에러 메시지 일부" src/ -g "*.tsx" -g "*.ts"
 ```
 
 ### 4. 수정 후 검증

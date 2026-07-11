@@ -15,8 +15,8 @@ description: 프로젝트 코드 정리 체크리스트 — 미사용 코드, �
 - `*.bak`, `*.tmp` — 백업/임시 파일
 
 ```bash
-# 루트의 불필요 파일 확인
-fd -t f -d 1 -e txt -e json --no-ignore . d:\apps\bockdoli
+# 루트의 불필요 파일 확인 (프로젝트 루트에서 실행)
+fd -t f -d 1 --no-ignore -e log -e bak -e tmp -e txt
 ```
 
 ## 2. 미사용 npm 패키지 탐지
