@@ -322,7 +322,15 @@ function HolidayAdjustCard({ team, shiftTypes, onSave }: {
     };
 
     const handleRuleChange = (idx: number, patch: Partial<HolidayAdjustRule>) => {
-        setRules(prev => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+        setRules(prev => prev.map((r, i) => {
+            if (i !== idx) return r;
+            const next = { ...r, ...patch };
+            // 원본 변경으로 대체 코드와 같아지면 대체 코드를 자동 보정 (그대로 두면 저장 시 규칙이 조용히 탈락)
+            if (next.originalCode === next.replacementCode) {
+                next.replacementCode = replacementCodes.find(c => c !== next.originalCode) ?? '';
+            }
+            return next;
+        }));
     };
 
     const handleRemoveRule = (idx: number) => {

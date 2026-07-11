@@ -246,6 +246,25 @@ describe('adjustForHolidays — 모드·사용자 정의 규칙 (Stage 7)', () =
         expect(adjusted.employees[0].days[0].code).toBe('주');
     });
 
+    it('주간→주간 변환은 최소 인력 보호에 걸리지 않음 (총원 불변)', () => {
+        // '조'와 '주' 모두 '주간에만' — 유일한 주간 근무자여도 주간 간 변환은 허용
+        const dayShiftTypes: ShiftType[] = [
+            ...shiftTypes,
+            { id: '3', code: '조', name: '조기출근', startTime: '07:00', endTime: '16:00', breakHours: 1, actualWorkHours: 8, nightHours: 0, group: '주간에만' },
+        ];
+        const roster = makeRoster([
+            ['주'],
+            ['야'],
+        ]);
+        const adjusted = adjustForHolidays(roster, [1], dayShiftTypes, {
+            mode: 'custom',
+            rules: [{ dayOffset: 0, originalCode: '주', replacementCode: '조' }],
+        });
+
+        // 이전엔 주간 1명 보호에 잘못 걸려 차단됐음 — 주간 총원이 안 줄므로 변환돼야 함
+        expect(adjusted.employees[0].days[0].code).toBe('조');
+    });
+
     it('keepMin: 최소 유지 인원만큼 원본 근무를 남기고 초과분만 변환', () => {
         // 공휴일 당일 '야' 3명 → keepMin 1이면 2명만 '비'로, 1명은 '야' 유지
         const roster = makeRoster([
