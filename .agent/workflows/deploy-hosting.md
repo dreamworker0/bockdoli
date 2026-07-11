@@ -18,9 +18,9 @@ node --version
 ```
 Working directory: `.`
 
-3. Build for production:
+3. Build for production (Node 22 래핑 — `fnm use`는 단계 간에 유지되지 않을 수 있음):
 ```
-npm run build
+fnm exec --using 22 -- npm.cmd run build
 ```
 Working directory: `.`
 

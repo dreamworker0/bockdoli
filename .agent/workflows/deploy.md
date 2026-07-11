@@ -12,9 +12,9 @@ node --version
 ```
 Working directory: `.`
 
-2. Build for production:
+2. Build for production (Node 22 래핑):
 ```
-npm run build
+fnm exec --using 22 -- npm.cmd run build
 ```
 Working directory: `.`
 

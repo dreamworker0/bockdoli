@@ -19,7 +19,7 @@ description: TypeScript 코딩 규칙. .tsx/.ts 파일을 작성하거나 수정
 | 타입 정의 | `.ts` |
 | 테스트 (React) | `.test.tsx` |
 | 테스트 (순수 함수) | `.test.ts` |
-| Cloud Functions | `.ts` (ESM, `functions/src/` — `tsc`로 `lib/`에 컴파일, 상세는 `cloud-functions.md`) |
+| Cloud Functions | `.ts` (`functions/src/` — 소스는 `import`/`export` 문법, `tsc`가 CommonJS로 `lib/`에 컴파일. 상세는 `cloud-functions.md`) |
 
 ---
 
