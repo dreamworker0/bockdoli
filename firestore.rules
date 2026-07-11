@@ -91,7 +91,7 @@ service cloud.firestore {
       //       신청자 본인은 pending 상태에서 증빙서류 URL 필드만 (신청 완료 단계)
       allow update: if ((isSuperAdmin() || isOrgAdmin(orgId))
                         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['inviteCode'])
-                            || request.resource.data.inviteCode.matches('^[A-Z0-9]{10}$')))
+                            || request.resource.data.inviteCode.matches('^[A-Z0-9]{6}$')))
                     || (isSignedIn()
                         && resource.data.applicantUid == request.auth.uid
                         && resource.data.status == 'pending'

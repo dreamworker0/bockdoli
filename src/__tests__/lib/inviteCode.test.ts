@@ -1,5 +1,5 @@
 /**
- * inviteCode.test.ts — 초대 코드 생성기 테스트 (CSPRNG 10자리, 혼동 문자 제외)
+ * inviteCode.test.ts — 초대 코드 생성기 테스트 (CSPRNG 6자리, 혼동 문자 제외)
  */
 import { describe, it, expect, vi } from 'vitest';
 
@@ -9,7 +9,7 @@ import { generateInviteCode } from '../../lib/firestore/organizations';
 import { INVITE_CODE_LENGTH, INVITE_CODE_CHARS } from '../../lib/constants';
 
 describe('generateInviteCode', () => {
-    it('길이가 INVITE_CODE_LENGTH(10)와 일치한다', () => {
+    it('길이가 INVITE_CODE_LENGTH(6)와 일치한다', () => {
         expect(generateInviteCode()).toHaveLength(INVITE_CODE_LENGTH);
     });
 
@@ -22,9 +22,9 @@ describe('generateInviteCode', () => {
         }
     });
 
-    it('서버 검증 regex(joinOrganization의 ^[A-Z0-9]{10}$)를 통과한다', () => {
+    it('서버 검증 regex(joinOrganization의 ^[A-Z0-9]{6}$)를 통과한다', () => {
         for (let i = 0; i < 50; i++) {
-            expect(generateInviteCode()).toMatch(/^[A-Z0-9]{10}$/);
+            expect(generateInviteCode()).toMatch(/^[A-Z0-9]{6}$/);
         }
     });
 
