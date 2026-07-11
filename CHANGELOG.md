@@ -1,5 +1,13 @@
 # 변경 이력
 
+## 2026-07-12 — 초대 코드 6자리로 조정
+
+초대 코드 길이를 10 → 6자리로 되돌림(운영 판단 — 대상 규모상 6자리로 충분). **난수 방식은 CSPRNG 유지**(예측 가능한 `Math.random`으로 되돌린 것이 아님 — 그게 원래 취약점이었음). 혼동 문자(I/L/O/0/1) 제외 31문자셋 그대로라 6자리 조합은 약 8.9억.
+
+- `INVITE_CODE_LENGTH` 6으로 (src/lib/constants.ts, functions/src/helpers.ts). 생성기·`joinOrganization` regex·InviteCodePage UI는 상수 기반이라 자동 반영.
+- `firestore.rules`의 inviteCode 형식 검증 `{10}` → `{6}`, 테스트 동기화.
+- ⚠️ **배포 순서**: functions → rules. 배포 후 superAdmin "초대 코드 전체 재발급"로 기존 코드를 6자리로 교체(10자리로 이미 발급된 코드가 있으면 새 규칙에서 거부되므로 재발급 필요).
+
 ## 2026-07-12 — App Check 클라이언트 통합 (P0 보안, 1/3단계)
 
 Firebase App Check(reCAPTCHA v3) 클라이언트 통합. `VITE_RECAPTCHA_SITE_KEY` 미설정 시 완전 no-op이라 배포에 안전하며, 키 설정 후에도 **강제(enforce) 전까지는 모니터링만** 된다.

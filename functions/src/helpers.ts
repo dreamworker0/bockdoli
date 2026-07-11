@@ -6,8 +6,8 @@ import { randomInt } from "node:crypto";
 
 type Severity = "INFO" | "WARNING" | "ERROR";
 
-/** 초대 코드 길이 — src/lib/constants.ts와 joinOrganization의 형식 regex에 일치 */
-export const INVITE_CODE_LENGTH = 10;
+/** 초대 코드 길이 — src/lib/constants.ts·joinOrganization·firestore.rules의 형식 regex와 일치 */
+export const INVITE_CODE_LENGTH = 6;
 /** 초대 코드 문자셋 — 혼동 문자(I, L, O, 0, 1) 제외 대문자·숫자 */
 const INVITE_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
