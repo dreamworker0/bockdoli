@@ -41,19 +41,19 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // vite 8(rolldown)은 manualChunks 객체 형태를 더 이상 지원하지 않아 함수 형태로 매핑.
-        // firebase는 firebase/* 진입점이 @firebase/* 스코프 패키지로 재수출되므로 두 경로를 모두 매칭한다.
         manualChunks: (id) => {
           if (!id.includes('node_modules')) return undefined
-          if (id.includes('node_modules/@firebase/firestore/') || id.includes('node_modules/@firebase/storage/') ||
-              id.includes('node_modules/firebase/firestore/') || id.includes('node_modules/firebase/storage/')) return 'firebase-db'
-          if (id.includes('node_modules/@firebase/messaging/') || id.includes('node_modules/firebase/messaging/')) return 'firebase-messaging'
-          if (id.includes('node_modules/@firebase/ai/') || id.includes('node_modules/firebase/ai/')) return 'firebase-ai'
-          if (id.includes('node_modules/@firebase/auth/') || id.includes('node_modules/firebase/auth/') ||
-              id.includes('node_modules/@firebase/app/') || id.includes('node_modules/firebase/app/') ||
-              id.includes('node_modules/@firebase/app-check/')) return 'firebase-auth'
-          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') ||
-              id.includes('node_modules/react-router-dom/') || id.includes('node_modules/react-router/')) return 'react-vendor'
-          if (id.includes('node_modules/xlsx/')) return 'xlsx'
+          // firebase는 firebase/* 진입점이 @firebase/* 스코프 패키지로 재수출되므로 두 경로를 모두 매칭.
+          const fb = (...names) => names.some((n) =>
+            id.includes(`node_modules/firebase/${n}/`) || id.includes(`node_modules/@firebase/${n}/`))
+          // 최상위 패키지
+          const pkg = (...names) => names.some((n) => id.includes(`node_modules/${n}/`))
+          if (fb('firestore', 'storage')) return 'firebase-db'
+          if (fb('messaging')) return 'firebase-messaging'
+          if (fb('ai')) return 'firebase-ai'
+          if (fb('auth', 'app', 'app-check')) return 'firebase-auth'
+          if (pkg('react', 'react-dom', 'react-router-dom', 'react-router')) return 'react-vendor'
+          if (pkg('xlsx')) return 'xlsx'
           if (id.includes('node_modules/@sentry/')) return 'sentry'
           return undefined
         },
