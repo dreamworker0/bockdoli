@@ -7,7 +7,7 @@ import { SA_TEST_ROLE_KEY } from '../../App';
 import { useTheme } from '../../contexts/ThemeContext';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
 
-// Lazy-load 슈퍼관리자 페이지 (AiModelComparison은 firebase/ai, OrgApplicationList는 emailjs를 끌고 옴)
+// Lazy-load 슈퍼관리자 페이지 (AiModelComparison은 firebase/ai를 끌고 옴)
 const OrgApplicationList = lazyWithRetry(() => import('./OrgApplicationList'));
 const OrgManagement = lazyWithRetry(() => import('./OrgManagement'));
 const FeedbackManagement = lazyWithRetry(() => import('./FeedbackManagement'));

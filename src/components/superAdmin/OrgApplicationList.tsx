@@ -1,6 +1,5 @@
 ﻿import { useState, useEffect } from 'react';
 import { subscribePendingOrganizations, subscribeRejectedOrganizations, rejectOrganization, deleteOrganization, createNotification, updateOrganization, generateInviteCode } from '../../lib/firestore';
-import { sendApprovalEmail } from '../../lib/emailService';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
@@ -76,14 +75,14 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                 });
             }
 
-            // 이메일 발송 (실패해도 승인은 유지)
+            // 이메일 발송 (Gmail SMTP — 서버 콜러블). 실패해도 승인은 유지
             try {
-                console.log('📋 승인된 기관 데이터:', JSON.stringify(app));
                 if (app.applicantEmail) {
-                    await sendApprovalEmail(app.applicantEmail, app.name, inviteCode);
-                    console.log('📧 수동 승인 이메일 발송 완료');
+                    const { getFunctions, httpsCallable } = await import('firebase/functions');
+                    const functions = getFunctions(undefined, 'asia-northeast3');
+                    const sendEmail = httpsCallable<{ email: string; orgName: string; inviteCode: string }, { success: boolean }>(functions, 'sendOrgApprovalEmail');
+                    await sendEmail({ email: app.applicantEmail, orgName: app.name, inviteCode });
                 } else {
-                    console.warn('⚠️ 신청자 이메일이 없어서 이메일을 보낼 수 없습니다');
                     showToast('신청자 이메일 정보가 없어서 승인 이메일을 보내지 못했습니다.', 'warning');
                 }
             } catch (emailErr) {

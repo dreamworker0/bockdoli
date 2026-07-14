@@ -92,6 +92,8 @@ export const AUTO_GENERATE_MONTHS = 3;
 export const INVITE_CODE_LENGTH = 6;
 /** 초대 코드 문자셋 — 혼동 문자(I, L, O, 0, 1) 제외 대문자·숫자 */
 export const INVITE_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+/** 초대 링크 ?code= 파라미터를 sessionStorage에 보관하는 키 */
+export const PENDING_INVITE_CODE_KEY = 'bockdoli_pending_invite_code';
 
 // ═══════════════════════════════════════════
 //  검증 수준

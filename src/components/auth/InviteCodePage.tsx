@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../lib/auth';
-import { INVITE_CODE_LENGTH } from '../../lib/constants';
+import { INVITE_CODE_LENGTH, PENDING_INVITE_CODE_KEY } from '../../lib/constants';
 
 export default function InviteCodePage() {
     const { user, refreshUserData } = useAuth();
@@ -10,6 +10,7 @@ export default function InviteCodePage() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const navigate = useNavigate();
+    const autoJoinAttempted = useRef(false);
 
     const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -54,6 +55,43 @@ export default function InviteCodePage() {
             setLoading(false);
         }
     };
+
+    // ── 초대 링크 자동 가입: sessionStorage에 코드가 있으면 자동 실행 ──
+    useEffect(() => {
+        const pendingCode = sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
+        if (!pendingCode || autoJoinAttempted.current || user?.isAnonymous) return;
+        autoJoinAttempted.current = true;
+        sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
+
+        setCode(pendingCode);
+        // 자동 가입 실행
+        (async () => {
+            setLoading(true);
+            setError('');
+            try {
+                const { getFunctions, httpsCallable } = await import('firebase/functions');
+                const functions = getFunctions(undefined, 'asia-northeast3');
+                const join = httpsCallable<{ inviteCode: string }, { role: string; organizationId: string }>(functions, 'joinOrganization');
+                const { data } = await join({ inviteCode: pendingCode.toUpperCase() });
+                if (data.role === 'admin') {
+                    sessionStorage.setItem('bockdoli_admin_welcome', 'true');
+                }
+                await refreshUserData();
+            } catch (err: unknown) {
+                const errCode = (err as { code?: string }).code || '';
+                if (errCode.includes('not-found') || errCode.includes('invalid-argument')) {
+                    setError('유효하지 않은 초대 코드입니다.');
+                } else if (errCode.includes('already-exists')) {
+                    setError('이미 기관에 소속된 계정입니다.');
+                } else {
+                    setError('오류가 발생했습니다. 다시 시도해주세요.');
+                }
+                console.error(err);
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, [user, refreshUserData]);
 
     return (
         <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-surface-50 to-primary-50 px-4">

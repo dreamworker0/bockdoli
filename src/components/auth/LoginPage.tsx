@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../../lib/auth';
 import useForceLightMode from '../../hooks/useForceLightMode';
+import { PENDING_INVITE_CODE_KEY } from '../../lib/constants';
 
 export default function LoginPage() {
     useForceLightMode();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const hasPendingCode = !!sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
 
     const handleGoogleLogin = async () => {
         setLoading(true);
@@ -42,6 +44,11 @@ export default function LoginPage() {
                         <h2 className="text-lg font-semibold text-surface-800 dark:text-surface-200 mb-1">시작하기</h2>
                         <p className="text-sm text-surface-500 dark:text-surface-400">Google 계정으로 로그인하세요</p>
                     </div>
+                    {hasPendingCode && (
+                        <div className="bg-primary-50 border border-primary-200 rounded-xl px-4 py-3 text-sm text-primary-700 animate-slide-down">
+                            🎉 초대받으셨군요! 로그인하면 바로 기관에 가입됩니다.
+                        </div>
+                    )}
                     {error && (
                         <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-600 animate-slide-down">
                             {error}

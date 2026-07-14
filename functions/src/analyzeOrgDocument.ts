@@ -14,11 +14,11 @@ import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { GoogleGenAI } from "@google/genai";
-import * as emailjs from "@emailjs/nodejs";
 import * as nodemailer from "nodemailer";
 import * as https from "https";
 import sharp from "sharp";
 import { log, generateInviteCode } from "./helpers";
+import { sendApprovalMail } from "./orgApprovalEmail";
 
 // ─── Interfaces ───
 interface FileInfo {
@@ -40,7 +40,6 @@ interface BizClassification {
 }
 
 // ─── Constants ───
-const SERVICE_URL = "https://bockdoli.web.app";
 const FN = "analyzeOrgDocument";
 
 // ─── Gemini 프롬프트 ───
@@ -179,38 +178,6 @@ function classifyByBizNumber(bizNumber: string | null, orgName: string | null, d
 }
 
 
-
-/**
- * 승인 이메일 발송 (EmailJS — 서버 사이드)
- */
-async function sendApprovalEmailServer(
-    recipientEmail: string,
-    orgName: string,
-    inviteCode: string,
-    pubKey: string,
-    privKey: string
-): Promise<boolean> {
-    try {
-        const response = await emailjs.send(
-            process.env.EMAILJS_SERVICE_ID!,
-            process.env.EMAILJS_TEMPLATE_ID!,
-            {
-                to_email: recipientEmail,
-                to_name: orgName,
-                name: orgName,
-                org_name: orgName,
-                invite_code: inviteCode,
-                service_url: SERVICE_URL,
-            },
-            { publicKey: pubKey, privateKey: privKey }
-        );
-        log("INFO", FN, `승인 이메일 발송 성공: ${recipientEmail}`, { status: response.status });
-        return true;
-    } catch (err: any) {
-        log("ERROR", FN, `승인 이메일 발송 실패: ${recipientEmail}`, { error: err.message || err });
-        return false;
-    }
-}
 
 /**
  * 거부 이메일 발송 (Nodemailer — Gmail SMTP)
@@ -402,10 +369,7 @@ async function analyzeDocument(orgId: string, orgData: any) {
         log("INFO", FN, `기관 ${orgName} (${orgId}) AI 자동 승인! (초대코드는 신청자 이메일로 발송)`);
 
         if (applicantEmail) {
-            await sendApprovalEmailServer(
-                applicantEmail, orgName, inviteCode,
-                process.env.EMAILJS_PUBLIC_KEY!, process.env.EMAILJS_PRIVATE_KEY!
-            );
+            await sendApprovalMail(applicantEmail, orgName, inviteCode);
         } else {
             log("WARNING", FN, "신청자 이메일 없음, 이메일 발송 스킵");
         }

@@ -1,9 +1,10 @@
-import { Suspense, useMemo, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { lazyWithRetry } from './lib/lazyWithRetry';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth';
 import { useOrientationLock } from './hooks/useOrientationLock';
+import { PENDING_INVITE_CODE_KEY, INVITE_CODE_LENGTH } from './lib/constants';
 
 // 레이아웃 (기존)
 const SuperAdminLayout = lazyWithRetry(() => import('./components/superAdmin/SuperAdminLayout'));
@@ -67,6 +68,20 @@ function AppContent() {
   const saTestRole = useMemo(() => (isSuperAdmin ? localStorage.getItem(SA_TEST_ROLE_KEY) : null), [isSuperAdmin]);
   useOrientationLock();
 
+  // ── 초대 링크 ?code= 감지 → sessionStorage 보관 ──
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const code = searchParams.get('code');
+    if (code && code.length === INVITE_CODE_LENGTH) {
+      sessionStorage.setItem(PENDING_INVITE_CODE_KEY, code.toUpperCase());
+      // URL에서 code 파라미터 제거 (깔끔한 URL 유지)
+      searchParams.delete('code');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  const hasPendingCode = !!sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
+
   if (loading) {
     return <LoadingScreen />;
   }
@@ -74,8 +89,8 @@ function AppContent() {
   // 1. 로그인되지 않은 경우
   if (!user) {
     return (
-      <AppRoutes fallbackPath="/">
-        <Route path="/" element={<LandingPage />} />
+      <AppRoutes fallbackPath={hasPendingCode ? '/login' : '/'}>
+        <Route path="/" element={hasPendingCode ? <Navigate to="/login" replace /> : <LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/apply" element={<OrgApplicationPage />} />
       </AppRoutes>
