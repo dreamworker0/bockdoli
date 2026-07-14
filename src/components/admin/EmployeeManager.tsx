@@ -37,6 +37,7 @@ export default function EmployeeManager() {
     const [organization, setOrganization] = useState<Organization | null>(null);
     const [membersLoading, setMembersLoading] = useState(true);
     const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
+    const [inviteLinkCopied, setInviteLinkCopied] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
 
     // 모달 상태
@@ -141,6 +142,24 @@ export default function EmployeeManager() {
         }
         setInviteCodeCopied(true);
         setTimeout(() => setInviteCodeCopied(false), 2000);
+    };
+
+    // 초대 링크 복사
+    const handleCopyInviteLink = async () => {
+        if (!organization?.inviteCode) return;
+        const link = `${window.location.origin}?code=${organization.inviteCode}`;
+        try {
+            await navigator.clipboard.writeText(link);
+        } catch {
+            const ta = document.createElement('textarea');
+            ta.value = link;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+        setInviteLinkCopied(true);
+        setTimeout(() => setInviteLinkCopied(false), 2000);
     };
 
     // 초대 코드 재발급
@@ -336,7 +355,13 @@ export default function EmployeeManager() {
                                 onClick={handleCopyInviteCode}
                                 className="btn-ghost text-xs"
                             >
-                                {inviteCodeCopied ? '✅ 복사됨' : '📋 복사'}
+                                {inviteCodeCopied ? '✅ 복사됨' : '📋 코드 복사'}
+                            </button>
+                            <button
+                                onClick={handleCopyInviteLink}
+                                className="btn-ghost text-xs"
+                            >
+                                {inviteLinkCopied ? '✅ 복사됨' : '🔗 링크 복사'}
                             </button>
                         </div>
                         <button
@@ -347,8 +372,14 @@ export default function EmployeeManager() {
                             {regenerating ? '재발급 중...' : '🔄 코드 재발급'}
                         </button>
                     </div>
+                    <div className="mt-3 flex items-center gap-2 bg-surface-50 dark:bg-surface-800 rounded-lg px-3 py-2">
+                        <span className="text-xs text-surface-400 dark:text-surface-500 shrink-0">초대 링크</span>
+                        <code className="text-xs text-surface-600 dark:text-surface-300 font-mono truncate">
+                            {window.location.origin}?code={organization.inviteCode}
+                        </code>
+                    </div>
                     <p className="text-xs text-surface-500 dark:text-surface-400 mt-3 leading-relaxed">
-                        💡 이 코드를 직원에게 공유하세요. 직원이 <strong>복돌이 앱에 로그인</strong> → <strong>초대 코드 입력</strong>하면 우리 기관에 합류됩니다.
+                        💡 이 링크 또는 초대 코드를 소속 직원에게 공유해 주세요. 직원 가입 시 자동으로 연결됩니다.
                         코드 재발급 시 기존 코드는 무효화됩니다.
                     </p>
                 </div>
