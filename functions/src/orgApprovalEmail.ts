@@ -18,9 +18,20 @@ function serviceUrlWithCode(inviteCode: string): string {
     return `${SERVICE_URL}/?code=${encodeURIComponent(inviteCode)}`;
 }
 
+/** HTML 특수문자 이스케이프 — 사용자 입력(기관명)을 이메일 본문에 안전하게 삽입 */
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 /** 승인 이메일 HTML 본문 (스크린샷 디자인 재현) */
-function buildApprovalEmailHtml(orgName: string, inviteCode: string): string {
+function buildApprovalEmailHtml(rawOrgName: string, inviteCode: string): string {
     const linkWithCode = serviceUrlWithCode(inviteCode);
+    const orgName = escapeHtml(rawOrgName);
     return `
         <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <div style="background: linear-gradient(135deg, #3B82F6, #2563EB); color: white; padding: 32px 24px; border-radius: 12px 12px 0 0; text-align: center;">
