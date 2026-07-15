@@ -74,9 +74,10 @@ function AppContent() {
     const code = searchParams.get('code');
     if (code && code.length === INVITE_CODE_LENGTH) {
       sessionStorage.setItem(PENDING_INVITE_CODE_KEY, code.toUpperCase());
-      // URL에서 code 파라미터 제거 (깔끔한 URL 유지)
-      searchParams.delete('code');
-      setSearchParams(searchParams, { replace: true });
+      // URL에서 code 파라미터 제거 (깔끔한 URL 유지) — 상태 객체 직접 변경을 피해 새 인스턴스 사용
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('code');
+      setSearchParams(nextParams, { replace: true });
     }
   }, [searchParams, setSearchParams]);
 
