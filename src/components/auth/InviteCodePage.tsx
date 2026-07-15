@@ -59,7 +59,7 @@ export default function InviteCodePage() {
     // ── 초대 링크 자동 가입: sessionStorage에 코드가 있으면 자동 실행 ──
     useEffect(() => {
         const pendingCode = sessionStorage.getItem(PENDING_INVITE_CODE_KEY);
-        if (!pendingCode || autoJoinAttempted.current || user?.isAnonymous) return;
+        if (!user || !pendingCode || autoJoinAttempted.current || user.isAnonymous) return;
         autoJoinAttempted.current = true;
         sessionStorage.removeItem(PENDING_INVITE_CODE_KEY);
 
