@@ -46,7 +46,7 @@ export default function OrgManagement() {
     const [expandedOrg, setExpandedOrg] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [changingRole, setChangingRole] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<'active' | 'deleted'>('active');
+    const [activeTab, setActiveTab] = useState<'active' | 'inactive' | 'deleted'>('active');
     const [deletingOrgId, setDeletingOrgId] = useState<string | null>(null);
     const [rotatingAll, setRotatingAll] = useState(false);
     const { showToast } = useToast();
@@ -205,8 +205,16 @@ export default function OrgManagement() {
         );
     }
 
+    // 직원(가시 멤버) 수 — OrgCard의 visibleMembers 필터와 동일하게 유지
+    const memberCount = (orgId: string) =>
+        (membersMap[orgId] || []).filter(m => m.name && m.name !== '-').length;
+
+    // 활성/미활성 분류: 직원이 1명 이상 등록된 기관 = 활성, 신청·승인만 되고 직원 미등록 = 미활성
+    const activeOrgs = organizations.filter(org => memberCount(org.id) > 0);
+    const inactiveOrgs = organizations.filter(org => memberCount(org.id) === 0);
+
     // 검색 필터
-    const filteredOrgs = organizations.filter(org => {
+    const matchesSearch = (org: OrgDetail) => {
         if (!searchQuery.trim()) return true;
         const q = searchQuery.toLowerCase();
         return (
@@ -218,7 +226,9 @@ export default function OrgManagement() {
             org.applicantPhone?.includes(q) ||
             org.inviteCode?.toLowerCase().includes(q)
         );
-    });
+    };
+    const filteredActiveOrgs = activeOrgs.filter(matchesSearch);
+    const filteredInactiveOrgs = inactiveOrgs.filter(matchesSearch);
 
     return (
         <div className="max-w-4xl mx-auto animate-fade-in">
@@ -246,7 +256,14 @@ export default function OrgManagement() {
                     className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all
                         ${activeTab === 'active' ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
                 >
-                    활성 기관 ({organizations.length})
+                    활성 기관 ({activeOrgs.length})
+                </button>
+                <button
+                    onClick={() => setActiveTab('inactive')}
+                    className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all
+                        ${activeTab === 'inactive' ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
+                >
+                    미활성 기관 ({inactiveOrgs.length})
                 </button>
                 <button
                     onClick={() => setActiveTab('deleted')}
@@ -258,7 +275,7 @@ export default function OrgManagement() {
             </div>
 
             {/* 검색 */}
-            {activeTab === 'active' && organizations.length > 0 && (
+            {activeTab !== 'deleted' && organizations.length > 0 && (
                 <div className="mb-4">
                     <div className="relative">
                         <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -275,23 +292,54 @@ export default function OrgManagement() {
                 </div>
             )}
 
-            {/* 활성 기관 탭 */}
+            {/* 활성 기관 탭 (직원 1명 이상 등록됨) */}
             {activeTab === 'active' && (
-                organizations.length === 0 ? (
+                activeOrgs.length === 0 ? (
                     <div className="glass-card p-12 text-center">
                         <svg className="w-16 h-16 mx-auto text-surface-200 mb-4" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5M3.75 3v18m16.5-18v18M5.25 3h13.5M5.25 21h13.5" />
                         </svg>
-                        <p className="text-surface-400 text-lg font-medium">등록된 기관이 없습니다</p>
+                        <p className="text-surface-400 text-lg font-medium">활성 기관이 없습니다</p>
                     </div>
-                ) : filteredOrgs.length === 0 ? (
+                ) : filteredActiveOrgs.length === 0 ? (
                     <div className="glass-card p-12 text-center">
                         <div className="text-4xl mb-3">🔍</div>
                         <p className="text-surface-400 font-medium">검색 결과가 없습니다</p>
                     </div>
                 ) : (
                     <div className="grid gap-4">
-                        {filteredOrgs.map((org) => (
+                        {filteredActiveOrgs.map((org) => (
+                            <OrgCard
+                                key={org.id}
+                                org={org}
+                                members={membersMap[org.id] || []}
+                                isExpanded={expandedOrg === org.id}
+                                changingRole={changingRole}
+                                onToggle={toggleExpand}
+                                onDelete={handleDelete}
+                                onRoleChange={handleRoleChange}
+                                onRemoveMember={handleRemoveMember}
+                            />
+                        ))}
+                    </div>
+                )
+            )}
+
+            {/* 미활성 기관 탭 (신청·승인만 되고 직원 미등록) */}
+            {activeTab === 'inactive' && (
+                inactiveOrgs.length === 0 ? (
+                    <div className="glass-card p-12 text-center">
+                        <div className="text-4xl mb-3">✨</div>
+                        <p className="text-surface-400 font-medium">미활성 기관이 없습니다</p>
+                    </div>
+                ) : filteredInactiveOrgs.length === 0 ? (
+                    <div className="glass-card p-12 text-center">
+                        <div className="text-4xl mb-3">🔍</div>
+                        <p className="text-surface-400 font-medium">검색 결과가 없습니다</p>
+                    </div>
+                ) : (
+                    <div className="grid gap-4">
+                        {filteredInactiveOrgs.map((org) => (
                             <OrgCard
                                 key={org.id}
                                 org={org}
