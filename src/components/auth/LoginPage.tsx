@@ -33,7 +33,7 @@ export default function LoginPage() {
             <div className="relative w-full max-w-sm animate-scale-in">
                 <div className="text-center mb-8">
                     <div className="w-20 h-20 mx-auto mb-4 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
-                        <span className="text-4xl">🚀</span>
+                        <span className="text-4xl">🗓️</span>
                     </div>
                     <h1 className="text-3xl font-bold text-white mb-2">복돌이</h1>
                     <p className="text-primary-200 text-sm">기관 관리를 더 쉽고 스마트하게</p>
