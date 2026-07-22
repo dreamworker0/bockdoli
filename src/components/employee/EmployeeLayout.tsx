@@ -88,7 +88,7 @@ export default function EmployeeLayout() {
             <header className="sticky top-0 z-30 bg-white/80 dark:bg-surface-900/80 backdrop-blur-md border-b border-surface-100 dark:border-surface-700 px-4 h-14 flex items-center justify-between safe-top">
                 <div className="flex items-center gap-3">
                     <div className="w-8 h-8 bg-primary-100 dark:bg-primary-900/40 rounded-lg flex items-center justify-center">
-                        <span className="text-base">🚀</span>
+                        <span className="text-base">🗓️</span>
                     </div>
                     <span className="font-semibold text-surface-900 dark:text-surface-100 text-sm">{orgName || '복돌이'}</span>
                 </div>

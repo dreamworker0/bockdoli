@@ -39,6 +39,7 @@ export default function EmployeeManager() {
     const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
     const [inviteLinkCopied, setInviteLinkCopied] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
+    const [inviteExpanded, setInviteExpanded] = useState(false);
 
     // 모달 상태
     const [showModal, setShowModal] = useState(false);
@@ -345,43 +346,70 @@ export default function EmployeeManager() {
             {/* 초대 코드 */}
             {organization?.inviteCode && (
                 <div className="glass-card p-5">
-                    <div className="flex items-center justify-between flex-wrap gap-3">
-                        <div className="flex items-center gap-3">
-                            <span className="text-sm font-medium text-surface-600 dark:text-surface-300">초대 코드</span>
-                            <code className="text-lg font-mono font-bold tracking-widest text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-3 py-1 rounded-lg">
-                                {organization.inviteCode}
-                            </code>
-                            <button
-                                onClick={handleCopyInviteCode}
-                                className="btn-ghost text-xs"
-                            >
-                                {inviteCodeCopied ? '✅ 복사됨' : '📋 코드 복사'}
-                            </button>
-                            <button
-                                onClick={handleCopyInviteLink}
-                                className="btn-ghost text-xs"
-                            >
-                                {inviteLinkCopied ? '✅ 복사됨' : '🔗 링크 복사'}
-                            </button>
+                    {/* 헤더 (항상 표시) — 클릭 시 접기/펼치기 */}
+                    <button
+                        type="button"
+                        onClick={() => setInviteExpanded(v => !v)}
+                        className="flex items-center justify-between w-full text-left"
+                        aria-expanded={inviteExpanded}
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <span className="text-sm font-medium text-surface-600 dark:text-surface-300 shrink-0">직원 초대</span>
+                            {!inviteExpanded && (
+                                <code className="text-sm font-mono font-bold tracking-widest text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-2.5 py-0.5 rounded-lg truncate">
+                                    {organization.inviteCode}
+                                </code>
+                            )}
                         </div>
-                        <button
-                            onClick={handleRegenerateCode}
-                            disabled={regenerating}
-                            className="btn-ghost text-xs text-surface-400 hover:text-red-500"
-                        >
-                            {regenerating ? '재발급 중...' : '🔄 코드 재발급'}
-                        </button>
-                    </div>
-                    <div className="mt-3 flex items-center gap-2 bg-surface-50 dark:bg-surface-800 rounded-lg px-3 py-2">
-                        <span className="text-xs text-surface-400 dark:text-surface-500 shrink-0">초대 링크</span>
-                        <code className="text-xs text-surface-600 dark:text-surface-300 font-mono truncate">
-                            {window.location.origin}?code={organization.inviteCode}
-                        </code>
-                    </div>
-                    <p className="text-xs text-surface-500 dark:text-surface-400 mt-3 leading-relaxed">
-                        💡 이 링크 또는 초대 코드를 소속 직원에게 공유해 주세요. 직원 가입 시 자동으로 연결됩니다.
-                        코드 재발급 시 기존 코드는 무효화됩니다.
-                    </p>
+                        <span className={`text-surface-400 dark:text-surface-500 transition-transform shrink-0 ${inviteExpanded ? 'rotate-180' : ''}`}>
+                            ▾
+                        </span>
+                    </button>
+
+                    {inviteExpanded && (
+                        <>
+                            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {/* 초대 링크 (왼쪽) */}
+                                <div className="bg-surface-50 dark:bg-surface-800 rounded-lg px-3 py-3">
+                                    <div className="flex items-center justify-between gap-2 mb-2">
+                                        <span className="text-xs font-medium text-surface-500 dark:text-surface-400">초대 링크</span>
+                                        <button onClick={handleCopyInviteLink} className="btn-ghost text-xs shrink-0">
+                                            {inviteLinkCopied ? '✅ 복사됨' : '🔗 링크 복사'}
+                                        </button>
+                                    </div>
+                                    <code className="block text-xs text-surface-600 dark:text-surface-300 font-mono truncate">
+                                        {window.location.origin}?code={organization.inviteCode}
+                                    </code>
+                                </div>
+
+                                {/* 초대 코드 (오른쪽) */}
+                                <div className="bg-surface-50 dark:bg-surface-800 rounded-lg px-3 py-3">
+                                    <div className="flex items-center justify-between gap-2 mb-2">
+                                        <span className="text-xs font-medium text-surface-500 dark:text-surface-400">초대 코드</span>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            <button onClick={handleCopyInviteCode} className="btn-ghost text-xs">
+                                                {inviteCodeCopied ? '✅ 복사됨' : '📋 코드 복사'}
+                                            </button>
+                                            <button
+                                                onClick={handleRegenerateCode}
+                                                disabled={regenerating}
+                                                className="btn-ghost text-xs text-surface-400 hover:text-red-500"
+                                            >
+                                                {regenerating ? '재발급 중...' : '🔄 재발급'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <code className="block text-lg font-mono font-bold tracking-widest text-primary-600 dark:text-primary-400">
+                                        {organization.inviteCode}
+                                    </code>
+                                </div>
+                            </div>
+                            <p className="text-xs text-surface-500 dark:text-surface-400 mt-3 leading-relaxed">
+                                💡 이 링크 또는 초대 코드를 소속 직원에게 공유해 주세요. 직원 가입 시 자동으로 연결됩니다.
+                                코드 재발급 시 기존 코드는 무효화됩니다.
+                            </p>
+                        </>
+                    )}
                 </div>
             )}
 
