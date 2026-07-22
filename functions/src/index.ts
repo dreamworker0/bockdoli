@@ -21,8 +21,11 @@ export { notifyNewApplication } from "./notifyNewApplication";
 // AI 비영리 증빙서류 자동 검증
 export { autoVerifyDocument, manualAnalyzeDocument } from "./analyzeOrgDocument";
 
-// 기관 승인 이메일 발송 (Gmail SMTP — 수동 승인 UI에서 호출)
+// 기관 승인 안내 발송 (Gmail 이메일 + 카카오 알림톡 — 수동 승인 UI에서 호출)
 export { sendOrgApprovalEmail } from "./orgApprovalEmail";
+
+// 기관 반려 안내 발송 (Gmail 이메일 + 카카오 알림톡 — 수동 거절 UI에서 호출)
+export { sendOrgRejectionNotice } from "./orgRejectionEmail";
 
 // 초대 코드 검증 + 기관 가입 (역할 서버 결정)
 export { joinOrganization } from "./joinOrganization";

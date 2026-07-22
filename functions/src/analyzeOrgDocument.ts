@@ -14,11 +14,12 @@ import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { GoogleGenAI } from "@google/genai";
-import * as nodemailer from "nodemailer";
 import * as https from "https";
 import sharp from "sharp";
 import { log, generateInviteCode } from "./helpers";
 import { sendApprovalMail } from "./orgApprovalEmail";
+import { sendRejectionMail } from "./orgRejectionEmail";
+import { sendApprovalAlimtalk, sendRejectionAlimtalk } from "./alimtalk";
 
 // ─── Interfaces ───
 interface FileInfo {
@@ -179,59 +180,6 @@ function classifyByBizNumber(bizNumber: string | null, orgName: string | null, d
 
 
 
-/**
- * 거부 이메일 발송 (Nodemailer — Gmail SMTP)
- */
-async function sendRejectionEmail(recipientEmail: string, orgName: string, reason: string): Promise<boolean> {
-    try {
-        const transporter = nodemailer.createTransport({
-            service: "gmail",
-            auth: {
-                user: process.env.GMAIL_USER,
-                pass: process.env.GMAIL_APP_PASSWORD,
-            },
-        });
-
-        await transporter.sendMail({
-            from: `"복돌이 시스템" <${process.env.GMAIL_USER}>`,
-            to: recipientEmail,
-            subject: `[복돌이] 기관 신청 결과 안내: ${orgName}`,
-            html: `
-                <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-                    <div style="background: linear-gradient(135deg, #EF4444, #DC2626); color: white; padding: 24px; border-radius: 12px 12px 0 0;">
-                        <h2 style="margin: 0; font-size: 20px;">기관 신청이 승인되지 않았습니다</h2>
-                    </div>
-                    <div style="background: #F8FAFC; padding: 24px; border: 1px solid #E2E8F0; border-top: none; border-radius: 0 0 12px 12px;">
-                        <table style="width: 100%; border-collapse: collapse;">
-                            <tr>
-                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #64748B; width: 100px;">기관명</td>
-                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; font-weight: 600; color: #1E293B;">${orgName}</td>
-                            </tr>
-                            <tr>
-                                <td style="padding: 12px 0; color: #64748B;">거부 사유</td>
-                                <td style="padding: 12px 0; color: #DC2626; font-weight: 600;">${reason}</td>
-                            </tr>
-                        </table>
-                        <div style="margin-top: 20px; padding: 16px; background: #FEF2F2; border-radius: 8px; border: 1px solid #FECACA;">
-                            <p style="margin: 0; color: #991B1B; font-size: 14px;">
-                                문의사항이 있으시면 관리자에게 연락해 주세요.
-                            </p>
-                        </div>
-                    </div>
-                    <p style="text-align: center; color: #94A3B8; font-size: 12px; margin-top: 16px;">
-                        이 메일은 복돌이 시스템에서 자동 발송되었습니다.
-                    </p>
-                </div>
-            `,
-        });
-        log("INFO", FN, `거부 이메일 발송 성공: ${recipientEmail}`);
-        return true;
-    } catch (err: any) {
-        log("ERROR", FN, `거부 이메일 발송 실패: ${recipientEmail}`, { error: err.message });
-        return false;
-    }
-}
-
 // ═══════════════════════════════════════════════════════
 //  핵심 분석 로직 (autoVerify + manual 공유)
 // ═══════════════════════════════════════════════════════
@@ -240,6 +188,13 @@ async function analyzeDocument(orgId: string, orgData: any) {
     const orgName = orgData.name;
     const imageUrl = orgData.uniqueNumberImageUrl;
     const applicantEmail = orgData.applicantEmail;
+    const applicantPhone = orgData.applicantPhone as string | undefined;
+    const applicantName = (orgData.applicantName as string | undefined) || "신청자";
+    // 신청 일자 (알림톡 반려 템플릿 변수) — Firestore Timestamp → YYYY-MM-DD
+    const createdAtDate: Date | null = orgData.createdAt?.toDate ? orgData.createdAt.toDate() : null;
+    const appliedDate = createdAtDate
+        ? `${createdAtDate.getFullYear()}-${String(createdAtDate.getMonth() + 1).padStart(2, "0")}-${String(createdAtDate.getDate()).padStart(2, "0")}`
+        : "-";
 
     log("INFO", FN, `기관 ${orgName} (${orgId}) AI 분석 시작`);
 
@@ -328,8 +283,9 @@ async function analyzeDocument(orgId: string, orgData: any) {
             "영리 목적의 사업자등록증이 제출되었습니다. 본 서비스는 비영리단체 전용입니다.";
 
         if (applicantEmail) {
-            await sendRejectionEmail(applicantEmail, orgName, updateData.aiVerifyDetail.reason);
+            await sendRejectionMail(applicantEmail, orgName, updateData.aiVerifyDetail.reason);
         }
+        await sendRejectionAlimtalk(applicantPhone, applicantName, orgName, appliedDate, updateData.aiVerifyDetail.reason);
     }
 
     // ─── 고유번호 중복 체크 ───
@@ -353,8 +309,9 @@ async function analyzeDocument(orgId: string, orgData: any) {
             log("INFO", FN, `기관 ${orgName} (${orgId}) 중복 고유번호 거절: ${result.uniqueNumber}`);
 
             if (applicantEmail) {
-                await sendRejectionEmail(applicantEmail, orgName, updateData.aiVerifyDetail.reason);
+                await sendRejectionMail(applicantEmail, orgName, updateData.aiVerifyDetail.reason);
             }
+            await sendRejectionAlimtalk(applicantPhone, applicantName, orgName, appliedDate, updateData.aiVerifyDetail.reason);
         }
     }
 
@@ -366,13 +323,14 @@ async function analyzeDocument(orgId: string, orgData: any) {
         updateData.inviteCode = inviteCode;
 
         // 초대 코드는 가입 자격을 부여하는 비밀값 — 로그에 남기지 않는다
-        log("INFO", FN, `기관 ${orgName} (${orgId}) AI 자동 승인! (초대코드는 신청자 이메일로 발송)`);
+        log("INFO", FN, `기관 ${orgName} (${orgId}) AI 자동 승인! (초대코드는 신청자 이메일·알림톡으로 발송)`);
 
         if (applicantEmail) {
             await sendApprovalMail(applicantEmail, orgName, inviteCode);
         } else {
             log("WARNING", FN, "신청자 이메일 없음, 이메일 발송 스킵");
         }
+        await sendApprovalAlimtalk(applicantPhone, applicantName, orgName, inviteCode);
     }
 
     await db.doc(`organizations/${orgId}`).update(updateData);

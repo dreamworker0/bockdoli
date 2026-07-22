@@ -4,8 +4,19 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
 import OrgAppCard, { type OrgApp, type AppAction } from './OrgAppCard';
+import ConfirmModal from '../common/ConfirmModal';
 import { useToast } from '../../hooks/useToast';
 import { useConfirm } from '../../hooks/useConfirm';
+
+/** 신청일시(Timestamp | Date | 직렬화값) → 'YYYY-MM-DD' 문자열 */
+function formatAppliedDate(createdAt: unknown): string {
+    if (!createdAt) return '-';
+    const d = (createdAt as { toDate?: () => Date })?.toDate
+        ? (createdAt as { toDate: () => Date }).toDate()
+        : new Date(createdAt as string | number | Date);
+    if (Number.isNaN(d.getTime())) return '-';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export default function OrgApplicationList({ onCountChange }: { onCountChange?: () => void }) {
     const [tab, setTab] = useState<'pending' | 'rejected'>('pending');
@@ -15,6 +26,8 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
     const [actionLoading, setActionLoading] = useState<Record<string, AppAction>>({});
     const [selectedApp, setSelectedApp] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
+    // 반려 사유 입력 모달 대상 (null이면 닫힘)
+    const [rejectTarget, setRejectTarget] = useState<OrgApp | null>(null);
     const { showToast } = useToast();
     const { confirm } = useConfirm();
 
@@ -75,19 +88,28 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                 });
             }
 
-            // 이메일 발송 (Gmail SMTP — 서버 콜러블). 실패해도 승인은 유지
+            // 승인 안내 발송 (이메일 + 알림톡 병행, 서버 콜러블). 실패해도 승인은 유지
             try {
                 if (app.applicantEmail) {
                     const { getFunctions, httpsCallable } = await import('firebase/functions');
                     const functions = getFunctions(undefined, 'asia-northeast3');
-                    const sendEmail = httpsCallable<{ email: string; orgName: string; inviteCode: string }, { success: boolean }>(functions, 'sendOrgApprovalEmail');
-                    await sendEmail({ email: app.applicantEmail, orgName: app.name, inviteCode });
+                    const sendApproval = httpsCallable<
+                        { email: string; orgName: string; inviteCode: string; phone?: string; applicantName?: string },
+                        { success: boolean; emailSent: boolean; alimtalkSent: boolean }
+                    >(functions, 'sendOrgApprovalEmail');
+                    await sendApproval({
+                        email: app.applicantEmail,
+                        orgName: app.name,
+                        inviteCode,
+                        phone: app.applicantPhone,
+                        applicantName: app.applicantName,
+                    });
                 } else {
-                    showToast('신청자 이메일 정보가 없어서 승인 이메일을 보내지 못했습니다.', 'warning');
+                    showToast('신청자 이메일 정보가 없어서 승인 안내를 보내지 못했습니다.', 'warning');
                 }
-            } catch (emailErr) {
-                console.warn('승인 이메일 발송 실패 (승인은 완료됨):', emailErr);
-                showToast(`승인은 완료되었지만, 이메일 발송에 실패했습니다.\n초대코드: ${inviteCode}`, 'warning');
+            } catch (notifyErr) {
+                console.warn('승인 안내 발송 실패 (승인은 완료됨):', notifyErr);
+                showToast(`승인은 완료되었지만, 안내 발송에 실패했습니다.\n초대코드: ${inviteCode}`, 'warning');
             }
 
 
@@ -98,12 +120,22 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
         }
     };
 
-    const handleReject = async (app: OrgApp) => {
-        if (!(await confirm({ title: '신청 거절', message: `${app.name} 기관의 신청을 거절하시겠습니까?`, confirmColor: 'danger', confirmText: '거절' }))) return;
+    // 거절 버튼 → 사유 입력 모달 열기
+    const handleReject = (app: OrgApp) => {
+        setRejectTarget(app);
+    };
+
+    // 사유 입력 모달 확인 → 실제 거절 처리 + 반려 안내 발송(이메일 + 알림톡)
+    const confirmReject = async (rawReason?: string) => {
+        const app = rejectTarget;
+        setRejectTarget(null);
+        if (!app) return;
+
+        const reason = (rawReason ?? '').trim() || '신청 요건을 충족하지 않았습니다.';
 
         setActionLoading(prev => ({ ...prev, [app.id]: 'reject' }));
         try {
-            await rejectOrganization(app.id);
+            await rejectOrganization(app.id, reason);
 
             const usersQuery = query(
                 collection(db, 'users'),
@@ -116,12 +148,33 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                     targetUid: userDoc.id,
                     type: 'rejection',
                     title: '기관 승인 거절',
-                    message: `${app.name} 기관 신청이 거절되었습니다.`,
+                    message: `${app.name} 기관 신청이 거절되었습니다.\n사유: ${reason}`,
                     organizationId: app.id,
                 });
             }
 
-
+            // 반려 안내 발송 (이메일 + 알림톡 병행, 서버 콜러블). 실패해도 거절은 유지
+            try {
+                if (app.applicantEmail || app.applicantPhone) {
+                    const { getFunctions, httpsCallable } = await import('firebase/functions');
+                    const functions = getFunctions(undefined, 'asia-northeast3');
+                    const sendRejection = httpsCallable<
+                        { email?: string; phone?: string; orgName: string; applicantName?: string; appliedDate: string; reason: string },
+                        { success: boolean; emailSent: boolean; alimtalkSent: boolean }
+                    >(functions, 'sendOrgRejectionNotice');
+                    await sendRejection({
+                        email: app.applicantEmail,
+                        phone: app.applicantPhone,
+                        orgName: app.name,
+                        applicantName: app.applicantName,
+                        appliedDate: formatAppliedDate(app.createdAt),
+                        reason,
+                    });
+                }
+            } catch (notifyErr) {
+                console.warn('반려 안내 발송 실패 (거절은 완료됨):', notifyErr);
+                showToast('거절은 완료되었지만, 안내 발송에 실패했습니다.', 'warning');
+            }
         } catch (err) {
             console.error('거절 실패:', err);
         } finally {
@@ -267,6 +320,20 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                     ))}
                 </div>
             )}
+
+            {/* 반려 사유 입력 모달 */}
+            <ConfirmModal
+                open={rejectTarget !== null}
+                type="input"
+                title="신청 거절"
+                message={rejectTarget ? `${rejectTarget.name} 기관의 신청을 거절합니다.\n반려 사유는 신청자에게 이메일·알림톡으로 안내됩니다.` : ''}
+                inputLabel="반려 사유"
+                inputPlaceholder="예: 제출한 증빙서류가 비영리 기관 요건에 맞지 않습니다."
+                confirmText="거절"
+                confirmColor="danger"
+                onConfirm={confirmReject}
+                onCancel={() => setRejectTarget(null)}
+            />
         </div>
     );
 }
