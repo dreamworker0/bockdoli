@@ -24,6 +24,8 @@ export interface OrgApp extends Organization {
     uniqueNumberImageUrl?: string;
     aiVerified?: boolean;
     aiVerifyDetail?: AiVerifyDetail;
+    /** 수동 거절 사유 (AI 자동 거절은 aiVerifyDetail.reason 사용) */
+    rejectedReason?: string;
     /** Firestore Timestamp 또는 직렬화된 값 — 표시 시 toDate 여부로 분기 */
     rejectedAt?: any;
     createdAt?: any;
@@ -121,6 +123,11 @@ export default function OrgAppCard({
                                 <span className="ml-2 text-surface-700 dark:text-surface-300">
                                     {app.rejectedAt?.toDate ? app.rejectedAt.toDate().toLocaleDateString('ko-KR') : new Date(app.rejectedAt).toLocaleDateString('ko-KR')}
                                 </span>
+                            </div>
+                        )}
+                        {tab === 'rejected' && app.rejectedReason && !app.aiVerifyDetail?.rejected && (
+                            <div className="sm:col-span-2 mt-1 px-2.5 py-1.5 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 text-xs text-red-700 dark:text-red-300">
+                                <span className="font-semibold">반려 사유:</span> {app.rejectedReason}
                             </div>
                         )}
                         {app.createdAt && (

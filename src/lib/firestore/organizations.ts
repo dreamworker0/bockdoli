@@ -195,10 +195,11 @@ export const approveOrganization = async (orgId: string): Promise<void> => {
     });
 };
 
-// 기관 거절
-export const rejectOrganization = async (orgId: string): Promise<void> => {
+// 기관 거절 (사유 선택 — 반려 안내 발송·표시용)
+export const rejectOrganization = async (orgId: string, reason?: string): Promise<void> => {
     await updateDoc(doc(db, 'organizations', orgId), {
         status: 'rejected',
         rejectedAt: new Date(),
+        ...(reason ? { rejectedReason: reason } : {}),
     });
 };

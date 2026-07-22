@@ -9,6 +9,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import * as nodemailer from "nodemailer";
 import { log } from "./helpers";
+import { sendApprovalAlimtalk } from "./alimtalk";
 
 const FN = "orgApprovalEmail";
 const SERVICE_URL = "https://bockdoli.web.app";
@@ -145,7 +146,7 @@ export const sendOrgApprovalEmail = onCall(
             }
         }
 
-        const { email, orgName, inviteCode } = request.data ?? {};
+        const { email, orgName, inviteCode, phone, applicantName } = request.data ?? {};
         if (typeof email !== "string" || !email.includes("@") || email.length > 254) {
             throw new HttpsError("invalid-argument", "유효한 이메일이 필요합니다.");
         }
@@ -155,11 +156,18 @@ export const sendOrgApprovalEmail = onCall(
         if (typeof inviteCode !== "string" || !/^[A-Z0-9]{6}$/.test(inviteCode)) {
             throw new HttpsError("invalid-argument", "유효한 초대 코드가 필요합니다.");
         }
+        const safeApplicantName = typeof applicantName === "string" && applicantName.length > 0 ? applicantName : "신청자";
+        const safePhone = typeof phone === "string" ? phone : "";
 
-        const ok = await sendApprovalMail(email, orgName, inviteCode);
-        if (!ok) {
-            throw new HttpsError("internal", "이메일 발송에 실패했습니다.");
+        // 이메일 + 알림톡 병행 발송. 채널별 실패는 무시하고, 둘 다 실패 시에만 오류.
+        const emailSent = await sendApprovalMail(email, orgName, inviteCode);
+        const alimtalkSent = safePhone
+            ? await sendApprovalAlimtalk(safePhone, safeApplicantName, orgName, inviteCode)
+            : false;
+
+        if (!emailSent && !alimtalkSent) {
+            throw new HttpsError("internal", "승인 안내 발송에 실패했습니다.");
         }
-        return { success: true };
+        return { success: true, emailSent, alimtalkSent };
     }
 );
