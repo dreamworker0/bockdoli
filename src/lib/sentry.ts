@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/react';
+import { cleanEnv } from './env';
 
-const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
+// cleanEnv 필수 — BOM이 섞이면 'Invalid Sentry Dsn'으로 SDK가 조용히 비활성화된다
+const SENTRY_DSN = cleanEnv(import.meta.env.VITE_SENTRY_DSN);
 
 export function initSentry() {
     if (!SENTRY_DSN) return;
