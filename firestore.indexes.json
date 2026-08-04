@@ -149,6 +149,16 @@
       ]
     },
     {
+      "collectionGroup": "rosters",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "rosterHistory",
       "queryScope": "COLLECTION",
       "fields": [
