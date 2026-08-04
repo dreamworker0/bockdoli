@@ -21,9 +21,6 @@ jobs:
       VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
       VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
       VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
-      VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
-      VITE_EMAILJS_SERVICE_ID: ${{ secrets.VITE_EMAILJS_SERVICE_ID }}
-      VITE_EMAILJS_TEMPLATE_ID: ${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
       # App Check reCAPTCHA v3 사이트 키 — 미설정(Secret 없음) 시 클라이언트에서 App Check 비활성(no-op)
       VITE_RECAPTCHA_SITE_KEY: ${{ secrets.VITE_RECAPTCHA_SITE_KEY }}
@@ -65,4 +62,4 @@ jobs:
       #     안정적으로 인식하지 못해 "Failed to authenticate"로 실패한다. FirebaseExtended
       #     액션(위 Hosting 스텝)은 자체 인증이라 정상. 규칙 CI 배포는 WIF 또는 Secret
       #     Manager 연동이 선행돼야 하며, 그전까지는 로컬 배포를 유지한다.
-      #   - 이유(functions): functions/.env(GEMINI/GMAIL/EMAILJS)가 러너에 없어 환경변수가 유실된다.
+      #   - 이유(functions): functions/.env(GEMINI/GMAIL/ALIMTALK 등)가 러너에 없어 환경변수가 유실된다.

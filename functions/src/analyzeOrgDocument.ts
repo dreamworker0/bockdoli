@@ -4,7 +4,7 @@
  * 1. autoVerifyDocument: Firestore 트리거 (자동)
  *    - organizations/{orgId} 문서에 uniqueNumberImageUrl이 추가되면 실행
  *    - Gemini로 이미지 분석 + classifyByBizNumber 보조 판별
- *    - 비영리 확정 시 자동 승인 + EmailJS 이메일
+ *    - 비영리 확정 시 자동 승인 + Nodemailer 이메일
  *    - 영리/중복 시 자동 거절 + Nodemailer 이메일
  *
  * 2. manualAnalyzeDocument: onCall (수동 재분석)
