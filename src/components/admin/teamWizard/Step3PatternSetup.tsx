@@ -91,7 +91,7 @@ export default function Step3PatternSetup({
                     {/* AI 자연어 생성 — 메인 */}
                     <button
                         onClick={() => onPatternModeChange('ai')}
-                        className="flex items-center gap-4 p-5 rounded-xl bg-gradient-to-r from-primary-50 to-violet-50 dark:from-primary-900/30 dark:to-violet-900/30 hover:from-primary-100 hover:to-violet-100 dark:hover:from-primary-900/50 dark:hover:to-violet-900/50 transition-colors text-left border-2 border-primary-200 dark:border-primary-700"
+                        className="flex items-center gap-4 p-5 rounded-xl bg-linear-to-r from-primary-50 to-violet-50 dark:from-primary-900/30 dark:to-violet-900/30 hover:from-primary-100 hover:to-violet-100 dark:hover:from-primary-900/50 dark:hover:to-violet-900/50 transition-colors text-left border-2 border-primary-200 dark:border-primary-700"
                     >
                         <span className="text-3xl">✨</span>
                         <div>

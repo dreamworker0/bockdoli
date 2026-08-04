@@ -99,7 +99,7 @@ export default function FeedbackManagement() {
                             key={f.key}
                             onClick={() => setFilter(f.key)}
                             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${filter === f.key
-                                ? 'bg-white dark:bg-surface-700 text-primary-700 dark:text-primary-300 shadow-sm'
+                                ? 'bg-white dark:bg-surface-700 text-primary-700 dark:text-primary-300 shadow-xs'
                                 : 'text-surface-500 hover:text-surface-700 dark:text-surface-400 dark:hover:text-surface-300'
                                 }`}
                         >
@@ -151,7 +151,7 @@ export default function FeedbackManagement() {
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 mb-1">
                                                 {isUnread && (
-                                                    <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0" />
+                                                    <span className="w-2 h-2 rounded-full bg-primary-500 shrink-0" />
                                                 )}
                                                 <span className="font-semibold text-surface-900 dark:text-surface-100 text-sm">
                                                     {fb.userName || '이름 없음'}
@@ -175,7 +175,7 @@ export default function FeedbackManagement() {
                                                 )}
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-2 flex-shrink-0">
+                                        <div className="flex items-center gap-2 shrink-0">
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
@@ -232,7 +232,7 @@ export default function FeedbackManagement() {
                                         {fb.organizationId && (
                                             <div className="mt-3 pt-3 border-t border-surface-200 dark:border-surface-600">
                                                 <span className="text-xs text-surface-400">
-                                                    기관 ID: <code className="bg-surface-100 px-1.5 py-0.5 rounded text-xs">{fb.organizationId}</code>
+                                                    기관 ID: <code className="bg-surface-100 px-1.5 py-0.5 rounded-sm text-xs">{fb.organizationId}</code>
                                                 </span>
                                             </div>
                                         )}

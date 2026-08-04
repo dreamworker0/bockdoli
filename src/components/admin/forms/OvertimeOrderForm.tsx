@@ -150,7 +150,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
     const cellClass = `${borderClass} px-2 py-1.5 text-sm`;
     const headerCellClass = `${borderClass} px-2 py-1.5 text-sm font-semibold text-center bg-surface-50 dark:bg-surface-800`;
 
-    const selectBase = 'bg-transparent border-b-2 border-surface-300 dark:border-surface-500 focus:border-primary-500 dark:focus:border-primary-400 outline-none text-center transition-colors cursor-pointer text-sm py-0.5 font-medium text-surface-900 dark:text-surface-100 print:border-none print:p-0 print:appearance-none print:font-bold';
+    const selectBase = 'bg-transparent border-b-2 border-surface-300 dark:border-surface-500 focus:border-primary-500 dark:focus:border-primary-400 outline-hidden text-center transition-colors cursor-pointer text-sm py-0.5 font-medium text-surface-900 dark:text-surface-100 print:border-none print:p-0 print:appearance-none print:font-bold';
 
     // 선택된 팀 이름들
     const selectedTeamNames = teams.filter(t => selectedTeamIds.has(t.id)).map(t => t.name).join(', ');
@@ -167,7 +167,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
                                 type="checkbox"
                                 checked={selectedTeamIds.has(t.id)}
                                 onChange={() => handleToggleTeam(t.id)}
-                                className="w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                                className="w-4 h-4 rounded-sm border-surface-300 text-primary-600 focus:ring-primary-500"
                             />
                             <span className="text-sm text-surface-700 dark:text-surface-200">{t.name}</span>
                         </label>
@@ -208,7 +208,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
                                     setInputDay(prevLastDay);
                                 }
                             }}
-                            className="p-1 rounded hover:bg-surface-200 dark:hover:bg-surface-700 transition-colors screen-only"
+                            className="p-1 rounded-sm hover:bg-surface-200 dark:hover:bg-surface-700 transition-colors screen-only"
                             title="이전 날"
                         >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg>
@@ -229,7 +229,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
                                     setInputDay(1);
                                 }
                             }}
-                            className="p-1 rounded hover:bg-surface-200 dark:hover:bg-surface-700 transition-colors screen-only"
+                            className="p-1 rounded-sm hover:bg-surface-200 dark:hover:bg-surface-700 transition-colors screen-only"
                             title="다음 날"
                         >
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>

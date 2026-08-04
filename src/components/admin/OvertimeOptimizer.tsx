@@ -190,7 +190,7 @@ export default function OvertimeOptimizer() {
                                             ) : (
                                                 <div className="flex flex-wrap gap-1">
                                                     {rec.slots.map((s, i) => (
-                                                        <span key={i} className="text-xs bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-1.5 py-0.5 rounded">
+                                                        <span key={i} className="text-xs bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 px-1.5 py-0.5 rounded-sm">
                                                             {parseInt(s.date.split('-')[2])}일 +{s.hours}h
                                                         </span>
                                                     ))}

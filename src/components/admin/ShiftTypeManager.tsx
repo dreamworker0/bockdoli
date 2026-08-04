@@ -240,7 +240,7 @@ export default function ShiftTypeManager() {
                                     <span className="text-surface-900 dark:text-surface-100 font-medium">{preview.group}</span>
                                 </div>
                                 {preview.breakHours < legalBreak && (
-                                    <div className="mt-2 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded p-2">
+                                    <div className="mt-2 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded-sm p-2">
                                         ⚠️ 법정 휴게시간 기준 미달 ({preview.breakHours}h &lt; {legalBreak}h)
                                     </div>
                                 )}

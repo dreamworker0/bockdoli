@@ -24,7 +24,7 @@ const Icon = ({ d }: { d: string }) => (
 function Tip({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mt-3">
-            <span className="text-blue-500 flex-shrink-0 mt-0.5">💡</span>
+            <span className="text-blue-500 shrink-0 mt-0.5">💡</span>
             <p className="text-sm text-blue-700 dark:text-blue-300">{children}</p>
         </div>
     );
@@ -33,7 +33,7 @@ function Tip({ children }: { children: React.ReactNode }) {
 function Warning({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex gap-2 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 mt-3">
-            <span className="text-amber-500 flex-shrink-0 mt-0.5">⚠️</span>
+            <span className="text-amber-500 shrink-0 mt-0.5">⚠️</span>
             <p className="text-sm text-amber-700 dark:text-amber-300">{children}</p>
         </div>
     );
@@ -45,7 +45,7 @@ function Steps({ items }: { items: string[] }) {
         <ol className="space-y-2 mt-3">
             {items.map((item, i) => (
                 <li key={i} className="flex gap-3 items-start">
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-xs font-bold flex items-center justify-center mt-0.5">
+                    <span className="shrink-0 w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-xs font-bold flex items-center justify-center mt-0.5">
                         {i + 1}
                     </span>
                     <span className="text-sm text-surface-600 dark:text-surface-400">{item}</span>
@@ -134,7 +134,7 @@ export default function AdminHelpPage() {
                     <div className="bg-primary-50 dark:bg-primary-900/20 rounded-lg p-3 space-y-2 border border-primary-200 dark:border-primary-800">
                         <p className="font-semibold text-primary-700 dark:text-primary-300">⭐ AI 패턴 생성</p>
                         <p>자연어로 요구사항을 입력하면 AI(Gemini)가 최적 패턴을 생성합니다.</p>
-                        <div className="bg-white dark:bg-surface-900 rounded p-2 text-xs font-mono">
+                        <div className="bg-white dark:bg-surface-900 rounded-sm p-2 text-xs font-mono">
                             예: "5인조 주야 2교대, 야간 최소 2명, 주당 40시간"
                         </div>
                         <ul className="list-disc list-inside space-y-1 ml-2 text-xs">
@@ -341,7 +341,7 @@ export default function AdminHelpPage() {
                                 onClick={() => toggle(section.id)}
                                 className="w-full flex items-center gap-3 p-4 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors"
                             >
-                                <span className="text-primary-500 flex-shrink-0">{section.icon}</span>
+                                <span className="text-primary-500 shrink-0">{section.icon}</span>
                                 <span className="font-semibold text-surface-900 dark:text-surface-100 flex-1 text-left">
                                     {section.title}
                                 </span>

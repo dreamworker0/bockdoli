@@ -19,7 +19,7 @@ function Steps({ items }: { items: string[] }) {
         <ol className="space-y-2 mt-2">
             {items.map((item, i) => (
                 <li key={i} className="flex gap-3 items-start">
-                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-xs font-bold flex items-center justify-center mt-0.5">
+                    <span className="shrink-0 w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 text-xs font-bold flex items-center justify-center mt-0.5">
                         {i + 1}
                     </span>
                     <span className="text-sm text-surface-600 dark:text-surface-400">{item}</span>
@@ -32,7 +32,7 @@ function Steps({ items }: { items: string[] }) {
 function Tip({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex gap-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mt-3">
-            <span className="text-blue-500 flex-shrink-0 mt-0.5">💡</span>
+            <span className="text-blue-500 shrink-0 mt-0.5">💡</span>
             <p className="text-sm text-blue-700 dark:text-blue-300">{children}</p>
         </div>
     );
@@ -132,11 +132,11 @@ export default function EmployeeHelpPage() {
                     <div className="bg-surface-50 dark:bg-surface-800 rounded-lg p-3 space-y-2">
                         <p><strong>근무 교대 흐름:</strong></p>
                         <div className="flex items-center gap-2 flex-wrap text-xs">
-                            <span className="bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 px-2 py-1 rounded">내가 요청</span>
+                            <span className="bg-primary-100 dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 px-2 py-1 rounded-sm">내가 요청</span>
                             <span className="text-surface-400">→</span>
-                            <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-1 rounded">동료 동의</span>
+                            <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 px-2 py-1 rounded-sm">동료 동의</span>
                             <span className="text-surface-400">→</span>
-                            <span className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 px-2 py-1 rounded">관리자 승인</span>
+                            <span className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 px-2 py-1 rounded-sm">관리자 승인</span>
                         </div>
                     </div>
                     <Tip>교대 요청은 대상 동료의 동의가 먼저 필요합니다.</Tip>
@@ -205,7 +205,7 @@ export default function EmployeeHelpPage() {
                                 onClick={() => toggle(section.id)}
                                 className="w-full flex items-center gap-3 p-4 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors"
                             >
-                                <span className="text-lg flex-shrink-0">{section.emoji}</span>
+                                <span className="text-lg shrink-0">{section.emoji}</span>
                                 <span className="font-semibold text-surface-900 dark:text-surface-100 flex-1 text-left text-[15px]">
                                     {section.title}
                                 </span>

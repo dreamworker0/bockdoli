@@ -204,7 +204,7 @@ function SumCard({ label, value, unit, color }: { label: string; value: string |
 
 function Chip({ label, value, warn, plain }: { label: string; value: number; warn?: boolean; plain?: boolean }) {
     return (
-        <div className={`text-center rounded px-1 py-0.5 ${warn ? 'bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200' : ''}`}>
+        <div className={`text-center rounded-sm px-1 py-0.5 ${warn ? 'bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-200' : ''}`}>
             <div className="text-surface-400">{label}</div>
             <div className={`font-bold ${warn ? 'text-red-700 dark:text-red-300' : 'text-surface-700 dark:text-surface-200'}`}>
                 {plain ? value : `${value.toFixed(1)}h`}

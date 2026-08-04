@@ -34,7 +34,7 @@ export default function PatternCalendarPreview({ pattern, teamSize, staffNames, 
     if (!calendarGrid) return null;
 
     const cellClass = compact
-        ? 'inline-flex items-center justify-center w-6 h-6 rounded text-[9px] font-bold'
+        ? 'inline-flex items-center justify-center w-6 h-6 rounded-sm text-[9px] font-bold'
         : 'inline-flex items-center justify-center w-7 h-7 rounded-lg text-[11px] font-bold';
 
     return (
@@ -82,12 +82,12 @@ export default function PatternCalendarPreview({ pattern, teamSize, staffNames, 
                 <div className="flex flex-wrap gap-2 mt-3 pt-2 border-t border-surface-200 dark:border-surface-700">
                     {shiftTypes?.map((st, i) => (
                         <div key={i} className="flex items-center gap-1">
-                            <span className={`w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center ${getCodeColor(st.code, shiftTypes)}`}>{st.code}</span>
+                            <span className={`w-5 h-5 rounded-sm text-[10px] font-bold flex items-center justify-center ${getCodeColor(st.code, shiftTypes)}`}>{st.code}</span>
                             <span className="text-[10px] text-surface-500">{st.name}</span>
                         </div>
                     ))}
                     <div className="flex items-center gap-1">
-                        <span className={`w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center ${getCodeColor('비', shiftTypes)}`}>비</span>
+                        <span className={`w-5 h-5 rounded-sm text-[10px] font-bold flex items-center justify-center ${getCodeColor('비', shiftTypes)}`}>비</span>
                         <span className="text-[10px] text-surface-500">비번</span>
                     </div>
                 </div>

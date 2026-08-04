@@ -19,7 +19,7 @@ export default function OrgApplicationPage() {
     // ─── 성공 화면 ───
     if (success) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-surface-50 to-accent-50 dark:from-surface-950 dark:to-surface-900 px-4">
+            <div className="min-h-screen flex flex-col items-center justify-center bg-linear-to-br from-surface-50 to-accent-50 dark:from-surface-950 dark:to-surface-900 px-4">
                 <div className="w-full max-w-sm text-center animate-scale-in">
                     <div className="w-20 h-20 mx-auto mb-6 bg-accent-100 rounded-full flex items-center justify-center">
                         <svg className="w-10 h-10 text-accent-600" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -44,7 +44,7 @@ export default function OrgApplicationPage() {
 
     // ─── 신청 폼 ───
     return (
-        <div className="min-h-screen bg-gradient-to-br from-surface-50 to-primary-50 dark:from-surface-950 dark:to-surface-900 py-8 px-4">
+        <div className="min-h-screen bg-linear-to-br from-surface-50 to-primary-50 dark:from-surface-950 dark:to-surface-900 py-8 px-4">
             <div className="w-full max-w-lg mx-auto animate-fade-in">
                 {/* 뒤로가기 */}
                 <button
@@ -176,7 +176,7 @@ export default function OrgApplicationPage() {
                                 type="checkbox"
                                 checked={agreeTerms}
                                 onChange={(e) => setAgreeTerms(e.target.checked)}
-                                className="mt-0.5 w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                                className="mt-0.5 w-4 h-4 rounded-sm border-surface-300 text-primary-600 focus:ring-primary-500"
                             />
                             <span className="text-sm text-surface-600 dark:text-surface-400 group-hover:text-surface-800 dark:text-surface-200 transition-colors">
                                 <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary-600 underline underline-offset-2 font-medium hover:text-primary-700">이용약관</a>에 동의합니다. <span className="text-red-500">*</span>
@@ -187,7 +187,7 @@ export default function OrgApplicationPage() {
                                 type="checkbox"
                                 checked={agreePrivacy}
                                 onChange={(e) => setAgreePrivacy(e.target.checked)}
-                                className="mt-0.5 w-4 h-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                                className="mt-0.5 w-4 h-4 rounded-sm border-surface-300 text-primary-600 focus:ring-primary-500"
                             />
                             <span className="text-sm text-surface-600 dark:text-surface-400 group-hover:text-surface-800 dark:text-surface-200 transition-colors">
                                 <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary-600 underline underline-offset-2 font-medium hover:text-primary-700">개인정보 처리방침</a>에 동의합니다. <span className="text-red-500">*</span>

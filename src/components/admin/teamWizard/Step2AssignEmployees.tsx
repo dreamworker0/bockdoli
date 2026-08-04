@@ -67,7 +67,7 @@ export default function Step2AssignEmployees({ unassignedEmployees, selectedEmpI
                                     type="button"
                                     onClick={() => onToggle(emp.id)}
                                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${selectedEmpIds.has(emp.id)
-                                        ? 'bg-primary-500 text-white shadow-sm scale-105'
+                                        ? 'bg-primary-500 text-white shadow-xs scale-105'
                                         : 'bg-surface-100 dark:bg-surface-700 text-surface-700 dark:text-surface-300 hover:bg-surface-200 dark:hover:bg-surface-600'
                                         }`}
                                 >

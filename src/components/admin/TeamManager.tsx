@@ -249,7 +249,7 @@ export default function TeamManager() {
                                             {patternPreview.map((code, i) => (
                                                 <div
                                                     key={i}
-                                                    className={`flex-1 h-5 rounded-sm flex items-center justify-center text-[9px] font-bold text-white ${getCodeBg(code, shiftTypes)}`}
+                                                    className={`flex-1 h-5 rounded-xs flex items-center justify-center text-[9px] font-bold text-white ${getCodeBg(code, shiftTypes)}`}
                                                     title={code || '비번'}
                                                 >
                                                     {code || '비'}

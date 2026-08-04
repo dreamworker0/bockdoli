@@ -25,7 +25,7 @@ export default function GeneratedShiftTypeList({ shiftTypes, compact = false }: 
                 {shiftTypes.map((st, i) => (
                     <div key={i} className={`flex items-center justify-between ${compact ? 'text-xs' : 'text-sm'}`}>
                         <div className={`flex items-center ${compact ? 'gap-1.5' : 'gap-2'}`}>
-                            <span className={`inline-flex items-center justify-center ${compact ? 'w-6 h-6 rounded text-[10px]' : 'w-7 h-7 rounded-lg text-xs'} font-bold ${getCodeColor(st.code, shiftTypes)}`}>{st.code}</span>
+                            <span className={`inline-flex items-center justify-center ${compact ? 'w-6 h-6 rounded-sm text-[10px]' : 'w-7 h-7 rounded-lg text-xs'} font-bold ${getCodeColor(st.code, shiftTypes)}`}>{st.code}</span>
                             <span className="text-surface-700 dark:text-surface-300">{st.name}</span>
                         </div>
                         <span className={`${compact ? 'text-[10px]' : 'text-xs'} text-surface-400`}>

@@ -4,7 +4,7 @@ export default function PrivacyPage() {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-surface-50 to-primary-50 dark:from-surface-900 dark:to-surface-900 py-8 px-4">
+        <div className="min-h-screen bg-linear-to-br from-surface-50 to-primary-50 dark:from-surface-900 dark:to-surface-900 py-8 px-4">
             <div className="w-full max-w-2xl mx-auto animate-fade-in">
                 {/* 뒤로가기 */}
                 <button

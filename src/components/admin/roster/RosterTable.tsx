@@ -66,8 +66,8 @@ export default function RosterTable({
                                 >
                                     <span className="flex items-center gap-1">
                                         {emp.employeeName}
-                                        {hasEmpError && <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />}
-                                        {!hasEmpError && hasEmpWarning && <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />}
+                                        {hasEmpError && <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />}
+                                        {!hasEmpError && hasEmpWarning && <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />}
                                     </span>
                                 </td>
                                 {emp.days.map((cell, dayIdx) => {
@@ -92,7 +92,7 @@ export default function RosterTable({
                                             <select
                                                 value={cell.code}
                                                 onChange={e => onEditCell(empIdx, dayIdx, e.target.value)}
-                                                className={`w-9 text-center py-1 rounded text-xs font-bold border-0 cursor-pointer transition-colors dark:bg-surface-900 ${isChanged ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300' : cell.code ? 'bg-transparent text-surface-800 dark:text-surface-200' : 'bg-transparent text-surface-300'}`}
+                                                className={`w-9 text-center py-1 rounded-sm text-xs font-bold border-0 cursor-pointer transition-colors dark:bg-surface-900 ${isChanged ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300' : cell.code ? 'bg-transparent text-surface-800 dark:text-surface-200' : 'bg-transparent text-surface-300'}`}
                                             >
                                                 <option value="" className="bg-white dark:bg-surface-800 text-surface-900 dark:text-surface-100">-</option>
                                                 {shiftCodes.map(c => (

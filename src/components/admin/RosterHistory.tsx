@@ -102,7 +102,7 @@ export default function RosterHistory() {
                             <div key={dateKey}>
                                 {/* 날짜 헤더 */}
                                 <div className="flex items-center gap-3 mb-3">
-                                    <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/40 flex items-center justify-center flex-shrink-0">
+                                    <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/40 flex items-center justify-center shrink-0">
                                         <span className="text-primary-600 dark:text-primary-400 text-xs font-bold">{d}</span>
                                     </div>
                                     <span className="text-sm font-semibold text-surface-700 dark:text-surface-300">
@@ -121,22 +121,22 @@ export default function RosterHistory() {
                                         return (
                                             <div key={e.id} className={`relative glass-card p-3 flex items-center gap-3 ${isRevert ? 'border-l-2 border-amber-400 dark:border-amber-600' : ''}`}>
                                                 {/* 타임라인 도트 */}
-                                                <div className={`absolute -left-[21px] w-2.5 h-2.5 rounded-full ${isRevert ? 'bg-amber-400' : 'bg-primary-400 dark:bg-primary-500'}`} />
+                                                <div className={`absolute left-[-21px] w-2.5 h-2.5 rounded-full ${isRevert ? 'bg-amber-400' : 'bg-primary-400 dark:bg-primary-500'}`} />
 
                                                 {/* 시각 */}
-                                                <div className="text-xs text-surface-400 w-12 flex-shrink-0 tabular-nums">{timeStr}</div>
+                                                <div className="text-xs text-surface-400 w-12 shrink-0 tabular-nums">{timeStr}</div>
 
                                                 {/* diff */}
                                                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
                                                     <span className="font-medium text-surface-900 dark:text-surface-100 truncate">{e.employeeName}</span>
                                                     <span className="text-xs text-surface-400">{e.dayIndex + 1}일</span>
                                                     <span className="inline-flex items-center gap-1 text-xs">
-                                                        <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-1.5 py-0.5 rounded font-mono">{e.previousCode || '—'}</span>
+                                                        <span className="bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-1.5 py-0.5 rounded-sm font-mono">{e.previousCode || '—'}</span>
                                                         <svg className="w-3 h-3 text-surface-400" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
-                                                        <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded font-mono">{e.newCode || '—'}</span>
+                                                        <span className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 px-1.5 py-0.5 rounded-sm font-mono">{e.newCode || '—'}</span>
                                                     </span>
                                                     {isRevert && (
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 font-medium">되돌리기</span>
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 font-medium">되돌리기</span>
                                                     )}
                                                     {e.reason && !isRevert && (
                                                         <span className="text-[10px] text-surface-400 truncate" title={e.reason}>💬 {e.reason}</span>
@@ -144,14 +144,14 @@ export default function RosterHistory() {
                                                 </div>
 
                                                 {/* 변경자 */}
-                                                <span className="text-xs text-surface-400 flex-shrink-0">{e.changedByName || '관리자'}</span>
+                                                <span className="text-xs text-surface-400 shrink-0">{e.changedByName || '관리자'}</span>
 
                                                 {/* 되돌리기 버튼 */}
                                                 {!isRevert && (
                                                     <button
                                                         onClick={() => handleRevert(e)}
                                                         disabled={reverting === e.id}
-                                                        className="text-xs text-surface-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors flex-shrink-0 p-1 rounded hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                                                        className="text-xs text-surface-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors shrink-0 p-1 rounded-sm hover:bg-amber-50 dark:hover:bg-amber-900/20"
                                                         title="이 변경을 되돌리기"
                                                     >
                                                         {reverting === e.id ? (

@@ -177,7 +177,7 @@ export default function IntegratedRoster() {
                             key={v.key}
                             onClick={() => setViewMode(v.key)}
                             className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === v.key
-                                ? 'bg-white dark:bg-surface-700 text-primary-600 dark:text-primary-400 shadow-sm'
+                                ? 'bg-white dark:bg-surface-700 text-primary-600 dark:text-primary-400 shadow-xs'
                                 : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:hover:text-surface-200'}`}
                         >
                             {v.icon} {v.label}
@@ -269,7 +269,7 @@ function HorizontalView({ data, year, month, daysInMonth, holidayDays, viewTitle
                                     return (
                                         <td key={dayIdx} className={`px-0.5 py-1 text-center ${cellDow === 6 ? 'border-r-2 border-surface-300 dark:border-surface-600' : ''}`}>
                                             {cell.code ? (
-                                                <span className={`inline-block w-full rounded text-[10px] font-bold px-0.5 py-0.5 ${getCodeColor(cell.code)}`}>
+                                                <span className={`inline-block w-full rounded-sm text-[10px] font-bold px-0.5 py-0.5 ${getCodeColor(cell.code)}`}>
                                                     {cell.code}
                                                 </span>
                                             ) : (
@@ -350,7 +350,7 @@ function VerticalView({ allEmployees, data, year, month, daysInMonth, holidayDay
                                     return (
                                         <td key={ei} className={`px-0.5 py-1 text-center ${ei > 0 && allEmployees[ei - 1].teamId !== e.teamId ? 'border-l-2 border-primary-300 dark:border-primary-700' : ''}`}>
                                             {code ? (
-                                                <span className={`inline-block w-full rounded text-xs font-bold px-0.5 py-0.5 ${getCodeColor(code)}`}>
+                                                <span className={`inline-block w-full rounded-sm text-xs font-bold px-0.5 py-0.5 ${getCodeColor(code)}`}>
                                                     {code}
                                                 </span>
                                             ) : (
@@ -441,8 +441,8 @@ function CalendarView({ data, year, month, daysInMonth, holidayDays, viewTitle }
                                                 const code = emp.days[dayIdx].code;
                                                 return (
                                                     <div key={emp.employeeId} className="flex items-center gap-1 mb-0.5">
-                                                        <span className="text-sm text-surface-600 dark:text-surface-400 w-[40px] truncate flex-shrink-0">{emp.employeeName.slice(0, 3)}</span>
-                                                        <span className={`text-sm font-bold rounded px-1.5 py-0.5 ${getCodeColor(code)}`}>{code}</span>
+                                                        <span className="text-sm text-surface-600 dark:text-surface-400 w-[40px] truncate shrink-0">{emp.employeeName.slice(0, 3)}</span>
+                                                        <span className={`text-sm font-bold rounded-sm px-1.5 py-0.5 ${getCodeColor(code)}`}>{code}</span>
                                                     </div>
                                                 );
                                             })}

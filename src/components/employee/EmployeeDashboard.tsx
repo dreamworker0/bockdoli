@@ -316,7 +316,7 @@ export default function EmployeeDashboard() {
 
             {/* 다음 근무 카운트다운 */}
             {nextShift && (
-                <div className="glass-card p-4 bg-gradient-to-r from-primary-50 to-primary-100/50 dark:from-primary-900/20 dark:to-primary-800/10 border-primary-200/50 dark:border-primary-700/30">
+                <div className="glass-card p-4 bg-linear-to-r from-primary-50 to-primary-100/50 dark:from-primary-900/20 dark:to-primary-800/10 border-primary-200/50 dark:border-primary-700/30">
                     <div className="flex items-center justify-between">
                         <div>
                             <h3 className="text-xs text-primary-600 dark:text-primary-400 font-medium mb-1">다음 근무</h3>
@@ -356,7 +356,7 @@ export default function EmployeeDashboard() {
                         <div className="px-3 pb-3 space-y-1.5">
                             {workShifts.map(st => (
                                 <div key={st.id} className="flex items-center gap-2 text-sm">
-                                    <span className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0 ${getShiftBadgeColor(st.code)}`}>
+                                    <span className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${getShiftBadgeColor(st.code)}`}>
                                         {st.code}
                                     </span>
                                     <span className="font-medium text-surface-800 dark:text-surface-200 min-w-[52px]">{st.name}</span>
@@ -373,7 +373,7 @@ export default function EmployeeDashboard() {
                                     <div className="border-t border-surface-100 dark:border-surface-700 my-1" />
                                     {offShifts.map(st => (
                                         <div key={st.id} className="flex items-center gap-2 text-sm">
-                                            <span className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold flex-shrink-0 ${getShiftBadgeColor(st.code)}`}>
+                                            <span className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${getShiftBadgeColor(st.code)}`}>
                                                 {st.code}
                                             </span>
                                             <span className="font-medium text-surface-800 dark:text-surface-200">{st.name}</span>

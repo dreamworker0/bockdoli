@@ -1,8 +1,309 @@
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css')
+layer(base);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+
+  --color-accent-50: #f0fdf4;
+  --color-accent-100: #dcfce7;
+  --color-accent-200: #bbf7d0;
+  --color-accent-300: #86efac;
+  --color-accent-400: #4ade80;
+  --color-accent-500: #22c55e;
+  --color-accent-600: #16a34a;
+  --color-accent-700: #15803d;
+  --color-accent-800: #166534;
+  --color-accent-900: #14532d;
+
+  --color-surface-50: #f8fafc;
+  --color-surface-100: #f1f5f9;
+  --color-surface-200: #e2e8f0;
+  --color-surface-300: #cbd5e1;
+  --color-surface-400: #94a3b8;
+  --color-surface-500: #64748b;
+  --color-surface-600: #475569;
+  --color-surface-700: #334155;
+  --color-surface-800: #1e293b;
+  --color-surface-900: #0f172a;
+  --color-surface-950: #020617;
+
+  --font-sans: Pretendard, Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --shadow-glass: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  --shadow-glass-lg: 0 16px 48px 0 rgba(31, 38, 135, 0.12);
+  --shadow-inner-glow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+
+  --backdrop-blur-xs: 2px;
+
+  --animate-fade-in: fadeIn 0.3s ease-out;
+  --animate-slide-up: slideUp 0.3s ease-out;
+  --animate-slide-down: slideDown 0.3s ease-out;
+  --animate-scale-in: scaleIn 0.2s ease-out;
+  --animate-pulse-soft: pulseSoft 2s ease-in-out infinite;
+
+  @keyframes fadeIn {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes slideUp {
+    0% {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes slideDown {
+    0% {
+      transform: translateY(-10px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes scaleIn {
+    0% {
+      transform: scale(0.95);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes pulseSoft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@utility glass-card {
+  /* Glass morphism 카드 */
+  @apply bg-white backdrop-blur-md border border-surface-200 rounded-2xl shadow-xs dark:bg-surface-800/80 dark:border-surface-700/50;
+}
+
+@utility glass-card-dark {
+  @apply bg-surface-800/80 backdrop-blur-md border border-surface-700/50 rounded-2xl shadow-glass;
+}
+
+@utility btn {
+  /* 버튼 베이스 */
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 ease-out focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] dark:focus:ring-offset-surface-900;
+}
+
+@utility btn-primary {
+  @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 shadow-md hover:shadow-lg;
+}
+
+@utility btn-secondary {
+  @apply btn bg-surface-50 text-surface-700 hover:bg-surface-100 focus:ring-surface-400 border border-surface-300 shadow-xs dark:bg-surface-700 dark:text-surface-200 dark:hover:bg-surface-600 dark:border-surface-600;
+}
+
+@utility btn-danger {
+  @apply btn bg-red-500 text-white hover:bg-red-600 focus:ring-red-400 shadow-md hover:shadow-lg;
+}
+
+@utility btn-success {
+  @apply btn bg-accent-600 text-white hover:bg-accent-700 focus:ring-accent-500 shadow-md hover:shadow-lg;
+}
+
+@utility btn-ghost {
+  @apply btn text-surface-600 hover:bg-surface-100 hover:text-surface-900 dark:text-surface-400 dark:hover:bg-surface-800 dark:hover:text-surface-100;
+}
+
+@utility btn-soft-primary {
+  /* Soft 버튼 — 다크 모드 자동 적용 */
+  @apply btn bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50;
+}
+
+@utility btn-soft-blue {
+  @apply btn bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50;
+}
+
+@utility btn-soft-amber {
+  @apply btn bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400 dark:hover:bg-amber-900/50;
+}
+
+@utility btn-soft-red {
+  @apply btn bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50;
+}
+
+@utility btn-sm {
+  @apply text-sm px-3 py-1.5 rounded-lg;
+  min-height: 44px;
+  /* 모바일 접근성: 최소 터치 타겟 */
+
+  @media (min-width: 640px) {
+    min-height: auto;
+  }
+}
+
+@utility btn-lg {
+  @apply text-lg px-6 py-3 rounded-xl;
+}
+
+@utility btn-icon {
+  @apply btn p-2.5 rounded-xl;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@utility input {
+  /* 입력 필드 */
+  @apply w-full px-4 py-2.5 rounded-xl border border-surface-300 bg-white text-surface-900 placeholder:text-surface-400 shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all duration-200 dark:bg-surface-800 dark:border-surface-600 dark:text-surface-100 dark:placeholder:text-surface-500 dark:shadow-none;
+}
+
+@utility input-field {
+  @apply w-full px-4 py-2.5 rounded-xl border border-surface-300 bg-white text-surface-900 placeholder:text-surface-400 shadow-xs focus:outline-hidden focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all duration-200 dark:bg-surface-800 dark:border-surface-600 dark:text-surface-100 dark:placeholder:text-surface-500 dark:shadow-none;
+}
+
+@utility input-error {
+  @apply border-red-400 focus:ring-red-500/30 focus:border-red-500;
+}
+
+@utility dark {
+  /* 다크 모드에서 date/time picker 아이콘 (캘린더, 시계) 흰색 처리 */
+  :is(&) input[type='date']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+
+  :is(&) input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
+
+  /* 다크 모드에서 select 드롭다운 option 배경/텍스트 */
+  :is(&) select {
+    color-scheme: dark;
+  }
+
+  :is(&) select option {
+    background-color: #1e293b;
+    color: #e2e8f0;
+  }
+}
+
+@utility label {
+  @apply block text-sm font-medium text-surface-700 mb-1.5 dark:text-surface-300;
+}
+
+@utility badge {
+  /* 뱃지 */
+  @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+}
+
+@utility badge-primary {
+  @apply badge bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300;
+}
+
+@utility badge-success {
+  @apply badge bg-accent-100 text-accent-700 dark:bg-accent-900/40 dark:text-accent-300;
+}
+
+@utility badge-warning {
+  @apply badge bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300;
+}
+
+@utility badge-danger {
+  @apply badge bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300;
+}
+
+@utility badge-neutral {
+  @apply badge bg-surface-100 text-surface-600 dark:bg-surface-700 dark:text-surface-400;
+}
+
+@utility sidebar-link {
+  /* 사이드바 */
+  @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-surface-600 hover:bg-primary-50 hover:text-primary-700 transition-all duration-200 dark:text-surface-400 dark:hover:bg-primary-900/30 dark:hover:text-primary-300;
+}
+
+@utility sidebar-link-active {
+  @apply bg-primary-50 text-primary-700 shadow-xs dark:bg-primary-900/30 dark:text-primary-300;
+}
+
+@utility spinner {
+  /* 스피너 */
+  @apply animate-spin rounded-full border-2 border-surface-200 border-t-primary-600 dark:border-surface-700 dark:border-t-primary-400;
+}
+
+@utility notification-dropdown {
+  /* 알림 드롭다운 — 모바일 우선 */
+  position: fixed;
+  top: 56px;
+  left: 16px;
+  right: 16px;
+  max-height: 70vh;
+  overflow-y: auto;
+  @apply bg-white rounded-2xl shadow-glass-lg border border-surface-100 z-50 animate-slide-down dark:bg-surface-800 dark:border-surface-700;
+
+  @media (min-width: 480px) {
+    position: absolute;
+    top: 100%;
+    left: auto;
+    right: 0;
+    margin-top: 0.5rem;
+    width: 20rem;
+    /* w-80 */
+    max-height: 24rem;
+    /* max-h-96 */
+  }
+}
+
+@utility text-gradient {
+  @apply bg-clip-text text-transparent bg-linear-to-r from-primary-600 to-primary-400;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
 
 @layer base {
   * {
@@ -33,190 +334,6 @@
   select,
   textarea {
     font-size: 16px;
-  }
-}
-
-@layer components {
-
-  /* Glass morphism 카드 */
-  .glass-card {
-    @apply bg-white backdrop-blur-md border border-surface-200 rounded-2xl shadow-sm dark:bg-surface-800/80 dark:border-surface-700/50;
-  }
-
-  .glass-card-dark {
-    @apply bg-surface-800/80 backdrop-blur-md border border-surface-700/50 rounded-2xl shadow-glass;
-  }
-
-  /* 버튼 베이스 */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium transition-all duration-200 ease-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] dark:focus:ring-offset-surface-900;
-  }
-
-  .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 shadow-md hover:shadow-lg;
-  }
-
-  .btn-secondary {
-    @apply btn bg-surface-50 text-surface-700 hover:bg-surface-100 focus:ring-surface-400 border border-surface-300 shadow-sm dark:bg-surface-700 dark:text-surface-200 dark:hover:bg-surface-600 dark:border-surface-600;
-  }
-
-  .btn-danger {
-    @apply btn bg-red-500 text-white hover:bg-red-600 focus:ring-red-400 shadow-md hover:shadow-lg;
-  }
-
-  .btn-success {
-    @apply btn bg-accent-600 text-white hover:bg-accent-700 focus:ring-accent-500 shadow-md hover:shadow-lg;
-  }
-
-  .btn-ghost {
-    @apply btn text-surface-600 hover:bg-surface-100 hover:text-surface-900 dark:text-surface-400 dark:hover:bg-surface-800 dark:hover:text-surface-100;
-  }
-
-  /* Soft 버튼 — 다크 모드 자동 적용 */
-  .btn-soft-primary {
-    @apply btn bg-primary-50 text-primary-600 hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50;
-  }
-
-  .btn-soft-blue {
-    @apply btn bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400 dark:hover:bg-blue-900/50;
-  }
-
-  .btn-soft-amber {
-    @apply btn bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400 dark:hover:bg-amber-900/50;
-  }
-
-  .btn-soft-red {
-    @apply btn bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50;
-  }
-
-  .btn-sm {
-    @apply text-sm px-3 py-1.5 rounded-lg;
-    min-height: 44px;
-    /* 모바일 접근성: 최소 터치 타겟 */
-  }
-
-  @media (min-width: 640px) {
-    .btn-sm {
-      min-height: auto;
-    }
-  }
-
-  .btn-lg {
-    @apply text-lg px-6 py-3 rounded-xl;
-  }
-
-  .btn-icon {
-    @apply btn p-2.5 rounded-xl;
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* 입력 필드 */
-  .input,
-  .input-field {
-    @apply w-full px-4 py-2.5 rounded-xl border border-surface-300 bg-white text-surface-900 placeholder:text-surface-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all duration-200 dark:bg-surface-800 dark:border-surface-600 dark:text-surface-100 dark:placeholder:text-surface-500 dark:shadow-none;
-  }
-
-  .input-error {
-    @apply border-red-400 focus:ring-red-500/30 focus:border-red-500;
-  }
-
-  /* 다크 모드에서 date/time picker 아이콘 (캘린더, 시계) 흰색 처리 */
-  :is(.dark) input[type="date"]::-webkit-calendar-picker-indicator,
-  :is(.dark) input[type="time"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-  }
-
-  /* 다크 모드에서 select 드롭다운 option 배경/텍스트 */
-  :is(.dark) select {
-    color-scheme: dark;
-  }
-
-  :is(.dark) select option {
-    background-color: #1e293b;
-    color: #e2e8f0;
-  }
-
-  .label {
-    @apply block text-sm font-medium text-surface-700 mb-1.5 dark:text-surface-300;
-  }
-
-  /* 뱃지 */
-  .badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
-  }
-
-  .badge-primary {
-    @apply badge bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300;
-  }
-
-  .badge-success {
-    @apply badge bg-accent-100 text-accent-700 dark:bg-accent-900/40 dark:text-accent-300;
-  }
-
-  .badge-warning {
-    @apply badge bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300;
-  }
-
-  .badge-danger {
-    @apply badge bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300;
-  }
-
-  .badge-neutral {
-    @apply badge bg-surface-100 text-surface-600 dark:bg-surface-700 dark:text-surface-400;
-  }
-
-  /* 사이드바 */
-  .sidebar-link {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-surface-600 hover:bg-primary-50 hover:text-primary-700 transition-all duration-200 dark:text-surface-400 dark:hover:bg-primary-900/30 dark:hover:text-primary-300;
-  }
-
-  .sidebar-link-active {
-    @apply bg-primary-50 text-primary-700 shadow-sm dark:bg-primary-900/30 dark:text-primary-300;
-  }
-
-  /* 스피너 */
-  .spinner {
-    @apply animate-spin rounded-full border-2 border-surface-200 border-t-primary-600 dark:border-surface-700 dark:border-t-primary-400;
-  }
-
-  /* 알림 드롭다운 — 모바일 우선 */
-  .notification-dropdown {
-    position: fixed;
-    top: 56px;
-    left: 16px;
-    right: 16px;
-    max-height: 70vh;
-    overflow-y: auto;
-    @apply bg-white rounded-2xl shadow-glass-lg border border-surface-100 z-50 animate-slide-down dark:bg-surface-800 dark:border-surface-700;
-  }
-
-  @media (min-width: 480px) {
-    .notification-dropdown {
-      position: absolute;
-      top: 100%;
-      left: auto;
-      right: 0;
-      margin-top: 0.5rem;
-      width: 20rem;
-      /* w-80 */
-      max-height: 24rem;
-      /* max-h-96 */
-    }
-  }
-}
-
-@layer utilities {
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-600 to-primary-400;
-  }
-
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-
-  .safe-top {
-    padding-top: env(safe-area-inset-top, 0px);
   }
 }
 
