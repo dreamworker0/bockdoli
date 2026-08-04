@@ -85,10 +85,15 @@ export default function MonthlyRosterPage() {
     // 활성 패턴 로드 + 마지막 근무표 날짜 로드
     useEffect(() => {
         if (!orgId || !teamId) return;
-        getActivePattern(orgId, teamId).then(p => setActivePattern(p));
-        getLastRosterDate(orgId, teamId).then(date => {
-            if (date) setLastRosterEndDate(date);
-        });
+        // 둘 다 부가 정보 — 실패해도 근무표 조회/편집에는 영향이 없으므로 화면을 깨지 않는다
+        getActivePattern(orgId, teamId)
+            .then(p => setActivePattern(p))
+            .catch(err => console.error('활성 패턴 로드 실패:', err));
+        getLastRosterDate(orgId, teamId)
+            .then(date => {
+                if (date) setLastRosterEndDate(date);
+            })
+            .catch(err => console.error('마지막 근무표 날짜 로드 실패:', err));
     }, [orgId, teamId]);
 
     // 월 변경 시 로드

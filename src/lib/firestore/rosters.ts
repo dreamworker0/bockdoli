@@ -94,6 +94,7 @@ export const getLastRosterDate = async (
 ): Promise<string | null> => {
     const colRef = collection(db, 'organizations', orgId, 'teams', teamId, 'rosters');
     // 문서 ID가 'YYYY-MM' 형식이라 사전순 = 시간순 → 최신 1건만 조회
+    // __name__ 내림차순은 자동 인덱스에 없으므로 firestore.indexes.json에 별도 정의 필요
     const snap = await getDocs(query(colRef, orderBy(documentId(), 'desc'), limit(1)));
     if (snap.empty) return null;
     const latestDoc = snap.docs[0];
