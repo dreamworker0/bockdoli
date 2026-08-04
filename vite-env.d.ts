@@ -11,7 +11,8 @@ interface ImportMetaEnv {
     readonly VITE_EMAILJS_TEMPLATE_ID: string;
     readonly VITE_EMAILJS_PUBLIC_KEY: string;
     readonly VITE_SENTRY_DSN: string;
-    readonly VITE_FCM_VAPID_KEY: string;
+    readonly VITE_FIREBASE_VAPID_KEY: string;
+    readonly VITE_RECAPTCHA_SITE_KEY: string;
 }
 
 interface ImportMeta {
