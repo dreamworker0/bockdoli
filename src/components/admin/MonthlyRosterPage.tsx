@@ -8,6 +8,7 @@ import useHolidays from '../../hooks/useHolidays';
 import useOrgSettings from '../../hooks/useOrgSettings';
 import { subscribeEmployeesByTeam, createSharedLink, SHARED_LINK_VALID_DAYS, subscribeTeams, getActivePattern, getLastRosterDate, getRoster } from '../../lib/firestore';
 import { validateRoster } from '../../lib/validators';
+import { captureError } from '../../lib/sentry';
 import MonthPicker from '../common/MonthPicker';
 import CycleGenerateDialog from './CycleGenerateDialog';
 import RosterTable from './roster/RosterTable';
@@ -85,15 +86,16 @@ export default function MonthlyRosterPage() {
     // 활성 패턴 로드 + 마지막 근무표 날짜 로드
     useEffect(() => {
         if (!orgId || !teamId) return;
-        // 둘 다 부가 정보 — 실패해도 근무표 조회/편집에는 영향이 없으므로 화면을 깨지 않는다
+        // 둘 다 부가 정보 — 실패해도 근무표 조회/편집에는 영향이 없으므로 화면을 깨지 않는다.
+        // 단, 조용히 삼키면 원인 파악이 불가능하므로 Sentry에는 계속 보고한다.
         getActivePattern(orgId, teamId)
             .then(p => setActivePattern(p))
-            .catch(err => console.error('활성 패턴 로드 실패:', err));
+            .catch(err => captureError(err, { where: 'MonthlyRosterPage.getActivePattern', orgId, teamId }));
         getLastRosterDate(orgId, teamId)
             .then(date => {
                 if (date) setLastRosterEndDate(date);
             })
-            .catch(err => console.error('마지막 근무표 날짜 로드 실패:', err));
+            .catch(err => captureError(err, { where: 'MonthlyRosterPage.getLastRosterDate', orgId, teamId }));
     }, [orgId, teamId]);
 
     // 월 변경 시 로드
