@@ -7,7 +7,8 @@ on:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # E2E(브라우저 설치 + dev 서버 기동 포함) 추가로 기존 10분에서 상향
+    timeout-minutes: 20
 
     # Firebase 웹 설정 (클라이언트 공개 값) — 빌드·테스트에 필요
     env:
@@ -49,6 +50,24 @@ jobs:
 
       - name: Unit tests
         run: npx vitest run
+
+      # E2E — playwright.config.ts의 webServer가 dev 서버를 자동 기동한다.
+      # projects 미지정이라 기본 chromium만 필요.
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: npm run test:e2e
+
+      # 실패 시에만 스크린샷·트레이스 보존 (config의 screenshot: only-on-failure)
+      - name: Upload E2E artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Security audit (Critical 발견 시 실패)
         run: |
