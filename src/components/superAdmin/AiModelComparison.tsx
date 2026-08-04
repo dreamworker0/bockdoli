@@ -209,7 +209,7 @@ export default function AiModelComparison() {
                 <>
                     {/* 승리 배너 */}
                     {winner && winner !== 'draw' && (
-                        <div className="bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-900/20 rounded-xl p-4 border border-amber-200/50 dark:border-amber-700/50 text-center">
+                        <div className="bg-linear-to-r from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-900/20 rounded-xl p-4 border border-amber-200/50 dark:border-amber-700/50 text-center">
                             <span className="text-2xl">🏆</span>
                             <p className="font-bold text-surface-900 dark:text-surface-100 mt-1">
                                 {winner === 'A' ? comparison.modelA.modelConfig.label : comparison.modelB.modelConfig.label}

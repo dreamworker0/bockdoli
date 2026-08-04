@@ -172,7 +172,7 @@ export default function SuperAdminLayout() {
                         </div>
                         <button
                             onClick={toggleTheme}
-                            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 focus:outline-none ${isDark ? 'bg-primary-600' : 'bg-surface-200'}`}
+                            className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 focus:outline-hidden ${isDark ? 'bg-primary-600' : 'bg-surface-200'}`}
                         >
                             <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 ${isDark ? 'translate-x-6' : 'translate-x-1'}`} />
                         </button>

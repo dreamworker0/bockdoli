@@ -102,7 +102,7 @@ export default function MonthPicker({ year, month, onChange }: MonthPickerProps)
             {open && createPortal(
                 <div
                     ref={popupRef}
-                    className="fixed z-[9999] bg-white dark:bg-surface-800 rounded-xl shadow-xl border border-surface-200 dark:border-surface-700 p-3 w-64 animate-fade-in"
+                    className="fixed z-9999 bg-white dark:bg-surface-800 rounded-xl shadow-xl border border-surface-200 dark:border-surface-700 p-3 w-64 animate-fade-in"
                     style={{ top: pos.top, left: pos.left }}
                 >
                     {/* 년도 네비게이터 */}

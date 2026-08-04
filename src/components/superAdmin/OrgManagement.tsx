@@ -254,21 +254,21 @@ export default function OrgManagement() {
                 <button
                     onClick={() => setActiveTab('active')}
                     className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all
-                        ${activeTab === 'active' ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
+                        ${activeTab === 'active' ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-xs' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
                 >
                     활성 기관 ({activeOrgs.length})
                 </button>
                 <button
                     onClick={() => setActiveTab('inactive')}
                     className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all
-                        ${activeTab === 'inactive' ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
+                        ${activeTab === 'inactive' ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-xs' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
                 >
                     미활성 기관 ({inactiveOrgs.length})
                 </button>
                 <button
                     onClick={() => setActiveTab('deleted')}
                     className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all
-                        ${activeTab === 'deleted' ? 'bg-white dark:bg-surface-700 text-red-600 dark:text-red-400 shadow-sm' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
+                        ${activeTab === 'deleted' ? 'bg-white dark:bg-surface-700 text-red-600 dark:text-red-400 shadow-xs' : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'}`}
                 >
                     삭제된 기관 ({deletedOrgs.length})
                 </button>

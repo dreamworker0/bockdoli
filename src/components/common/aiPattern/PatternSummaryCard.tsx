@@ -30,7 +30,7 @@ export default function PatternSummaryCard({ summary, compact = false }: Props) 
     );
 
     return (
-        <div className={`bg-gradient-to-br from-primary-50 to-violet-50 dark:from-primary-900/20 dark:to-violet-900/20 rounded-xl border border-primary-200/50 dark:border-primary-700/50 ${compact ? 'p-3' : 'p-4'}`}>
+        <div className={`bg-linear-to-br from-primary-50 to-violet-50 dark:from-primary-900/20 dark:to-violet-900/20 rounded-xl border border-primary-200/50 dark:border-primary-700/50 ${compact ? 'p-3' : 'p-4'}`}>
             {/* 헤더 — 패턴 이름 + 주기 + 주당시간 */}
             {compact ? (
                 <>

@@ -57,13 +57,13 @@ export default function OrgCard({
                             </svg>
                         </div>
                         <div className="flex flex-wrap gap-3 text-sm text-surface-500 dark:text-surface-400">
-                            <span>기관ID: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded text-surface-700 dark:text-surface-300 font-mono text-xs">{org.id}</code></span>
+                            <span>기관ID: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-sm text-surface-700 dark:text-surface-300 font-mono text-xs">{org.id}</code></span>
                             <span>•</span>
                             <span>고유번호: {org.uniqueNumber}</span>
                             <span>•</span>
                             <span>직원 {visibleMembers.length}명</span>
                             <span>•</span>
-                            <span>초대코드: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded text-primary-700 dark:text-primary-300 font-mono text-xs">{org.inviteCode}</code></span>
+                            <span>초대코드: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-sm text-primary-700 dark:text-primary-300 font-mono text-xs">{org.inviteCode}</code></span>
                             {formatTimestampFull(org.approvedAt) && (
                                 <>
                                     <span>•</span>
@@ -147,7 +147,7 @@ export default function OrgCard({
                                                         value={member.role || 'employee'}
                                                         onChange={(e) => onRoleChange(member, org.id, e.target.value as UserRole)}
                                                         disabled={changingRole === member.id}
-                                                        className={`text-xs border border-surface-200 dark:border-surface-600 rounded-lg px-2 py-1 bg-white dark:bg-surface-800 text-surface-600 dark:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 cursor-pointer transition-colors ${changingRole === member.id ? 'opacity-50' : ''}`}
+                                                        className={`text-xs border border-surface-200 dark:border-surface-600 rounded-lg px-2 py-1 bg-white dark:bg-surface-800 text-surface-600 dark:text-surface-400 focus:outline-hidden focus:ring-2 focus:ring-primary-500/30 cursor-pointer transition-colors ${changingRole === member.id ? 'opacity-50' : ''}`}
                                                     >
                                                         <option value="admin">기관관리자</option>
                                                         <option value="employee">직원</option>

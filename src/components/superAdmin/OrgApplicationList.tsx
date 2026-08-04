@@ -247,7 +247,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                 <button
                     onClick={() => setTab('pending')}
                     className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${tab === 'pending'
-                        ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-sm'
+                        ? 'bg-white dark:bg-surface-700 text-surface-900 dark:text-surface-100 shadow-xs'
                         : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'
                         }`}
                 >
@@ -260,7 +260,7 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
                 <button
                     onClick={() => setTab('rejected')}
                     className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all ${tab === 'rejected'
-                        ? 'bg-white dark:bg-surface-700 text-red-600 dark:text-red-400 shadow-sm'
+                        ? 'bg-white dark:bg-surface-700 text-red-600 dark:text-red-400 shadow-xs'
                         : 'text-surface-500 dark:text-surface-400 hover:text-surface-700 dark:text-surface-300'
                         }`}
                 >

@@ -438,7 +438,7 @@ export default function EmployeeManager() {
                         type="checkbox"
                         checked={showInactive}
                         onChange={e => setShowInactive(e.target.checked)}
-                        className="rounded"
+                        className="rounded-sm"
                     />
                     비활성 포함
                 </label>

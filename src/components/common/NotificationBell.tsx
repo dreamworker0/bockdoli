@@ -113,10 +113,10 @@ export default function NotificationBell() {
                                             } hover:bg-surface-50 dark:hover:bg-surface-700`}
                                     >
                                         <div className="flex items-start gap-2">
-                                            <span className="text-base mt-0.5 flex-shrink-0">{icon}</span>
+                                            <span className="text-base mt-0.5 shrink-0">{icon}</span>
                                             <div className="min-w-0 flex-1">
                                                 <p className="text-sm font-medium text-surface-800 dark:text-surface-200">{n.title}</p>
-                                                <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5 break-words">{n.message}</p>
+                                                <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5 wrap-break-word">{n.message}</p>
                                             </div>
                                         </div>
                                     </div>

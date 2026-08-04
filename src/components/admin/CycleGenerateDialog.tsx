@@ -172,7 +172,7 @@ export default function CycleGenerateDialog({
                                 <span className="text-xs text-primary-600 dark:text-primary-400">생성 월:</span>
                                 <div className="flex flex-wrap gap-1 mt-1">
                                     {affectedMonths.map(m => (
-                                        <span key={m} className="inline-flex px-2 py-0.5 bg-primary-200 dark:bg-primary-800 text-primary-800 dark:text-primary-200 rounded text-xs font-medium">
+                                        <span key={m} className="inline-flex px-2 py-0.5 bg-primary-200 dark:bg-primary-800 text-primary-800 dark:text-primary-200 rounded-sm text-xs font-medium">
                                             {m}
                                         </span>
                                     ))}

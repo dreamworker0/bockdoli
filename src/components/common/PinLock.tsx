@@ -73,7 +73,7 @@ export default function PinLock() {
     // PIN 확인 또는 설정 중
     if (locked || mode === 'set') {
         return (
-            <div className="fixed inset-0 z-[9999] bg-surface-950/95 flex items-center justify-center p-4">
+            <div className="fixed inset-0 z-9999 bg-surface-950/95 flex items-center justify-center p-4">
                 <div className="glass-card p-8 max-w-xs w-full text-center space-y-5">
                     <div className="text-5xl">🔐</div>
                     <h2 className="text-lg font-bold text-surface-900 dark:text-surface-100">

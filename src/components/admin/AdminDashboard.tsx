@@ -145,9 +145,9 @@ export default function AdminDashboard() {
                                                     <td className="py-2 px-2 text-right font-mono text-surface-700 dark:text-surface-300">{settlement.totalWorkDays}일</td>
                                                     <td className="py-2 pl-2 text-center">
                                                         {isOvertime ? (
-                                                            <span className="text-xs px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">초과</span>
+                                                            <span className="text-xs px-1.5 py-0.5 rounded-sm bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">초과</span>
                                                         ) : (
-                                                            <span className="text-xs px-1.5 py-0.5 rounded bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400">정상</span>
+                                                            <span className="text-xs px-1.5 py-0.5 rounded-sm bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400">정상</span>
                                                         )}
                                                     </td>
                                                 </tr>

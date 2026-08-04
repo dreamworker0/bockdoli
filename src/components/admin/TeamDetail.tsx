@@ -231,7 +231,7 @@ export default function TeamDetail() {
                         <div className="flex flex-wrap gap-2 mt-3 pt-2 border-t border-surface-200 dark:border-surface-700">
                             {shiftTypes.filter(s => !['비', '휴'].includes(s.code)).map(st => (
                                 <div key={st.id} className="flex items-center gap-1">
-                                    <span className={`w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center ${getCodeColor(st.code)}`}>{st.code}</span>
+                                    <span className={`w-5 h-5 rounded-sm text-[10px] font-bold flex items-center justify-center ${getCodeColor(st.code)}`}>{st.code}</span>
                                     <span className="text-[10px] text-surface-500">{st.name}</span>
                                 </div>
                             ))}

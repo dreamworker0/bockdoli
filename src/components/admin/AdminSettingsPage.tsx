@@ -355,7 +355,7 @@ function SettingRow({ label, description, children }: {
                 <p className="font-medium text-surface-900 dark:text-surface-100 text-sm">{label}</p>
                 <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5">{description}</p>
             </div>
-            <div className="flex-shrink-0">{children}</div>
+            <div className="shrink-0">{children}</div>
         </div>
     );
 }

@@ -170,7 +170,7 @@ export default function OvertimeRequestForm() {
                                 d.setDate(d.getDate() - 1);
                                 if (d.toISOString().slice(0, 10) >= today) setDate(d.toISOString().slice(0, 10));
                             }}
-                            className="btn-icon flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="btn-icon shrink-0 disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
@@ -184,7 +184,7 @@ export default function OvertimeRequestForm() {
                                 d.setDate(d.getDate() + 1);
                                 setDate(d.toISOString().slice(0, 10));
                             }}
-                            className="btn-icon flex-shrink-0"
+                            className="btn-icon shrink-0"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
@@ -282,14 +282,14 @@ export default function OvertimeRequestForm() {
 
                 {/* 실시간 시간 미리보기 */}
                 {timePreview && (
-                    <div className="rounded-xl p-4 bg-gradient-to-r from-indigo-500/10 to-purple-500/10 dark:from-indigo-400/10 dark:to-purple-400/10 border border-indigo-500/20 dark:border-indigo-400/20">
+                    <div className="rounded-xl p-4 bg-linear-to-r from-indigo-500/10 to-purple-500/10 dark:from-indigo-400/10 dark:to-purple-400/10 border border-indigo-500/20 dark:border-indigo-400/20">
                         <div className="text-xs font-medium text-indigo-600 dark:text-indigo-400 mb-2">📐 예상 근무 시간</div>
                         <div className="flex items-center gap-3">
                             {/* 기존 근무 */}
                             <div className="text-sm text-surface-500 dark:text-surface-400 line-through">
                                 {timePreview.originalStart} ~ {timePreview.originalEnd}
                             </div>
-                            <svg className="w-4 h-4 text-indigo-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                            <svg className="w-4 h-4 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                             </svg>
                             {/* 변경 후 */}

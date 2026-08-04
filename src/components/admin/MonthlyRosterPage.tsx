@@ -278,7 +278,7 @@ export default function MonthlyRosterPage() {
 
             {shareUrl && (
                 <div className="glass-card p-3 flex items-center gap-2 text-sm">
-                    <svg className="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+                    <svg className="w-4 h-4 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
                     <span className="text-surface-600 dark:text-surface-300 truncate">{shareUrl}</span>
                     <span className="text-xs text-surface-400 dark:text-surface-500 whitespace-nowrap">{SHARED_LINK_VALID_DAYS}일 유효 · 이후 수정 미반영</span>
                     <button onClick={() => { navigator.clipboard.writeText(shareUrl); }} className="btn-icon text-xs" aria-label="링크 복사">복사</button>
@@ -328,15 +328,15 @@ export default function MonthlyRosterPage() {
             {roster && (
                 <div className="flex flex-wrap gap-4 text-xs text-surface-500 dark:text-surface-400">
                     <span className="flex items-center gap-1">
-                        <span className="w-4 h-4 rounded bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800" />
+                        <span className="w-4 h-4 rounded-sm bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800" />
                         공휴일/일요일
                     </span>
                     <span className="flex items-center gap-1">
-                        <span className="w-4 h-4 rounded bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800" />
+                        <span className="w-4 h-4 rounded-sm bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800" />
                         토요일
                     </span>
                     <span className="flex items-center gap-1">
-                        <span className="w-4 h-4 rounded bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700" />
+                        <span className="w-4 h-4 rounded-sm bg-amber-100 dark:bg-amber-900/40 border border-amber-300 dark:border-amber-700" />
                         수동 변경됨
                     </span>
                     <span className="flex items-center gap-1">
@@ -348,7 +348,7 @@ export default function MonthlyRosterPage() {
                         권장 위반
                     </span>
                     <span className="flex items-center gap-1">
-                        <span className="w-4 h-4 rounded bg-purple-50 dark:bg-purple-900/20 border border-purple-300 dark:border-purple-700" />
+                        <span className="w-4 h-4 rounded-sm bg-purple-50 dark:bg-purple-900/20 border border-purple-300 dark:border-purple-700" />
                         시간 가감
                     </span>
                 </div>

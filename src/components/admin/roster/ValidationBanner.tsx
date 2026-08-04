@@ -57,7 +57,7 @@ export default function ValidationBanner({ results, employees, expanded, onToggl
                                     'text-blue-700 dark:text-blue-300'
                                 }`}
                         >
-                            <span className="flex-shrink-0">
+                            <span className="shrink-0">
                                 {r.level === 'error' ? '⚠️' : r.level === 'warning' ? '⚡' : '💡'}
                             </span>
                             <span>

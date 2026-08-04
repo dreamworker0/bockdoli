@@ -4,7 +4,7 @@ export default function TermsPage() {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-surface-50 to-primary-50 py-8 px-4">
+        <div className="min-h-screen bg-linear-to-br from-surface-50 to-primary-50 py-8 px-4">
             <div className="w-full max-w-2xl mx-auto animate-fade-in">
                 {/* 뒤로가기 */}
                 <button
