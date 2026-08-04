@@ -5,14 +5,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 import { getStorage } from 'firebase/storage';
 import type { Messaging } from 'firebase/messaging';
 // firebase/messaging은 getMessagingInstance()에서 동적 import (번들 최적화)
-
-// 환경변수 값 정제 — 붙여넣기 과정에서 값 앞뒤에 섞이는 BOM(U+FEFF)·공백을 제거한다.
-// (오염된 .env / GitHub Secret으로도 안전. BOM이 API 키에 붙으면 auth 전체가 깨진다.)
-export const cleanEnv = (v: unknown): string | undefined => {
-    if (typeof v !== 'string') return undefined;
-    // trim()은 ECMAScript WhiteSpace(U+FEFF/BOM 포함)를 앞뒤에서 제거한다.
-    return v.trim() || undefined;
-};
+import { cleanEnv } from './env';
 
 const firebaseConfig = {
     apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY),

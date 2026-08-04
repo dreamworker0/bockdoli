@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getToken, onMessage } from 'firebase/messaging';
 import { getMessagingInstance } from '../lib/firebase';
+import { cleanEnv } from '../lib/env';
 import { updateUser } from '../lib/firestore';
 import { useAuth } from './useAuth';
 import { useToast } from './useToast';
 
-const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+const VAPID_KEY = cleanEnv(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
 // iOS Safari 등 Notification API가 없는 환경에서 안전하게 접근하기 위한 헬퍼
 function getNotificationAPI() {
