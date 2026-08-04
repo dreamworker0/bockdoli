@@ -22,8 +22,9 @@ console.log('✅ favicon-32x32.png generated');
 await sharp(svg).resize(180, 180).png().toFile(join(publicDir, 'apple-touch-icon.png'));
 console.log('✅ apple-touch-icon.png generated');
 
-for (const size of [180, 192, 512] as const) {
-    const output = size === 180 ? 'icon-180.png' : `icon-${size}.png`;
+// 180은 /apple-touch-icon.png로만 배포한다 (icons/icon-180.png은 동일 바이트 중복이라 제거)
+for (const size of [192, 512] as const) {
+    const output = `icon-${size}.png`;
     await sharp(svg).resize(size, size).png().toFile(join(iconsDir, output));
     console.log(`✅ ${output} generated`);
 }

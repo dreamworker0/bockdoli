@@ -8,11 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
+      // og-image.png은 제외 — SNS 크롤러가 서버에서 가져가는 자산이라 앱이 렌더하지 않는다
       includeAssets: [
         'favicon.svg',
         'favicon-32x32.png',
         'apple-touch-icon.png',
-        'og-image.png',
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/icon-maskable-512.png',
@@ -22,6 +22,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/__\/auth\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webp}'],
+        // globPatterns의 **/*.png가 잡아가므로 명시적으로 배제해야 프리캐시에서 빠진다
+        globIgnores: ['og-image.png'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.(?:gstatic|googleapis)\.com\/.*/i,
