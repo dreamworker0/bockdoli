@@ -53,7 +53,7 @@ src/
 │   ├── aiPatternGenerator.ts ← AI 패턴 생성 진입점
 │   ├── aiModelComparison.ts ← AI 모델 비교
 │   ├── shiftColorUtils.ts ← 근무종류 색상 유틸
-│   ├── emailService.ts ← EmailJS 연동
+│   ├── env.ts          ← 환경변수 정제(BOM 제거)
 │   ├── sentry.ts       ← Sentry 초기화
 │   └── lazyWithRetry.ts← Lazy loading 재시도 유틸
 ├── contexts/           ← React Context (AuthContext 등)

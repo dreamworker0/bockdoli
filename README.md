@@ -88,4 +88,4 @@ Firebase Hosting + Functions (`firebase.json`). `.github/workflows/deploy.yml` /
 
 ## 🔧 기술 스택
 
-React 19 · TypeScript · Vite 7 · Tailwind CSS 3 · Firebase (Auth/Firestore/Storage/Functions/Messaging/AI Logic) · Sentry · EmailJS · Vitest · Playwright
+React 19 · TypeScript · Vite 8 · Tailwind CSS 3 · Firebase (Auth/Firestore/Storage/Functions/Messaging/AI Logic) · Sentry · Vitest · Playwright

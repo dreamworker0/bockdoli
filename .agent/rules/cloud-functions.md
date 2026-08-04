@@ -123,16 +123,21 @@ try {
 
 ## 5. 환경변수
 
+전체 목록과 각 변수의 용도·폴백 동작은 `functions/.env.example`에 있다.
+
 ```bash
-# functions/.env (배포 시 자동 적용)
-GEMINI_API_KEY=...
-GMAIL_USER=...
-GMAIL_APP_PASSWORD=...
-EMAILJS_SERVICE_ID=...
-EMAILJS_TEMPLATE_ID=...
-EMAILJS_PUBLIC_KEY=...
-EMAILJS_PRIVATE_KEY=...
+# functions/.env (배포 시 자동 적용) — 템플릿: functions/.env.example
+GEMINI_API_KEY=...        # 기관 서류 AI 분석
+GMAIL_USER=...            # 승인·반려 메일 SMTP
+GMAIL_APP_PASSWORD=...    # 앱 비밀번호(16자)
+ADMIN_EMAIL=...           # 신규 신청 알림 수신
+APP_URL=...               # 메일 본문 링크
+HOLIDAY_API_KEY=...       # 공공데이터포털 특일정보
+ALIMTALK_PROXY_URL=...    # 카카오 알림톡 프록시
+ALIMTALK_PROXY_TOKEN=...  # 프록시 인증 토큰
 ```
+
+`GCLOUD_PROJECT`·`GCP_PROJECT`는 런타임이 주입하므로 `.env`에 넣지 않는다.
 
 ```js
 // 사용
