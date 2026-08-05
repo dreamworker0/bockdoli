@@ -11,24 +11,31 @@ export default function SuperAdminManager() {
     const { showToast } = useToast();
     const { confirm } = useConfirm();
     const [admins, setAdmins] = useState<UserData[]>([]);
-    const [loading, setLoading] = useState(true);
     const [email, setEmail] = useState('');
     const [adding, setAdding] = useState(false);
 
-    const load = useCallback(async () => {
-        setLoading(true);
-        try {
-            const list = await getSuperAdmins();
-            setAdmins(list);
-        } catch (e) {
-            showToast('목록을 불러오지 못했습니다: ' + getErrorMessage(e), 'error');
-        } finally {
-            setLoading(false);
-        }
-    }, [showToast]);
+    // 로딩은 요청 틱과 완료 틱의 비교로 파생한다 — effect에서 동기 setState를 하지 않는다
+    const [reloadTick, setReloadTick] = useState(0);
+    const [loadedTick, setLoadedTick] = useState(-1);
+    const loading = loadedTick !== reloadTick;
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
-    useEffect(() => { load(); }, [load]);
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const list = await getSuperAdmins();
+                if (!cancelled) setAdmins(list);
+            } catch (e) {
+                if (!cancelled) showToast('목록을 불러오지 못했습니다: ' + getErrorMessage(e), 'error');
+            } finally {
+                if (!cancelled) setLoadedTick(reloadTick);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [reloadTick, showToast]);
+
+    /** 목록 재조회 — 토큰을 바꿔 위 effect를 다시 돌린다 */
+    const load = useCallback(() => { setReloadTick(t => t + 1); }, []);
 
     const handleAdd = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();

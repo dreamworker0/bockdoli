@@ -41,7 +41,10 @@ function DeletedOrgCard({ org, isDeleting, onRestore, onPermanentDelete }: Delet
 export default function OrgManagement() {
     const [organizations, setOrganizations] = useState<OrgDetail[]>([]);
     const [deletedOrgs, setDeletedOrgs] = useState<OrgDetail[]>([]);
-    const [loading, setLoading] = useState(true);
+    // 로딩은 요청 틱과 완료 틱 비교로 파생 — effect에서 동기 setState를 하지 않는다
+    const [reloadTick, setReloadTick] = useState(0);
+    const [loadedTick, setLoadedTick] = useState(-1);
+    const loading = loadedTick !== reloadTick;
     const [membersMap, setMembersMap] = useState<Record<string, UserData[]>>({});
     const [expandedOrg, setExpandedOrg] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -53,7 +56,6 @@ export default function OrgManagement() {
     const { confirm } = useConfirm();
 
     const fetchOrganizations = async () => {
-        setLoading(true);
         try {
             const [orgs, deleted] = await Promise.all([
                 getApprovedOrganizations(),
@@ -75,22 +77,27 @@ export default function OrgManagement() {
             setMembersMap(mMap);
         } catch (err) {
             console.error('기관 목록 로드 실패:', err);
-        } finally {
-            setLoading(false);
         }
     };
 
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
-        fetchOrganizations();
-    }, []);
+        let cancelled = false;
+        (async () => {
+            await fetchOrganizations();
+            if (!cancelled) setLoadedTick(reloadTick);
+        })();
+        return () => { cancelled = true; };
+    }, [reloadTick]);
+
+    /** 목록 재조회 — 스피너를 다시 띄우며 위 effect를 재실행한다 */
+    const reload = () => { setReloadTick(t => t + 1); };
 
     const handleDelete = async (org: OrgDetail) => {
         if (!(await confirm({ title: '기관 삭제', message: `${org.name} 기관을 삭제하시겠습니까?\n\n• 30일 내 복구 가능합니다.\n• 소속 직원은 기능 접근이 차단됩니다.`, confirmColor: 'danger', confirmText: '삭제' }))) return;
         try {
             await deleteOrganization(org.id);
             showToast('기관이 삭제되었습니다. 30일 내 복구 가능합니다.', 'success');
-            await fetchOrganizations();
+            reload();
         } catch (err) {
             console.error('삭제 실패:', err);
             showToast('삭제에 실패했습니다.', 'error');
@@ -102,7 +109,7 @@ export default function OrgManagement() {
         try {
             await restoreOrganization(org.id);
             showToast('기관이 복구되었습니다.', 'success');
-            await fetchOrganizations();
+            reload();
         } catch (err) {
             console.error('복구 실패:', err);
             showToast('복구에 실패했습니다.', 'error');
@@ -116,7 +123,7 @@ export default function OrgManagement() {
         try {
             await permanentDeleteOrganization(org.id);
             showToast('기관이 영구 삭제되었습니다.', 'success');
-            await fetchOrganizations();
+            reload();
         } catch (err) {
             console.error('영구 삭제 실패:', err);
             showToast('영구 삭제에 실패했습니다.', 'error');
