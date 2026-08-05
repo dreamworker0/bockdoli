@@ -1,5 +1,4 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
-import { captureError } from '../../lib/sentry';
 
 interface Props {
     children: ReactNode;
@@ -21,7 +20,13 @@ export default class ErrorBoundary extends Component<Props, State> {
     }
 
     componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        captureError(error, { componentStack: errorInfo?.componentStack });
+        console.error(error);
+        // lib/sentry를 정적 import하면 @sentry/react(83KB)가 초기 청크로 끌려온다.
+        // ErrorBoundary는 main.tsx에서 정적으로 로드되므로 여기서만 동적 import한다.
+        // (main.tsx도 initSentry를 동적 import하므로 대개 이미 로드·초기화된 상태다)
+        import('../../lib/sentry')
+            .then(m => m.captureError(error, { componentStack: errorInfo?.componentStack }))
+            .catch(() => { /* SDK 로딩 실패 시 위 console.error 기록만 유지 */ });
     }
 
     handleReset = () => {
