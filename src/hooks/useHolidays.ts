@@ -14,35 +14,62 @@ import {
 import type { Holiday } from '../lib/firestore/holidays';
 import { formatYearMonth } from '../lib/dateUtils';
 
+// 참조 안정화용 빈 배열 — 매 렌더 새 배열을 만들면 아래 useMemo 의존성이 흔들린다
+const EMPTY_HOLIDAYS: Holiday[] = [];
+const EMPTY_CUSTOM: (Holiday & { id: string })[] = [];
+
 export default function useHolidays(year: number) {
     const { userData } = useAuth();
     const { showToast } = useToast();
     const { confirm } = useConfirm();
     const orgId = userData?.organizationId;
 
-    const [holidays, setHolidays] = useState<Holiday[]>([]);
-    const [customHolidays, setCustomHolidays] = useState<(Holiday & { id: string })[]>([]);
-    const [loading, setLoading] = useState(true);
+    // 로딩 상태를 setState로 관리하지 않고 요청 토큰 비교로 파생한다.
+    // effect에서 동기 setState를 하지 않으므로 캐스케이드 렌더가 없고,
+    // 응답 경합(오래된 응답이 최신 데이터를 덮어쓰는 문제)도 취소 가드로 막는다.
+    const [reloadTick, setReloadTick] = useState(0);
+    const token = `${year}|${orgId ?? ''}|${reloadTick}`;
+    const [loaded, setLoaded] = useState<{
+        token: string;
+        holidays: Holiday[];
+        custom: (Holiday & { id: string })[];
+    } | null>(null);
+    const loading = loaded?.token !== token;
 
-    /** 전체 로드 (API 캐시 + 커스텀) */
-    const load = useCallback(async () => {
-        setLoading(true);
-        try {
-            const apiHolidays = await fetchAndCacheHolidays(year);
-            setHolidays(apiHolidays);
-            if (orgId) {
-                const custom = await getCustomHolidays(orgId);
-                setCustomHolidays(custom);
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const apiHolidays = await fetchAndCacheHolidays(year);
+                const fetchedCustom = orgId ? await getCustomHolidays(orgId) : null;
+                if (cancelled) return;
+                setLoaded(prev => ({
+                    token,
+                    holidays: apiHolidays,
+                    // orgId가 없으면 기존 커스텀 목록을 유지한다 (기존 동작과 동일)
+                    custom: fetchedCustom ?? prev?.custom ?? [],
+                }));
+            } catch (err) {
+                console.error('공휴일 로드 실패:', err);
+                if (cancelled) return;
+                // 실패 시에도 로딩은 끝내되 이전 데이터는 보존한다 (기존 동작과 동일)
+                setLoaded(prev => ({
+                    token,
+                    holidays: prev?.holidays ?? [],
+                    custom: prev?.custom ?? [],
+                }));
             }
-        } catch (err) {
-            console.error('공휴일 로드 실패:', err);
-        } finally {
-            setLoading(false);
-        }
-    }, [year, orgId]);
+        })();
+        return () => { cancelled = true; };
+    }, [token, year, orgId]);
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
-    useEffect(() => { load(); }, [load]);
+    const holidays = loaded?.holidays ?? EMPTY_HOLIDAYS;
+    const customHolidays = loaded?.custom ?? EMPTY_CUSTOM;
+
+    /** 강제 재로드 — 토큰을 바꿔 위 effect를 다시 돌린다 */
+    const load = useCallback(async () => {
+        setReloadTick(t => t + 1);
+    }, []);
 
     /** 모든 공휴일 (API + 커스텀) */
     const allHolidays: Holiday[] = useMemo(() => [
