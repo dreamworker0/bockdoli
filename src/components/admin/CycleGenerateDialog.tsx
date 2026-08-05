@@ -2,7 +2,7 @@
  * CycleGenerateDialog.tsx
  * 주기(LCM cycle) 단위 근무표 생성 다이얼로그
  */
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { analyzePatternCycle } from '../../lib/patternCycleAnalysis';
 import { formatDateISO } from '../../lib/dateUtils';
 import type { Pattern, Employee, ShiftType } from '../../types';
@@ -26,10 +26,14 @@ export default function CycleGenerateDialog({
     const [startDate, setStartDate] = useState(defaultStart);
     const [cycleCount, setCycleCount] = useState(1);
 
-    // lastRosterEndDate가 비동기로 로드되면 시작일 업데이트
-    useEffect(() => {
-        if (lastRosterEndDate) setStartDate(lastRosterEndDate);
-    }, [lastRosterEndDate]);
+    // lastRosterEndDate가 비동기로 로드되면 시작일 업데이트.
+    // effect에서 setState하면 캐스케이드 렌더가 되므로, React가 권장하는
+    // "이전 prop 값을 state로 들고 렌더 중 조정" 패턴을 쓴다.
+    const [prevEndDate, setPrevEndDate] = useState(lastRosterEndDate);
+    if (lastRosterEndDate && lastRosterEndDate !== prevEndDate) {
+        setPrevEndDate(lastRosterEndDate);
+        setStartDate(lastRosterEndDate);
+    }
 
     // 주기 분석
     const cycleInfo = useMemo(() => {

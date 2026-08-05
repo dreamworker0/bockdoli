@@ -10,14 +10,16 @@ const WEEK_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 export default function SharedRosterView() {
     const { token } = useParams<{ token: string }>();
     const [link, setLink] = useState<SharedLink | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    // 토큰 부재는 렌더 시점에 이미 확정된 조건이므로 effect에서 setState하지 않고
+    // 초기값으로 표현한다 (react-hooks/set-state-in-effect 회피)
+    const [loading, setLoading] = useState(!!token);
+    const [error, setError] = useState(token ? '' : '잘못된 링크입니다.');
 
     const { getMonthDays } = useHolidays(link?.year ?? new Date().getFullYear());
     const holidayDays = new Set(link ? getMonthDays(link.month) : []);
 
     useEffect(() => {
-        if (!token) { setError('잘못된 링크입니다.'); setLoading(false); return; }
+        if (!token) return; // 에러·로딩 상태는 위 초기값에서 이미 처리됨
 
         (async () => {
             try {
