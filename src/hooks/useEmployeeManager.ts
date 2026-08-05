@@ -26,7 +26,10 @@ export default function useEmployeeManager() {
     const { confirm } = useConfirm();
     const [employees, setEmployees] = useState<OrgMember[]>([]);
     const [organization, setOrganization] = useState<Organization | null>(null);
-    const [loading, setLoading] = useState(true);
+    // 로딩은 "로드를 마친 orgId"와 현재 orgId 비교로 파생 — effect에서 동기 setState를
+    // 하지 않는다. orgId가 없으면 기존과 동일하게 로딩 상태를 유지한다.
+    // 핸들러의 await fetchData()는 그대로 둔다(완료를 기다리는 로직이 있어 의미를 보존).
+    const [loadedFor, setLoadedFor] = useState<string | null>(null);
     const [showAddForm, setShowAddForm] = useState(false);
     const [newEmployee, setNewEmployee] = useState({ name: '', email: '' });
     const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
@@ -36,10 +39,10 @@ export default function useEmployeeManager() {
     const [searchQuery, setSearchQuery] = useState('');
 
     const orgId = userData?.organizationId;
+    const loading = !orgId || loadedFor !== orgId;
 
     const fetchData = async () => {
         if (!orgId) return;
-        setLoading(true);
         try {
             const [members, org] = await Promise.all([
                 getOrganizationMembers(orgId),
@@ -57,14 +60,18 @@ export default function useEmployeeManager() {
             setOrganization(org as Organization | null);
         } catch (err) {
             console.error('데이터 로드 실패:', err);
-        } finally {
-            setLoading(false);
         }
     };
 
     /* eslint-disable react-hooks/exhaustive-deps */
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
-    useEffect(() => { fetchData(); }, [orgId]);
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            await fetchData();
+            if (!cancelled && orgId) setLoadedFor(orgId);
+        })();
+        return () => { cancelled = true; };
+    }, [orgId]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
     const handleAddEmployee = async (e: { preventDefault: () => void }) => {
