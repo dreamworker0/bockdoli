@@ -3,7 +3,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('../../lib/firebase', () => ({ db: {} }));
+vi.mock('../../lib/firebaseDb', () => ({ db: {} }));
 
 import { generateInviteCode } from '../../lib/firestore/organizations';
 import { INVITE_CODE_LENGTH, INVITE_CODE_CHARS } from '../../lib/constants';

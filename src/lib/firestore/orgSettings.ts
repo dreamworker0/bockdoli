@@ -3,7 +3,7 @@
  * 경로: organizations/{orgId}/meta/settings
  */
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import type { OrgSettings } from '../../types';
 import { DEFAULT_ORG_SETTINGS } from '../../types';
 

@@ -6,7 +6,7 @@ import {
     collection, query, where, getDocs,
     serverTimestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 
 // 사용자 조회
 export const getUser = async (uid: string) => {

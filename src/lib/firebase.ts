@@ -1,8 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache, getFirestore, type Firestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 import type { Messaging } from 'firebase/messaging';
 // firebase/messaging은 getMessagingInstance()에서 동적 import (번들 최적화)
 import { cleanEnv } from './env';
@@ -40,57 +38,10 @@ if (recaptchaSiteKey) {
 }
 
 export const auth = getAuth(app);
-
-// Firestore 비동기 assertion 에러를 전역으로 잡아 크래시 방지
-if (typeof window !== 'undefined') {
-    window.addEventListener('error', (event) => {
-        if (event?.message?.includes('INTERNAL ASSERTION FAILED') ||
-            event?.message?.includes('Failed to obtain exclusive access')) {
-            console.warn('Firestore 지속성 에러 억제:', event.message);
-            event.preventDefault();
-            return true;
-        }
-    });
-    window.addEventListener('unhandledrejection', (event) => {
-        const msg = event?.reason?.message || String(event?.reason || '');
-        if (msg.includes('INTERNAL ASSERTION FAILED') ||
-            msg.includes('Failed to obtain exclusive access')) {
-            console.warn('Firestore 지속성 에러 억제:', msg);
-            event.preventDefault();
-        }
-    });
-}
-
-let db: Firestore;
-try {
-    db = initializeFirestore(app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    });
-} catch (err) {
-    const e = err as { code?: string; message?: string };
-    const errMsg = e?.message || '';
-    // 이미 초기화된 경우(PWA 재시작 등) 기존 인스턴스 재사용
-    if (e?.code === 'failed-precondition' || errMsg.includes('already initialized')) {
-        db = getFirestore(app);
-    } else if (errMsg.includes('exclusive access') || errMsg.includes('INTERNAL ASSERTION')) {
-        // IndexedDB 지속성 실패 시 메모리 캐시로 폴백
-        console.warn('IndexedDB 지속성 사용 불가, 메모리 캐시로 전환:', err);
-        try {
-            db = initializeFirestore(app, {
-                localCache: memoryLocalCache(),
-            });
-        } catch {
-            db = getFirestore(app);
-        }
-    } else {
-        console.warn('Firestore 초기화 실패, 기본 설정으로 시도:', err);
-        // 여기서도 실패하면 앱은 어차피 동작 불가 — throw로 조기 실패
-        db = getFirestore(app);
-    }
-}
-export { db };
-export const storage = getStorage(app);
 export const googleProvider = new GoogleAuthProvider();
+
+// db·storage는 firebaseDb.ts로 분리했다 — firebase/firestore(약 529KB)가
+// auth만 필요한 초기 로딩 경로까지 끌려오는 것을 막기 위함이다.
 
 // FCM — 브라우저 지원 시에만 초기화 (동적 import로 번들 최적화)
 let _messaging: Messaging | null = null;

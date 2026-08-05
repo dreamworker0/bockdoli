@@ -7,7 +7,7 @@ import {
     orderBy, serverTimestamp, writeBatch,
     onSnapshot,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import { snapToDoc } from './helpers';
 import { INVITE_CODE_LENGTH, INVITE_CODE_CHARS } from '../constants';
 import type { Organization } from '../../types';

@@ -5,7 +5,8 @@
 import { useState, useRef, useEffect, useCallback, type ChangeEvent, type DragEvent, type FormEvent } from 'react';
 import { updateOrganization } from '../lib/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage, auth as firebaseAuth } from '../lib/firebase';
+import { auth as firebaseAuth } from '../lib/firebase';
+import { storage } from '../lib/firebaseDb';
 import { signInAnonymously } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { logout } from '../lib/auth';

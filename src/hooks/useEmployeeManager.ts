@@ -8,7 +8,7 @@ import { useToast } from './useToast';
 import { useConfirm } from './useConfirm';
 import { getOrganizationMembers, getOrganization, regenerateInviteCode, updateUser } from '../lib/firestore';
 import { collection, addDoc, doc, deleteDoc as firestoreDeleteDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db } from '../lib/firebaseDb';
 import type { Organization, UserRole } from '../types';
 
 /** 기관 소속 사용자 (users 컬렉션 문서) */

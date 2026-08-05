@@ -188,7 +188,7 @@ export default function EmployeeManager() {
         if (!(await confirm({ title: '구성원 내보내기', message: `${member.name || member.email}을(를) 기관에서 내보내시겠습니까?`, confirmColor: 'danger', confirmText: '내보내기' }))) return;
         try {
             const { deleteDoc, doc } = await import('firebase/firestore');
-            const { db } = await import('../../lib/firebase');
+            const { db } = await import('../../lib/firebaseDb');
             await deleteDoc(doc(db, 'users', member.id));
             showToast(`${member.name || member.email}이(가) 기관에서 제외되었습니다.`, 'success');
             await fetchMembers();

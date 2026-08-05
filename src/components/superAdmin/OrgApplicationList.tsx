@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { subscribePendingOrganizations, subscribeRejectedOrganizations, rejectOrganization, deleteOrganization, createNotification, updateOrganization, generateInviteCode } from '../../lib/firestore';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
+import { db } from '../../lib/firebaseDb';
 
 import OrgAppCard, { type OrgApp, type AppAction } from './OrgAppCard';
 import ConfirmModal from '../common/ConfirmModal';

@@ -9,7 +9,7 @@ import {
     collection, query, getDocs, orderBy,
     serverTimestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import { formatYearMonth } from '../dateUtils';
 
 // ========================

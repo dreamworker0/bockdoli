@@ -8,7 +8,7 @@
  * - expiresAt 만료는 firestore.rules가 강제한다 (만료/expiresAt 부재 시 읽기 거부)
  * - 링크 문서는 수정 불가(rules에서 update 금지) — 내용이 바뀌면 재발급한다
  */
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import {
     doc,
     setDoc,
