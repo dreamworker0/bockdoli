@@ -6,7 +6,7 @@ import {
     collection, doc, addDoc, updateDoc, deleteDoc, query,
     where, orderBy, onSnapshot, serverTimestamp, getDocs,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import type { EmployeeRequest, RequestStatus } from '../../types';
 
 function requestsCol(orgId: string) {

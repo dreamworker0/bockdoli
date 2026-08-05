@@ -1,8 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect, createContext, useContext, type ReactNode } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { auth } from '../lib/firebase';
 import { handleRedirectResult } from '../lib/auth';
 import type { AuthContextType, UserData } from '../types';
 
@@ -36,19 +35,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         let unsubscribeUser: (() => void) | null = null;
         let unsubscribeOrg: (() => void) | null = null;
+        // Firestore 지연 로딩 중에 인증 상태가 또 바뀔 수 있다.
+        // 세대 번호로 낡은 구독 설정을 폐기한다.
+        let generation = 0;
+        let disposed = false;
 
-        const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
-            // 이전 리스너 해제
-            if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
-            if (unsubscribeOrg) { unsubscribeOrg(); unsubscribeOrg = null; }
+        /**
+         * 로그인 사용자에게만 Firestore(약 529KB)를 로드해 구독을 건다.
+         * 비로그인·익명 사용자는 이 경로를 타지 않으므로 랜딩·로그인 화면에서는
+         * Firestore를 아예 내려받지 않는다.
+         */
+        const subscribeUserDoc = async (firebaseUser: FirebaseUser, myGen: number) => {
+            let doc, onSnapshot, setDoc, serverTimestamp, db;
+            try {
+                const [fs, dbMod] = await Promise.all([
+                    import('firebase/firestore'),
+                    import('../lib/firebaseDb'),
+                ]);
+                ({ doc, onSnapshot, setDoc, serverTimestamp } = fs);
+                ({ db } = dbMod);
+            } catch (err) {
+                console.error('Firestore 로드 실패:', err);
+                if (!disposed && myGen === generation) setLoading(false);
+                return;
+            }
+            // 로딩 중 로그아웃·재로그인·언마운트가 발생했으면 구독하지 않는다
+            if (disposed || myGen !== generation) return;
 
-            // 익명 사용자는 OrgApplicationPage의 Storage 업로드 용도로만 사용되며,
-            // 앱 라우팅에서는 비로그인으로 취급한다.
-            if (firebaseUser && !firebaseUser.isAnonymous) {
-                setUser(firebaseUser);
-
-                // 사용자 문서를 실시간 감시 (삭제 시 즉시 감지)
-                unsubscribeUser = onSnapshot(
+            // 사용자 문서를 실시간 감시 (삭제 시 즉시 감지)
+            unsubscribeUser = onSnapshot(
                     doc(db, 'users', firebaseUser.uid),
                     (docSnap) => {
                         if (docSnap.exists()) {
@@ -97,6 +112,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                         setLoading(false);
                     }
                 );
+        };
+
+        const unsubscribeAuth = onAuthStateChanged(auth, (firebaseUser) => {
+            // 이전 리스너 해제
+            if (unsubscribeUser) { unsubscribeUser(); unsubscribeUser = null; }
+            if (unsubscribeOrg) { unsubscribeOrg(); unsubscribeOrg = null; }
+            const myGen = ++generation;
+
+            // 익명 사용자는 OrgApplicationPage의 Storage 업로드 용도로만 사용되며,
+            // 앱 라우팅에서는 비로그인으로 취급한다.
+            if (firebaseUser && !firebaseUser.isAnonymous) {
+                setUser(firebaseUser);
+                void subscribeUserDoc(firebaseUser, myGen);
             } else {
                 setUser(null);
                 setUserData(null);
@@ -106,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         return () => {
+            disposed = true;
             clearTimeout(timeout);
             unsubscribeAuth();
             if (unsubscribeUser) unsubscribeUser();

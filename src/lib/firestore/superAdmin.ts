@@ -6,7 +6,7 @@ import {
     collection, query, where, getDocs,
     limit, serverTimestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import { snapToDoc } from './helpers';
 import type { UserData } from '../../types';
 

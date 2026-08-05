@@ -10,7 +10,7 @@ import {
     collection, getDocs, query, orderBy, limit, documentId,
     serverTimestamp,
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import { formatYearMonth, formatDateISO } from '../dateUtils';
 import type { MonthlyRoster, RosterCell } from '../../types';
 

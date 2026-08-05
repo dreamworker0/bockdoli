@@ -9,8 +9,12 @@
  *   - css       : CSS 합계.
  *   - maxChunk  : 최대 단일 청크. 공용 청크에 무거운 라이브러리가 섞여 들어오는 것을 잡는다.
  *
- * 예산은 2026-08 실측(초기 1008.8KB / 전체 2236.5KB / CSS 137.5KB / 최대 529.2KB)에
+ * 예산은 2026-08 실측(초기 394.8KB / 전체 2271.7KB / CSS 137.5KB / 최대 563.7KB)에
  * 약 10% 여유를 둔 값이다. 경고만 하고 빌드를 실패시키지는 않는다.
+ *
+ * ⚠️ initialJs가 특히 중요하다 — Firestore(약 560KB)를 로그인 이후로 지연시켜 확보한
+ *    수치다. eager 모듈에서 lib/firebaseDb를 정적 import하면 즉시 되돌아가므로,
+ *    이 예산이 그 회귀를 잡는 가드다.
  */
 import fs from 'fs';
 import path from 'path';
@@ -22,10 +26,10 @@ const ASSETS_DIR = path.join(DIST_DIR, 'assets');
 
 // 예산 설정 (바이트)
 const BUDGETS = {
-    initialJs: 1100 * 1024,  // 초기 로딩 JS: 1100KB
-    totalJs: 2450 * 1024,    // 전체 JS: 2450KB
+    initialJs: 440 * 1024,   // 초기 로딩 JS: 440KB
+    totalJs: 2500 * 1024,    // 전체 JS: 2500KB
     css: 155 * 1024,         // CSS 전체: 155KB
-    maxChunk: 580 * 1024,    // 최대 단일 청크: 580KB
+    maxChunk: 620 * 1024,    // 최대 단일 청크: 620KB (firebase-db)
 };
 
 function formatSize(bytes) {

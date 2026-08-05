@@ -2,7 +2,7 @@
  * rosterHistory.ts
  * 근무표 수정 이력 — 셀 변경 기록 + 조회
  */
-import { db } from '../firebase';
+import { db } from '../firebaseDb';
 import { formatYearMonth } from '../dateUtils';
 import {
     doc, getDoc,
