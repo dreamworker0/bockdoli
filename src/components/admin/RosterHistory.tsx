@@ -35,7 +35,7 @@ export default function RosterHistory() {
             .finally(() => setLoading(false));
     };
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadEntries is recreated each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect -- loadEntries는 매 렌더 재생성됨 / 로딩 플래그는 파생값 전환 시 별도 작업 필요
     useEffect(() => { loadEntries(); }, [orgId, teamId, year, month]);
 
     // 날짜별 그룹

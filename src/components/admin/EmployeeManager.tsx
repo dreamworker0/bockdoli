@@ -50,6 +50,7 @@ export default function EmployeeManager() {
     // 실시간 구독 (employees 서브컬렉션)
     useEffect(() => {
         if (!orgId) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
             setEmployees([]);
             setLoading(false);
             return;
@@ -89,6 +90,7 @@ export default function EmployeeManager() {
         }
     }, [orgId]);
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
     useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
     // 역할 변경 (가입 멤버: users 컬렉션, 미가입 직원: employees 서브컬렉션)

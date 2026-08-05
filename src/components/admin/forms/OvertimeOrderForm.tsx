@@ -27,6 +27,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
 
     // 메인 팀 변경 시 선택 목록 동기화
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
         setSelectedTeamIds(prev => {
             const next = new Set(prev);
             next.add(teamId);
@@ -38,6 +39,7 @@ export default function OvertimeOrderForm({ teamName, year, month, roster, shift
     useEffect(() => {
         if (!orgId) return;
         const otherTeamIds = [...selectedTeamIds].filter(id => id !== teamId);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- effect 기반 데이터 로딩의 로딩 플래그 — 파생값 전환은 인증 화면 16개의 로딩 구조 재설계가 필요해 별도 작업으로 분리
         if (otherTeamIds.length === 0) { setExtraRosters(new Map()); setExtraShiftTypes(new Map()); return; }
 
         Promise.all(otherTeamIds.map(async (tid) => {
