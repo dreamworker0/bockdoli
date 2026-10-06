@@ -95,6 +95,7 @@ export const sendOrgRejectionNotice = onCall(
         region: "asia-northeast3",
         timeoutSeconds: 60,
         memory: "256MiB",
+        enforceAppCheck: true,
     },
     async (request) => {
         // 인증 + 슈퍼관리자 확인 (Custom Claim 또는 users 문서 role)

@@ -16,7 +16,7 @@ const db = getFirestore();
 const INVITE_CODE_RE = new RegExp(`^[A-Z0-9]{${INVITE_CODE_LENGTH}}$`);
 
 export const joinOrganization = onCall(
-    { region: "asia-northeast3" },
+    { region: "asia-northeast3", enforceAppCheck: true },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "로그인이 필요합니다.");

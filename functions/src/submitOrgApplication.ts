@@ -32,7 +32,7 @@ function requireField(value: unknown, label: string, max: number): string {
 }
 
 export const submitOrgApplication = onCall(
-    { region: "asia-northeast3" },
+    { region: "asia-northeast3", enforceAppCheck: true },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "인증이 필요합니다.");
