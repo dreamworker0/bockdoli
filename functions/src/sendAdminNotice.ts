@@ -9,7 +9,7 @@ import { sendPushToOrg, createInAppNotificationForOrg } from "./sendNotification
 const db = getFirestore();
 
 export const sendAdminNotice = onCall(
-    { region: "asia-northeast3" },
+    { region: "asia-northeast3", enforceAppCheck: true },
     async (request) => {
         // 인증 확인
         if (!request.auth) {

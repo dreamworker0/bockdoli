@@ -1,5 +1,14 @@
 # 변경 이력
 
+## 2026-10-07 — Callable App Check 강제 (P0 보안, 3/3단계 중 ②)
+
+2026-07-12 App Check 롤아웃의 3단계 ②. 모든 Callable에 `enforceAppCheck: true` 추가 — 유효한 App Check 토큰이 없는 호출은 함수 본문 실행 전에 `unauthenticated`로 거부된다.
+
+- 대상: `joinOrganization`, `submitOrgApplication`, `manualAnalyzeDocument`, `sendOrgApprovalEmail`, `sendOrgRejectionNotice`, `sendAdminNotice`(클라 호출처 없음 — 외부 직접 호출만 차단).
+- 클라 변경 없음: 모든 호출이 기본 앱(`getFunctions(undefined, ...)`)을 쓰므로 `firebase.ts`의 App Check 토큰이 자동 첨부된다. 거부 시 각 화면은 기존 일반 오류 문구를 표시.
+- ⚠️ **배포는 수동**(CI는 Hosting만): `firebase deploy --only functions --non-interactive`. 운영 번들에는 2026-08-05 배포부터 App Check가 포함돼 있으나, 이후 Callable 실호출 로그가 없어 토큰 첨부를 로그로 검증하지 못했다 → 배포 직후 기관 신청·초대 코드 가입을 1회씩 스모크 테스트할 것. 문제 시 해당 함수만 옵션 제거 후 재배포로 롤백.
+- 남은 단계: ① 콘솔에서 Firestore·Storage 강제. Firebase AI Logic은 2026-11-02부터 Firebase가 자동 강제(별도 조치 불필요, 콘솔 App Check 지표만 확인).
+
 ## 2026-07-12 — 초대 코드 6자리로 조정
 
 초대 코드 길이를 10 → 6자리로 되돌림(운영 판단 — 대상 규모상 6자리로 충분). **난수 방식은 CSPRNG 유지**(예측 가능한 `Math.random`으로 되돌린 것이 아님 — 그게 원래 취약점이었음). 혼동 문자(I/L/O/0/1) 제외 31문자셋 그대로라 6자리 조합은 약 8.9억.
