@@ -10,6 +10,7 @@ import { storage } from '../lib/firebaseDb';
 import { signInAnonymously } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { logout } from '../lib/auth';
+import { APP_CHECK_FAILED_MESSAGE } from '../lib/errors';
 
 // 허용 파일 타입
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
@@ -172,7 +173,10 @@ export default function useOrgApplication() {
             const submit = httpsCallable<
                 { orgName: string; applicantName: string; applicantEmail: string; applicantPhone: string },
                 { orgId: string }
-            >(functions, 'submitOrgApplication');
+            >(functions, 'submitOrgApplication', {
+                // 서버가 consumeAppCheckToken으로 토큰을 1회 소비하므로 매 호출마다 1회용 토큰을 발급받는다
+                limitedUseAppCheckTokens: true,
+            });
             const { data: submitResult } = await submit({
                 orgName: form.orgName,
                 applicantName: form.applicantName,
@@ -212,6 +216,9 @@ export default function useOrgApplication() {
             const message = (err as { message?: string })?.message || '';
             if (code.includes('invalid-argument') && message) {
                 setError(message);
+            } else if (code === 'functions/unauthenticated') {
+                // 익명 로그인은 위에서 보장되므로 Callable의 unauthenticated는 App Check 거부
+                setError(APP_CHECK_FAILED_MESSAGE);
             } else {
                 setError('신청 중 오류가 발생했습니다. 다시 시도해주세요.');
             }

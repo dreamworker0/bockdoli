@@ -2,11 +2,20 @@
 
 ## 2026-10-07 — Callable App Check 강제 (P0 보안, 3/3단계 중 ②)
 
-2026-07-12 App Check 롤아웃의 3단계 ②. 모든 Callable에 `enforceAppCheck: true` 추가 — 유효한 App Check 토큰이 없는 호출은 함수 본문 실행 전에 `unauthenticated`로 거부된다.
+2026-07-12 App Check 롤아웃의 3단계 ②. 유효한 App Check 토큰이 없는 Callable 호출은 함수 본문 실행 전에 `unauthenticated`로 거부된다.
 
-- 대상: `joinOrganization`, `submitOrgApplication`, `manualAnalyzeDocument`, `sendOrgApprovalEmail`, `sendOrgRejectionNotice`, `sendAdminNotice`(클라 호출처 없음 — 외부 직접 호출만 차단).
-- 클라 변경 없음: 모든 호출이 기본 앱(`getFunctions(undefined, ...)`)을 쓰므로 `firebase.ts`의 App Check 토큰이 자동 첨부된다. 거부 시 각 화면은 기존 일반 오류 문구를 표시.
-- ⚠️ **배포는 수동**(CI는 Hosting만): `firebase deploy --only functions --non-interactive`. 운영 번들에는 2026-08-05 배포부터 App Check가 포함돼 있으나, 이후 Callable 실호출 로그가 없어 토큰 첨부를 로그로 검증하지 못했다 → 배포 직후 기관 신청·초대 코드 가입을 1회씩 스모크 테스트할 것. 문제 시 해당 함수만 옵션 제거 후 재배포로 롤백.
+- **전역 강제**: `functions/src/globalOptions.ts`에서 `setGlobalOptions({ enforceAppCheck: true })` — 이후 추가되는 Callable도 자동 적용. onCall은 정의 시점에 전역 옵션을 읽으므로 이 모듈은 `index.ts`의 **첫 import**여야 한다. 대상: `joinOrganization`, `submitOrgApplication`, `manualAnalyzeDocument`, `sendOrgApprovalEmail`, `sendOrgRejectionNotice`.
+- **리플레이 방지**(공개 진입점): `joinOrganization`·`submitOrgApplication`에 `consumeAppCheckToken: true`, 클라는 `httpsCallable(..., { limitedUseAppCheckTokens: true })`로 매 호출 1회용 토큰 사용. reCAPTCHA v3 일반 토큰은 약 1시간 재사용 가능해, 브라우저에서 토큰 하나를 빼내 스크립트로 익명 세션을 돌리며 신청을 반복하는 스팸을 막지 못했음.
+- **거부 안내**: Callable `functions/unauthenticated`(=App Check 거부)를 일반 오류 대신 `APP_CHECK_FAILED_MESSAGE`(광고 차단 해제·다른 브라우저 안내)로 표시 — 초대 코드 가입·기관 신청 화면.
+- **`sendAdminNotice` 삭제**: 클라 호출처가 없는 공개 Callable이라 강제 대신 제거. 전용 헬퍼 `sendPushToOrg`·`createInAppNotificationForOrg`도 함께 제거.
+- **프리뷰 채널**: `preview.yml`에 `VITE_RECAPTCHA_SITE_KEY` 추가 — 없으면 프리뷰에서 App Check가 꺼진 채 운영 Callable·AI Logic을 호출해 거부된다. reCAPTCHA 키의 허용 도메인에 `bockdoli--*.web.app`(프리뷰) 포함 여부를 콘솔에서 확인할 것.
+- **로컬 dev**: `.env`에 `VITE_RECAPTCHA_SITE_KEY`가 있고 디버그 토큰이 콘솔(App Check > 앱 > 디버그 토큰 관리)에 등록돼 있어야 Callable 호출이 통과한다.
+- ⚠️ **배포 순서 (functions는 수동, CI는 Hosting만)**:
+  1. PR 머지 → Hosting 자동 배포(1회용 토큰을 쓰는 새 번들). PWA 구 번들이 교체될 시간을 둔다 — 구 번들은 일반 토큰을 보내므로 `consumeAppCheckToken` 함수에서 두 번째 호출부터 거부될 수 있다.
+  2. 삭제 함수 정리: `firebase functions:delete sendAdminNotice --region asia-northeast3 --force` (non-interactive 배포는 소스에 없는 함수 삭제를 거부하고 중단된다).
+  3. `firebase deploy --only functions --non-interactive`.
+  4. **스모크 테스트**: 기관 신청 1회 + 초대 코드 가입 1회 + 슈퍼관리자 재분석 1회. 2026-07-22 이후 Callable 실호출 로그가 없어 토큰 첨부를 사전에 로그로 검증하지 못했다. 토큰 소비는 함수 서비스 계정의 App Check 토큰 검증 권한이 필요하므로, 거부되면 함수 로그에서 원인을 먼저 확인할 것.
+  - 롤백: `globalOptions.ts`의 `enforceAppCheck`를 `false`로, 두 함수의 `consumeAppCheckToken` 제거 후 functions 재배포.
 - 남은 단계: ① 콘솔에서 Firestore·Storage 강제. Firebase AI Logic은 2026-11-02부터 Firebase가 자동 강제(별도 조치 불필요, 콘솔 App Check 지표만 확인).
 
 ## 2026-07-12 — 초대 코드 6자리로 조정

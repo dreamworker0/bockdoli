@@ -26,6 +26,8 @@ jobs:
       VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
       VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+      # App Check — 미설정 시 프리뷰에서 App Check가 꺼져 운영 Callable(enforceAppCheck)·AI Logic 호출이 거부된다
+      VITE_RECAPTCHA_SITE_KEY: ${{ secrets.VITE_RECAPTCHA_SITE_KEY }}
 
     steps:
       - uses: actions/checkout@v4

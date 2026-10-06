@@ -3,6 +3,34 @@ import { useAuth } from '../../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../lib/auth';
 import { INVITE_CODE_LENGTH, PENDING_INVITE_CODE_KEY } from '../../lib/constants';
+import { APP_CHECK_FAILED_MESSAGE, getErrorCode } from '../../lib/errors';
+
+/** 초대 코드 검증·역할 결정은 서버(joinOrganization Callable)가 수행 */
+async function callJoinOrganization(inviteCode: string) {
+    const { getFunctions, httpsCallable } = await import('firebase/functions');
+    const functions = getFunctions(undefined, 'asia-northeast3');
+    // 서버가 consumeAppCheckToken으로 토큰을 1회 소비하므로 매 호출마다 1회용 토큰을 발급받는다
+    const join = httpsCallable<{ inviteCode: string }, { role: string; organizationId: string }>(
+        functions, 'joinOrganization', { limitedUseAppCheckTokens: true },
+    );
+    const { data } = await join({ inviteCode: inviteCode.toUpperCase() });
+    return data;
+}
+
+function getJoinErrorMessage(err: unknown): string {
+    const errCode = getErrorCode(err);
+    if (errCode.includes('not-found') || errCode.includes('invalid-argument')) {
+        return '유효하지 않은 초대 코드입니다.';
+    }
+    if (errCode.includes('already-exists')) {
+        return '이미 기관에 소속된 계정입니다.';
+    }
+    // 이 화면은 Google 로그인 사용자만 진입하므로 unauthenticated는 App Check 거부
+    if (errCode === 'functions/unauthenticated') {
+        return APP_CHECK_FAILED_MESSAGE;
+    }
+    return '오류가 발생했습니다. 다시 시도해주세요.';
+}
 
 export default function InviteCodePage() {
     const { user, refreshUserData } = useAuth();
@@ -29,11 +57,7 @@ export default function InviteCodePage() {
         setError('');
 
         try {
-            // 초대 코드 검증·역할 결정은 서버(joinOrganization Callable)가 수행
-            const { getFunctions, httpsCallable } = await import('firebase/functions');
-            const functions = getFunctions(undefined, 'asia-northeast3');
-            const join = httpsCallable<{ inviteCode: string }, { role: string; organizationId: string }>(functions, 'joinOrganization');
-            const { data } = await join({ inviteCode: code.toUpperCase() });
+            const data = await callJoinOrganization(code);
 
             // 첫 번째 가입자(관리자)에게 안내 플래그 저장
             if (data.role === 'admin') {
@@ -42,14 +66,7 @@ export default function InviteCodePage() {
 
             await refreshUserData();
         } catch (err: unknown) {
-            const errCode = (err as { code?: string }).code || '';
-            if (errCode.includes('not-found') || errCode.includes('invalid-argument')) {
-                setError('유효하지 않은 초대 코드입니다.');
-            } else if (errCode.includes('already-exists')) {
-                setError('이미 기관에 소속된 계정입니다.');
-            } else {
-                setError('오류가 발생했습니다. 다시 시도해주세요.');
-            }
+            setError(getJoinErrorMessage(err));
             console.error(err);
         } finally {
             setLoading(false);
@@ -69,23 +86,13 @@ export default function InviteCodePage() {
             setLoading(true);
             setError('');
             try {
-                const { getFunctions, httpsCallable } = await import('firebase/functions');
-                const functions = getFunctions(undefined, 'asia-northeast3');
-                const join = httpsCallable<{ inviteCode: string }, { role: string; organizationId: string }>(functions, 'joinOrganization');
-                const { data } = await join({ inviteCode: pendingCode.toUpperCase() });
+                const data = await callJoinOrganization(pendingCode);
                 if (data.role === 'admin') {
                     sessionStorage.setItem('bockdoli_admin_welcome', 'true');
                 }
                 await refreshUserData();
             } catch (err: unknown) {
-                const errCode = (err as { code?: string }).code || '';
-                if (errCode.includes('not-found') || errCode.includes('invalid-argument')) {
-                    setError('유효하지 않은 초대 코드입니다.');
-                } else if (errCode.includes('already-exists')) {
-                    setError('이미 기관에 소속된 계정입니다.');
-                } else {
-                    setError('오류가 발생했습니다. 다시 시도해주세요.');
-                }
+                setError(getJoinErrorMessage(err));
                 console.error(err);
             } finally {
                 setLoading(false);

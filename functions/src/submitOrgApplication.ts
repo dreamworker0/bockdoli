@@ -32,7 +32,8 @@ function requireField(value: unknown, label: string, max: number): string {
 }
 
 export const submitOrgApplication = onCall(
-    { region: "asia-northeast3", enforceAppCheck: true },
+    // App Check 강제는 globalOptions.ts(전역). 익명 세션 순환 스팸 방어를 위해 토큰 재사용(리플레이)까지 차단한다.
+    { region: "asia-northeast3", consumeAppCheckToken: true },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "인증이 필요합니다.");

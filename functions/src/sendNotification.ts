@@ -54,29 +54,6 @@ export async function sendPushToUser(
 }
 
 /**
- * 기관의 모든 사용자에게 알림 전송
- */
-export async function sendPushToOrg(
-    orgId: string,
-    notification: { title: string; body: string },
-    excludeUid: string | null = null
-): Promise<void> {
-    const membersSnap = await db
-        .collection("users")
-        .where("organizationId", "==", orgId)
-        .get();
-
-    const promises: Promise<void>[] = [];
-    membersSnap.forEach((doc) => {
-        if (doc.id !== excludeUid) {
-            promises.push(sendPushToUser(doc.id, notification));
-        }
-    });
-
-    await Promise.allSettled(promises);
-}
-
-/**
  * Firestore 앱 내 알림 생성
  */
 export async function createInAppNotification(
@@ -95,38 +72,4 @@ export async function createInAppNotification(
         read: false,
         createdAt: new Date(),
     });
-}
-
-/**
- * 기관 전체 사용자에게 앱 내 알림 생성
- */
-export async function createInAppNotificationForOrg(
-    orgId: string,
-    type: string,
-    title: string,
-    message: string,
-    excludeUid: string | null = null
-): Promise<void> {
-    const membersSnap = await db
-        .collection("users")
-        .where("organizationId", "==", orgId)
-        .get();
-
-    const batch = db.batch();
-    membersSnap.forEach((userDoc) => {
-        if (userDoc.id !== excludeUid) {
-            const ref = db.collection("notifications").doc();
-            batch.set(ref, {
-                targetUid: userDoc.id,
-                type,
-                title,
-                message,
-                organizationId: orgId,
-                read: false,
-                createdAt: new Date(),
-            });
-        }
-    });
-
-    await batch.commit();
 }
