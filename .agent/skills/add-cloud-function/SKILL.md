@@ -13,7 +13,8 @@ functions/
 │   ├── index.ts             ← 엔트리 (모든 함수를 re-export)
 │   ├── helpers.ts           ← 공용 헬퍼 (함수 등록 X)
 │   ├── sendNotification.ts  ← 헬퍼 모듈 (FCM 푸시·인앱 알림, 함수 등록 X)
-│   ├── sendAdminNotice.ts   ← onCall 함수 (관리자 공지 발송)
+│   ├── globalOptions.ts     ← 전역 옵션 (App Check 강제 — index.ts 첫 import)
+│   ├── joinOrganization.ts  ← onCall 함수 (초대 코드 가입)
 │   ├── analyzeOrgDocument.ts ← Firestore 트리거 (기관 신청 AI 자동 검증)
 │   ├── notifyNewApplication.ts ← Firestore 트리거 (신규 신청 이메일 알림)
 │   ├── onRequestApproved.ts ← Firestore 트리거 (요청 승인 시 근무표 반영)
@@ -38,6 +39,9 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 export const myFunction = onCall(
     {
         region: "asia-northeast3",
+        // App Check는 globalOptions.ts에서 전역 강제 — 개별 지정 불필요
+        // 비로그인·익명 사용자가 호출하는 공개 진입점이면: consumeAppCheckToken: true
+        //   (클라이언트도 httpsCallable(..., { limitedUseAppCheckTokens: true }) 필수)
         // 필요 시: memory: "512MiB", timeoutSeconds: 60
     },
     async (request) => {

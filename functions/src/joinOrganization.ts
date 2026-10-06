@@ -16,7 +16,8 @@ const db = getFirestore();
 const INVITE_CODE_RE = new RegExp(`^[A-Z0-9]{${INVITE_CODE_LENGTH}}$`);
 
 export const joinOrganization = onCall(
-    { region: "asia-northeast3", enforceAppCheck: true },
+    // App Check 강제는 globalOptions.ts(전역). 공개 진입점이라 토큰 재사용(리플레이)까지 차단한다.
+    { region: "asia-northeast3", consumeAppCheckToken: true },
     async (request) => {
         if (!request.auth) {
             throw new HttpsError("unauthenticated", "로그인이 필요합니다.");

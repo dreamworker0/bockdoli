@@ -9,8 +9,9 @@ import { execSync } from 'child_process';
 // functions/src/index.ts의 export 목록과 동기화할 것
 const FUNCTIONS = [
     'backupFirestore', 'autoPurgeOrgs',
-    'sendAdminNotice', 'notifyNewApplication',
+    'submitOrgApplication', 'notifyNewApplication',
     'autoVerifyDocument', 'manualAnalyzeDocument',
+    'sendOrgApprovalEmail', 'sendOrgRejectionNotice',
     'joinOrganization', 'syncHolidays',
     'onRequestApproved', 'onRequestCreated', 'onRequestReviewed',
 ];

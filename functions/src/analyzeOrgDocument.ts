@@ -382,7 +382,6 @@ export const manualAnalyzeDocument = onCall(
         region: "asia-northeast3",
         timeoutSeconds: 120,
         memory: "512MiB",
-        enforceAppCheck: true,
     },
     async (request) => {
         // 인증 + 슈퍼관리자 확인 (Custom Claim 또는 users 문서 role)

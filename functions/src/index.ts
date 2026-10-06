@@ -1,3 +1,5 @@
+// 전역 함수 옵션 — 각 함수 모듈이 로드(정의)되기 전에 적용돼야 하므로 반드시 첫 import로 둔다
+import "./globalOptions";
 import { initializeApp } from "firebase-admin/app";
 
 // Firebase Admin 초기화
@@ -6,9 +8,6 @@ initializeApp();
 // 데이터 백업 & 자동 퍼지
 export { backupFirestore } from "./backupFirestore";
 export { autoPurgeOrgs } from "./autoPurgeOrgs";
-
-// Admin Notice
-export { sendAdminNotice } from "./sendAdminNotice";
 
 // 기관 사용 신청 생성 (서버 검증 — 클라이언트 직접 생성 대체)
 export { submitOrgApplication } from "./submitOrgApplication";
