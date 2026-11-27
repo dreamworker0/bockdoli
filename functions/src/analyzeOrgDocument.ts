@@ -198,7 +198,10 @@ async function analyzeDocument(orgId: string, orgData: any) {
 
     log("INFO", FN, `기관 ${orgName} (${orgId}) AI 분석 시작`);
 
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    // API 버전을 명시한다 — @google/genai v3 부터 기본값이 v1beta → v1 로 바뀌었다.
+    // gemini-2.5-flash(안정 모델)는 v1 에서 이미지+텍스트 판독 동작을 확인했다(2026-11-27).
+    // -latest 별칭이나 preview 모델로 바꾸면 v1 에 없을 수 있으니 'v1beta' 로 함께 바꾼다.
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1" });
 
     // Storage에서 파일 다운로드 → base64 변환
     const fileInfo = await downloadFileAsBase64(imageUrl);
@@ -216,7 +219,8 @@ async function analyzeDocument(orgId: string, orgData: any) {
         ],
     });
 
-    const text = (response as any).text.trim();
+    // 차단·빈 응답이면 text 가 undefined — 빈 문자열로 두면 아래 파싱이 기본값(기타)으로 떨어진다
+    const text = response.text?.trim() ?? "";
 
     // JSON 파싱
     const result: AnalysisResult = {
