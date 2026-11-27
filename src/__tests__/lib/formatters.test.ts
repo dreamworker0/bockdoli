@@ -1,8 +1,8 @@
 /**
- * useOrgApplication.test.js — formatPhoneNumber 유틸 함수 테스트
+ * formatters.test.ts — formatPhoneNumber 유틸 함수 테스트
  */
 import { describe, it, expect } from 'vitest';
-import { formatPhoneNumber } from '../../hooks/useOrgApplication';
+import { formatPhoneNumber } from '../../lib/formatters';
 
 describe('formatPhoneNumber', () => {
     it('숫자만 추출하여 포맷', () => {
