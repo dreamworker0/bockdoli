@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { signInWithGoogle } from '../../lib/auth';
 import useForceLightMode from '../../hooks/useForceLightMode';
+import BrandLogo from '../common/BrandLogo';
 import { PENDING_INVITE_CODE_KEY } from '../../lib/constants';
 
 export default function LoginPage() {
@@ -32,9 +33,7 @@ export default function LoginPage() {
 
             <div className="relative w-full max-w-sm animate-scale-in">
                 <div className="text-center mb-8">
-                    <div className="w-20 h-20 mx-auto mb-4 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
-                        <span className="text-4xl">🗓️</span>
-                    </div>
+                    <BrandLogo size={80} className="mx-auto mb-4 shadow-lg shadow-primary-950/30" />
                     <h1 className="text-3xl font-bold text-white mb-2">복돌이</h1>
                     <p className="text-primary-50 text-sm">기관 관리를 더 쉽고 스마트하게</p>
                 </div>

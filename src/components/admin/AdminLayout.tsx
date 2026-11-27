@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { logout } from '../../lib/auth';
 import { SA_TEST_ROLE_KEY } from '../../App';
 import NotificationBell from '../common/NotificationBell';
+import BrandLogo from '../common/BrandLogo';
 import { useTheme } from '../../contexts/ThemeContext';
 import useBackButton from '../../hooks/useBackButton';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
@@ -157,9 +158,7 @@ export default function AdminLayout() {
       `}>
                 <div className="p-4 border-b border-surface-100 dark:border-surface-700" role="banner">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-primary-100 dark:bg-primary-900/40 rounded-xl flex items-center justify-center">
-                            <span className="text-xl">📋</span>
-                        </div>
+                        <BrandLogo size={40} />
                         <div className="min-w-0">
                             <p className="font-semibold text-surface-900 dark:text-surface-100 text-sm truncate">복돌이</p>
                             <div className="flex items-center gap-1.5">
