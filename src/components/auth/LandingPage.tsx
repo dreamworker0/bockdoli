@@ -3,6 +3,7 @@
  */
 import { useNavigate } from 'react-router-dom';
 import useForceLightMode from '../../hooks/useForceLightMode';
+import BrandLogo from '../common/BrandLogo';
 
 const FEATURES = [
     {
@@ -52,11 +53,7 @@ export default function LandingPage() {
 
             {/* ─── 히어로 ─── */}
             <header className="relative flex-1 flex flex-col items-center justify-center text-center px-4 py-16 sm:py-24">
-                <div className="w-20 h-20 mx-auto mb-6 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 animate-scale-in" aria-hidden="true">
-                    <svg className="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
-                    </svg>
-                </div>
+                <BrandLogo size={80} className="mx-auto mb-6 shadow-lg shadow-primary-950/30 animate-scale-in" />
 
                 <h1 className="text-3xl sm:text-4xl font-bold mb-3 animate-fade-in">복돌이</h1>
                 {/* 대비: 배경 primary-600 기준 white 5.2:1, primary-50 4.8:1 (WCAG AA 4.5:1) */}
