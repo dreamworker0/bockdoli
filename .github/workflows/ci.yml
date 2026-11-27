@@ -33,13 +33,20 @@ jobs:
     timeout-minutes: 20
 
     # Firebase 웹 설정 (클라이언트 공개 값) — 빌드·테스트에 필요
+    #
+    # 시크릿이 비어 있으면 가짜 값으로 대체한다(`|| '...'`).
+    #   Dependabot PR 은 GitHub 정책상 저장소 시크릿을 받지 못한다. 값이 비면
+    #   initializeApp → getAuth 가 auth/invalid-api-key 로 죽어 랜딩이 빈 화면이 되고,
+    #   E2E(h1 개수 등)가 업데이트 내용과 무관하게 전부 실패했다(2026-11-27, #120~#122).
+    #   CI 의 단위·E2E 테스트는 실제 Firebase 에 연결하지 않으므로 형식만 맞으면 된다.
+    #   실제 값이 있는 일반 PR 에는 영향이 없다.
     env:
-      VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
-      VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
-      VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
-      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+      VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY || 'ci-dummy-api-key' }}
+      VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN || 'demo-bockdoli.firebaseapp.com' }}
+      VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID || 'demo-bockdoli' }}
+      VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET || 'demo-bockdoli.appspot.com' }}
+      VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID || '000000000000' }}
+      VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID || '1:000000000000:web:0000000000000000' }}
       VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
       VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
 
