@@ -80,7 +80,8 @@ jobs:
         if: env.HAS_FUNCTIONS_ENV == 'true'
         env:
           FUNCTIONS_ENV_FILE: ${{ secrets.FUNCTIONS_ENV_FILE }}
-        run: printf '%s\n' "$FUNCTIONS_ENV_FILE" > functions/.env
+        # Windows(PowerShell)에서 등록한 시크릿은 UTF-8 BOM·CRLF 가 섞일 수 있다 — 둘 다 걷어낸다.
+        run: printf '%s\n' "$FUNCTIONS_ENV_FILE" | sed '1s/^\xEF\xBB\xBF//; s/\r$//' > functions/.env
 
       # SA 키를 임시 파일로 만들어 firebase-tools 가 GOOGLE_APPLICATION_CREDENTIALS 로 읽게 한다.
       # 시크릿은 env 로 넘긴다(스크립트 본문에 직접 끼워 넣지 않는다).
@@ -91,7 +92,9 @@ jobs:
         run: |
           cred="$(mktemp)"
           chmod 600 "$cred"
-          printf '%s' "$FIREBASE_SA" > "$cred"
+          # 시크릿 맨 앞에 UTF-8 BOM 이 붙어 있으면 google-auth-library 가 JSON 파싱에 실패해
+          # firebase-tools 가 "Failed to authenticate" 만 남긴다(2026-11-27 실제 원인). BOM 을 걷어낸다.
+          printf '%s' "$FIREBASE_SA" | sed '1s/^\xEF\xBB\xBF//' > "$cred"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$cred" >> "$GITHUB_ENV"
           # 키 형식 점검 — 비밀이 아닌 필드(type, client_email)만 출력한다.
           node -e "const k=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));console.log('SA key type='+k.type+' email='+k.client_email+' has_private_key='+!!k.private_key)" "$cred" \
