@@ -32,3 +32,14 @@ updates:
     labels:
       - dependencies
       - functions
+    # 루트와 같이 minor·patch 는 한 PR 로 묶는다 (2026-11-27: 개별 PR 이 30개까지 쌓였다)
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Functions 런타임은 Node 22(package.json engines) — 타입도 22 메이저에 맞춘다.
+      # 런타임을 올릴 때 이 항목을 함께 지운다.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
