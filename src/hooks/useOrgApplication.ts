@@ -11,6 +11,7 @@ import { signInAnonymously } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { logout } from '../lib/auth';
 import { APP_CHECK_FAILED_MESSAGE } from '../lib/errors';
+import { formatPhoneNumber } from '../lib/formatters';
 
 // 허용 파일 타입
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
@@ -41,16 +42,6 @@ function compressImage(file: File): Promise<Blob> {
         };
         img.src = URL.createObjectURL(file);
     });
-}
-
-/**
- * 전화번호 포맷팅 (000-0000-0000)
- */
-export function formatPhoneNumber(value: string) {
-    const nums = value.replace(/[^0-9]/g, '').slice(0, 11);
-    if (nums.length <= 3) return nums;
-    if (nums.length <= 7) return `${nums.slice(0, 3)}-${nums.slice(3)}`;
-    return `${nums.slice(0, 3)}-${nums.slice(3, 7)}-${nums.slice(7)}`;
 }
 
 export default function useOrgApplication() {
