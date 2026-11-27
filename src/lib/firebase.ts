@@ -22,9 +22,15 @@ const app = initializeApp(firebaseConfig);
 const recaptchaSiteKey = cleanEnv(import.meta.env.VITE_RECAPTCHA_SITE_KEY);
 if (recaptchaSiteKey) {
     if (import.meta.env.DEV) {
-        // 로컬 개발: 디버그 토큰 사용 — 최초 실행 시 콘솔에 출력되는 토큰을
-        // Firebase 콘솔 App Check > 디버그 토큰에 등록한다
-        (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+        // 로컬 개발: reCAPTCHA 대신 디버그 토큰으로 App Check 를 통과한다.
+        // - VITE_APPCHECK_DEBUG_TOKEN(.env.local, 커밋 금지)이 있으면 그 고정 토큰을 쓴다 —
+        //   콘솔에 한 번만 등록하면 브라우저·포트가 바뀌어도 그대로 통과한다.
+        // - 없으면 SDK 가 브라우저마다 무작위 토큰을 만들어 콘솔에 출력한다 → 그 값을
+        //   Firebase 콘솔 App Check > 앱 > 디버그 토큰 관리에 등록해야 한다.
+        // 운영 빌드에서는 import.meta.env.DEV 가 false 라 이 분기가 통째로 제거된다.
+        const debugToken = cleanEnv(import.meta.env.VITE_APPCHECK_DEBUG_TOKEN);
+        (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+            debugToken ?? true;
     }
     try {
         initializeAppCheck(app, {
