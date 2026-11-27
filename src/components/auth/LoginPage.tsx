@@ -36,7 +36,7 @@ export default function LoginPage() {
                         <span className="text-4xl">🗓️</span>
                     </div>
                     <h1 className="text-3xl font-bold text-white mb-2">복돌이</h1>
-                    <p className="text-primary-200 text-sm">기관 관리를 더 쉽고 스마트하게</p>
+                    <p className="text-primary-50 text-sm">기관 관리를 더 쉽고 스마트하게</p>
                 </div>
 
                 <div className="glass-card p-6 space-y-6">
@@ -73,13 +73,13 @@ export default function LoginPage() {
                     </button>
                 </div>
 
-                <p className="text-center text-primary-200/80 text-xs mt-6 space-x-2">
+                <p className="text-center text-primary-100 text-xs mt-6 space-x-2">
                     <a href="/terms" className="hover:text-white underline underline-offset-2 transition-colors">이용약관</a>
                     <span className="text-primary-300/40">|</span>
                     <a href="/privacy" className="hover:text-white underline underline-offset-2 transition-colors">개인정보 처리방침</a>
                 </p>
 
-                <p className="text-center text-primary-300/60 text-xs mt-2">
+                <p className="text-center text-primary-200 text-xs mt-2">
                     © 2026 복돌이. All rights reserved.
                 </p>
             </div>

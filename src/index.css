@@ -324,6 +324,11 @@ layer(base);
     min-height: 100dvh;
     overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
+    /* 한글을 음절 단위가 아니라 어절(띄어쓰기) 단위로 줄바꿈한다 — "자동생/성" 같은 끊김 방지.
+       anywhere: 공백 없는 긴 문자열(이메일·URL)은 넘칠 때 아무 곳에서나 끊고,
+       좁은 표 셀의 최소 폭 계산도 기존처럼 작게 유지한다. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 
   /* 모바일 입력 필드 줌 방지 */
