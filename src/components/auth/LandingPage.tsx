@@ -59,11 +59,12 @@ export default function LandingPage() {
                 </div>
 
                 <h1 className="text-3xl sm:text-4xl font-bold mb-3 animate-fade-in">복돌이</h1>
-                <p className="text-primary-200 text-base sm:text-lg max-w-md mb-2 animate-fade-in">
+                {/* 대비: 배경 primary-600 기준 white 5.2:1, primary-50 4.8:1 (WCAG AA 4.5:1) */}
+                <p className="text-white font-medium text-base sm:text-lg max-w-md mb-2 animate-fade-in text-balance">
                     사회복지시설 교대근무 스케줄 관리
                 </p>
-                <p className="text-primary-300/80 text-sm max-w-sm mb-8 animate-fade-in">
-                    AI가 만들어주는 교대근무 패턴부터 가산수당 자동계산까지,<br />
+                <p className="text-primary-50 text-sm max-w-sm mb-8 animate-fade-in text-balance">
+                    AI가 만들어주는 교대근무 패턴부터 가산수당 자동계산까지,<br className="hidden sm:inline" />{' '}
                     복잡한 근무표 관리를 쉽고 정확하게.
                 </p>
 
@@ -128,7 +129,7 @@ export default function LandingPage() {
             {/* ─── CTA ─── */}
             <section className="relative bg-primary-800 text-white px-4 py-12 sm:py-16 text-center">
                 <h2 className="text-xl font-bold mb-2">지금 바로 시작하세요</h2>
-                <p className="text-primary-300 text-sm mb-6">신청부터 승인까지 보통 1~2 영업일이면 완료됩니다.</p>
+                <p className="text-primary-200 text-sm mb-6">신청부터 승인까지 보통 1~2 영업일이면 완료됩니다.</p>
                 <button
                     onClick={() => navigate('/apply')}
                     className="btn bg-white text-primary-700 font-bold hover:bg-primary-50 shadow-lg hover:shadow-xl transition-all"
@@ -138,7 +139,7 @@ export default function LandingPage() {
             </section>
 
             {/* ─── 푸터 ─── */}
-            <footer className="relative bg-primary-900 text-primary-300/60 text-center text-xs px-4 py-6 space-y-2" role="contentinfo">
+            <footer className="relative bg-primary-900 text-primary-200 text-center text-xs px-4 py-6 space-y-2" role="contentinfo">
                 <nav className="space-x-2" aria-label="법적 고지">
                     <a href="/terms" className="hover:text-white underline underline-offset-2 transition-colors">이용약관</a>
                     <span className="text-primary-300/30" aria-hidden="true">|</span>
