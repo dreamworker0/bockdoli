@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="blue" x2="1" y2="1">
+      <stop stop-color="#112b59"/>
+      <stop offset="1" stop-color="#234f91"/>
+    </linearGradient>
+    <g id="day">
+      <rect width="84" height="58" rx="13" fill="#ffe8aa"/>
+      <g transform="translate(42 29)" stroke="#89500f" stroke-width="3.4" stroke-linecap="round">
+        <circle r="7" fill="#89500f" stroke="none"/>
+        <path d="M0-15v3 M0 12v3 M-15 0h3 M12 0h3 M-10.6-10.6l2.1 2.1 M8.5 8.5l2.1 2.1 M-10.6 10.6l2.1-2.1 M8.5-8.5l2.1-2.1"/>
+      </g>
+    </g>
+    <g id="night">
+      <rect width="84" height="58" rx="13" fill="#dce3ff"/>
+      <path d="M46 16a14 14 0 1 0 9 21 15 15 0 0 1-9-21Z" fill="#4758a3"/>
+    </g>
+    <g id="off">
+      <rect width="84" height="58" rx="13" fill="#edf1f5"/>
+      <path d="M34 29h16" stroke="#93a0b2" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="1200" height="630" fill="url(#blue)"/>
+  <g font-family="Malgun Gothic, Noto Sans CJK KR, sans-serif">
+    <path d="M82 150h64" stroke="#ffcf70" stroke-width="8" stroke-linecap="round"/>
+    <text x="74" y="291" font-size="116" font-weight="bold" fill="#fff">복돌이</text>
+    <text x="80" y="373" font-size="39" font-weight="bold" fill="#fff">사회복지시설 교대근무 관리</text>
+    <text x="82" y="436" font-size="26" fill="#ccdcf3">근무표 생성 · 자동 정산 · 실시간 알림</text>
+    <g transform="translate(660 115) rotate(-3 239 200)">
+      <rect x="8" y="12" width="466" height="400" rx="26" fill="#102958" opacity=".48"/>
+      <rect width="466" height="400" rx="26" fill="#fffdf8"/>
+      <text x="38" y="69" font-size="32" font-weight="bold" fill="#203655">교대근무표</text>
+      <path d="M38 95h390" stroke="#d9dee5" stroke-width="2"/>
+      <g fill="#50627a" font-size="21" text-anchor="middle">
+        <text x="80" y="137">월</text><text x="182" y="137">화</text>
+        <text x="284" y="137">수</text><text x="386" y="137">목</text>
+      </g>
+      <g xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(38 158)">
+        <use xlink:href="#day"/><use xlink:href="#day" x="102"/><use xlink:href="#off" x="204"/><use xlink:href="#night" x="306"/>
+        <use xlink:href="#night" y="72"/><use xlink:href="#off" x="102" y="72"/><use xlink:href="#day" x="204" y="72"/><use xlink:href="#day" x="306" y="72"/>
+        <use xlink:href="#off" y="144"/><use xlink:href="#night" x="102" y="144"/><use xlink:href="#night" x="204" y="144"/><use xlink:href="#off" x="306" y="144"/>
+      </g>
+    </g>
+  </g>
+</svg>
