@@ -10,10 +10,17 @@ permissions:
   checks: write
   pull-requests: write
 
+# 같은 PR에 새 커밋이 오면 이전 미리보기 배포는 취소한다.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# 러너 선택 규칙은 ci.yml 상단 주석과 같다(CI_RUNNER, Dependabot은 호스티드).
+
 jobs:
   preview:
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.user.login == 'dependabot[bot]' && 'ubuntu-latest') || vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
 
     env:
@@ -36,10 +43,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment != 'self-hosted' && 'npm' || '' }}
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Build
         run: npm run build

@@ -3,16 +3,44 @@ name: Deploy — 프로덕션 배포
 on:
   push:
     branches: [main]
-  workflow_dispatch: # 수동 배포 트리거 (GitHub 웹 Actions 탭 또는 `gh workflow run`)
+  workflow_dispatch: # 수동 배포 트리거 (GitHub 웹 Actions 탭 또는 `gh workflow run deploy.yml`)
+
+permissions:
+  contents: read
+
+# 연속 push 시 배포가 겹치지 않도록 직렬화한다. 진행 중 배포는 취소하지 않는다
+# (중간에 끊으면 Functions·Rules가 부분 배포 상태로 남는다).
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+# ── 어느 러너에서 도는가 ───────────────────────────────────────────
+# 이 PC의 WSL 셀프호스티드 러너(라벨 bockdoli)에서 돈다(2026-11-27~).
+# CI(CI_RUNNER)와 변수를 나눈 이유 — PC가 꺼져 있을 때 배포만 호스티드로 되돌릴 수 있게.
+# `gh variable delete DEPLOY_RUNNER` 한 줄이면 ubuntu-latest 로 즉시 복귀한다.
+#
+# ── 배포 범위 ─────────────────────────────────────────────────────
+# Functions · Firestore Rules · Storage Rules · Hosting 을 모두 배포한다.
+# Firestore 인덱스는 제외한다(변경 시에만 로컬에서 별도 배포 — CLAUDE.md 참고).
+#
+# 필요한 설정 (없으면 해당 단계를 건너뛰고 경고만 남긴다)
+#   secrets.FIREBASE_SERVICE_ACCOUNT  — github-action-deploy@bockdoli SA 키(JSON).
+#       Functions·Rules 배포에는 Hosting 외 역할이 더 필요하다(CLAUDE.md '배포' 참고).
+#   secrets.FUNCTIONS_ENV_FILE        — functions/.env 전체 내용.
+#       없으면 Functions 배포를 건너뛴다. .env 없이 배포하면 런타임 환경변수
+#       (GMAIL·GEMINI·ALIMTALK 등)가 사라지기 때문이다.
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 25
 
     env:
       # 배포 자격증명 존재 여부 — 없으면 배포 단계를 건너뛴다 (빌드·테스트는 항상 실행)
       HAS_FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      HAS_FUNCTIONS_ENV: ${{ secrets.FUNCTIONS_ENV_FILE != '' }}
+      # firebase-tools 버전 고정 (로컬과 동일하게 맞춘다)
+      FIREBASE_TOOLS: firebase-tools@15.31.0
       # Firebase 웹 설정 (클라이언트 공개 값)
       VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
       VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -32,13 +60,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment != 'self-hosted' && 'npm' || '' }}
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
+      # firebase.json 의 functions.predeploy 가 functions 빌드를 돌리므로 필요하다.
       - name: Install functions dependencies
-        run: cd functions && npm ci
+        run: cd functions && npm ci --no-audit
 
       - name: Build
         run: npm run build
@@ -46,7 +75,56 @@ jobs:
       - name: Unit tests
         run: npx vitest run
 
-      - name: Deploy to Firebase
+      # functions/.env 는 저장소에 없다(.gitignore). 시크릿에서 복원한다.
+      - name: Restore functions/.env
+        if: env.HAS_FUNCTIONS_ENV == 'true'
+        env:
+          FUNCTIONS_ENV_FILE: ${{ secrets.FUNCTIONS_ENV_FILE }}
+        run: printf '%s\n' "$FUNCTIONS_ENV_FILE" > functions/.env
+
+      # SA 키를 임시 파일로 만들어 firebase-tools 가 GOOGLE_APPLICATION_CREDENTIALS 로 읽게 한다.
+      # 시크릿은 env 로 넘긴다(스크립트 본문에 직접 끼워 넣지 않는다).
+      - name: Firebase 자격증명 설정
+        if: env.HAS_FIREBASE_SA == 'true'
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          cred="$(mktemp)"
+          chmod 600 "$cred"
+          printf '%s' "$FIREBASE_SA" > "$cred"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$cred" >> "$GITHUB_ENV"
+
+      # 백엔드(Functions·Rules)를 Hosting보다 먼저 배포한다.
+      # continue-on-error — Functions 실패가 Hosting을 볼모로 잡지 않게 한다.
+      # 실패는 아래 "백엔드 실패를 최종 실패로 반영" 스텝에서 그대로 잡을 실패시킨다.
+      # 셀프호스티드는 가정용 네트워크라 Google API 요청이 가끔 끊긴다 — 네트워크 오류일 때만
+      # 30초 뒤 한 번 더 시도한다(firebase deploy 는 다시 돌려도 같은 결과로 수렴한다).
+      - name: Deploy Functions & Rules
+        id: deploy_backend
+        if: env.HAS_FIREBASE_SA == 'true'
+        continue-on-error: true
+        run: |
+          targets="firestore:rules,storage"
+          if [ "$HAS_FUNCTIONS_ENV" = "true" ]; then
+            targets="functions,$targets"
+          else
+            echo "::warning::FUNCTIONS_ENV_FILE 시크릿이 없어 Functions 배포를 건너뜁니다 (Rules만 배포)."
+          fi
+          log="$RUNNER_TEMP/backend-deploy.log"
+          deploy_once() {
+            npx --yes "$FIREBASE_TOOLS" deploy --only "$targets" --force --non-interactive --project bockdoli 2>&1 | tee "$log"
+            return "${PIPESTATUS[0]}"
+          }
+          deploy_once && exit 0
+          if grep -qE "Failed to make request|ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up" "$log"; then
+            echo "::warning::네트워크 오류로 백엔드 배포가 실패했다 — 30초 뒤 한 번 더 시도한다"
+            sleep 30
+            deploy_once
+          else
+            exit 1
+          fi
+
+      - name: Deploy Hosting
         if: env.HAS_FIREBASE_SA == 'true'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -55,11 +133,31 @@ jobs:
           channelId: live
           projectId: bockdoli
 
-      # 📌 배포 범위: 이 워크플로는 Hosting만 자동 배포한다.
-      #   - firestore:rules / storage / functions 는 로컬에서 배포한다:
-      #       firebase deploy --except firestore:indexes --non-interactive
-      #   - 이유(rules): firebase-tools CLI가 CI에서 SA 키(GOOGLE_APPLICATION_CREDENTIALS)를
-      #     안정적으로 인식하지 못해 "Failed to authenticate"로 실패한다. FirebaseExtended
-      #     액션(위 Hosting 스텝)은 자체 인증이라 정상. 규칙 CI 배포는 WIF 또는 Secret
-      #     Manager 연동이 선행돼야 하며, 그전까지는 로컬 배포를 유지한다.
-      #   - 이유(functions): functions/.env(GEMINI/GMAIL/ALIMTALK 등)가 러너에 없어 환경변수가 유실된다.
+      - name: 백엔드 실패를 최종 실패로 반영
+        if: steps.deploy_backend.outcome == 'failure'
+        run: |
+          echo "::error::Functions·Rules 배포가 실패했다. Hosting은 별도로 진행됐다 — 아래 원인 덤프 참고."
+          exit 1
+
+      # firebase-tools 는 함수 배포가 깨지면 "Failed to update function X"만 남기고
+      # 진짜 원인(대개 Cloud Build 또는 IAM)은 firebase-debug.log 에 남긴다.
+      - name: 배포 실패 원인 덤프
+        if: failure()
+        run: |
+          if [ -f firebase-debug.log ]; then
+            echo "::group::Cloud Build 로그 링크"
+            grep -oE 'https://console\.cloud\.google\.com/cloud-build/builds[^ "]*' firebase-debug.log | sort -u || echo "(추출된 링크 없음)"
+            echo "::endgroup::"
+            echo "::group::firebase-debug.log — 마지막 300줄"
+            tail -300 firebase-debug.log
+            echo "::endgroup::"
+          else
+            echo "firebase-debug.log 가 없다 — 배포 스텝 이전에 끊겼을 가능성이 크다"
+          fi
+
+      # 셀프호스티드는 VM 이 폐기되지 않는다 — SA 키와 functions/.env 를 잡 끝에 반드시 지운다.
+      - name: 자격증명·비밀 파일 정리
+        if: always()
+        run: |
+          rm -f "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          rm -f functions/.env

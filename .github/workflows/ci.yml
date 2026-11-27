@@ -4,9 +4,31 @@ on:
   pull_request:
     branches: [main]
 
+# 같은 PR에 새 커밋이 오면 이전 CI는 취소한다(셀프호스티드 러너 점유 방지).
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# ── 어느 러너에서 도는가 ───────────────────────────────────────────
+# 이 PC의 WSL 셀프호스티드 러너(bock-1, bock-2 / 라벨 bockdoli)에서 돈다(2026-11-27~).
+# 같은 PC에 다른 리포 러너들과 같은 방식으로 올렸다.
+#
+# runs-on 을 리포 변수(CI_RUNNER)로 뺀 이유
+#   PC가 꺼져 있으면 잡이 큐에 걸린 채 최대 24시간 대기한다. 그때
+#   `gh variable delete CI_RUNNER` 한 줄로 ubuntu-latest 로 즉시 돌아온다
+#   (빈 변수는 falsy 라 || 우변이 선택된다). 배포는 DEPLOY_RUNNER 로 따로 뺐다.
+#
+# Dependabot PR은 호스티드에 남긴다 — 외부 의존성 코드를 이 PC에서 실행하지 않기 위해서다.
+#
+# setup-node 의 `cache: npm` 은 셀프호스티드에서 끈다 — 러너의 ~/.npm 이 잡 사이에 남아
+# 이미 따뜻하고, 캐시 액션은 잡마다 GitHub 캐시 서버로 업로드만 한다.
+#
+# 러너가 실패 스텝 없이 여러 잡이 한꺼번에 죽으면 WSL 호스트를 먼저 의심한다
+# (%USERPROFILE%\.wslconfig 의 vmIdleTimeout=-1 등 — 이 설정은 저장소에 없다).
+
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event.pull_request.user.login == 'dependabot[bot]' && 'ubuntu-latest') || vars.CI_RUNNER || 'ubuntu-latest' }}
     # E2E(브라우저 설치 + dev 서버 기동 포함) 추가로 기존 10분에서 상향
     timeout-minutes: 20
 
@@ -28,13 +50,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ runner.environment != 'self-hosted' && 'npm' || '' }}
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit
 
       - name: Install functions dependencies
-        run: cd functions && npm ci
+        run: cd functions && npm ci --no-audit
 
       - name: Build functions
         run: cd functions && npm run build
@@ -53,8 +75,18 @@ jobs:
 
       # E2E — playwright.config.ts의 webServer가 dev 서버를 자동 기동한다.
       # projects 미지정이라 기본 chromium만 필요.
+      # 셀프호스티드는 sudo 비밀번호가 필요해 --with-deps(apt 설치)를 쓰지 않는다.
+      # 시스템 라이브러리는 WSL에 이미 설치돼 있다(다른 리포 러너와 공유).
       - name: Install Playwright chromium
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install ${{ runner.environment != 'self-hosted' && '--with-deps' || '' }} chromium
+
+      # 빈 포트를 하나 받아 E2E dev 서버에 쓴다. WSL mirrored 네트워킹이라 5173은
+      # Windows의 로컬 개발 서버나 다른 러너와 겹칠 수 있다.
+      - name: Pick free port for E2E
+        run: |
+          port="$(node -e "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")"
+          echo "E2E_PORT=$port" >> "$GITHUB_ENV"
+          echo "E2E dev 서버 포트: $port"
 
       - name: E2E tests
         run: npm run test:e2e
