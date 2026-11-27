@@ -22,6 +22,8 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 | 타입체크 | `fnm exec --using 22 -- npx.cmd tsc --noEmit` |
 | 린트 | `fnm exec --using 22 -- npm.cmd run lint` |
 | E2E | `fnm exec --using 22 -- npm.cmd run test:e2e` (dev 서버 실행 중이어야 함) |
+
+> **로컬 App Check**: dev 서버는 reCAPTCHA 대신 디버그 토큰으로 App Check를 통과한다. 토큰은 `.env.local`의 `VITE_APPCHECK_DEBUG_TOKEN`(커밋 금지)이고, Firebase 콘솔 App Check > 앱 > 디버그 토큰 관리에 `local-dev (날짜)` 이름으로 등록돼 있다. 없거나 등록이 빠지면 `exchangeDebugToken` 403 → Callable·Firestore가 거부된다. 새 PC에서는 UUID를 새로 만들어 같은 곳에 등록하고, 쓰지 않는 토큰은 콘솔에서 지운다(디버그 토큰은 App Check를 통과시키는 비밀값이다).
 | 배포 | 자동: main 머지 시 `deploy.yml`이 Functions·Rules·Storage·Hosting 배포. 수동 비상 배포: `gh workflow run deploy.yml`. 로컬 배포는 Firestore 인덱스 변경 시에만 `firebase deploy --only firestore:indexes` |
 
 ## 🧮 정산(수당 계산) 변경 시 필수 절차

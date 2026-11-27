@@ -10,6 +10,8 @@ interface ImportMetaEnv {
     readonly VITE_SENTRY_DSN: string;
     readonly VITE_FIREBASE_VAPID_KEY: string;
     readonly VITE_RECAPTCHA_SITE_KEY: string;
+    /** 로컬 개발 전용 App Check 디버그 토큰 (.env.local, 커밋 금지) */
+    readonly VITE_APPCHECK_DEBUG_TOKEN?: string;
 }
 
 interface ImportMeta {
