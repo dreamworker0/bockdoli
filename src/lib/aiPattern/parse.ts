@@ -2,7 +2,7 @@
  * aiPattern/parse.ts
  * AI 응답 텍스트 → AiPatternResult 파싱 (공용)
  */
-import type { AiPatternResult, AiPatternSummary, GeneratedShiftType } from './types';
+import type { AiPatternResult, AiPatternSummary, GeneratedShiftType, RawAiPatternResponse, RawAiShiftType } from './types';
 
 /**
  * AI 응답 텍스트를 파싱하여 AiPatternResult로 변환
@@ -20,9 +20,9 @@ export function parseAiPatternResponse(text: string, teamSize: number): AiPatter
         return match.replace(/\n/g, '\\n').replace(/\r/g, '\\r');
     });
 
-    let parsed: any;
+    let parsed: RawAiPatternResponse;
     try {
-        parsed = JSON.parse(jsonStr);
+        parsed = JSON.parse(jsonStr) as RawAiPatternResponse;
     } catch {
         // fallback: 정규식으로 개별 추출 시도
         const patternMatch = jsonStr.match(/"pattern"\s*:\s*\[([^\]]+)\]/);
@@ -31,7 +31,7 @@ export function parseAiPatternResponse(text: string, teamSize: number): AiPatter
 
         if (patternMatch) {
             const patternArr = patternMatch[1].split(',').map(s => s.trim().replace(/"/g, ''));
-            let shiftTypesArr: any[] = [];
+            let shiftTypesArr: RawAiShiftType[] = [];
             if (shiftTypesMatch) {
                 try { shiftTypesArr = JSON.parse(shiftTypesMatch[1]); } catch { /* ignore */ }
             }
@@ -79,8 +79,8 @@ export function parseAiPatternResponse(text: string, teamSize: number): AiPatter
     // AI가 생성한 근무종류 파싱
     const generatedShiftTypes: GeneratedShiftType[] | undefined = Array.isArray(parsed.shiftTypes)
         ? parsed.shiftTypes
-            .filter((st: any) => !['비', '휴'].includes(st.code))
-            .map((st: any) => ({
+            .filter((st: RawAiShiftType) => !['비', '휴'].includes(st.code ?? ''))
+            .map((st: RawAiShiftType) => ({
                 code: st.code || '',
                 name: st.name || '',
                 startTime: st.startTime || '09:00',
@@ -101,7 +101,7 @@ export function parseAiPatternResponse(text: string, teamSize: number): AiPatter
 
     // fixedRows 파싱
     const fixedRows: number[] = Array.isArray(parsed.fixedRows)
-        ? parsed.fixedRows.filter((v: any) => typeof v === 'number')
+        ? parsed.fixedRows.filter((v): v is number => typeof v === 'number')
         : [];
 
     return {

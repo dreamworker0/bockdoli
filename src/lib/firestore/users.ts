@@ -7,15 +7,16 @@ import {
     serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../firebaseDb';
+import type { UserData } from '../../types';
 
 // 사용자 조회
 export const getUser = async (uid: string) => {
     const snap = await getDoc(doc(db, 'users', uid));
-    return snap.exists() ? { id: snap.id, ...snap.data() } as any : null;
+    return snap.exists() ? { id: snap.id, ...snap.data() } as UserData : null;
 };
 
 // 사용자 생성
-export const createUser = async (uid: string, data: Record<string, any>) => {
+export const createUser = async (uid: string, data: Record<string, unknown>) => {
     await setDoc(doc(db, 'users', uid), {
         ...data,
         createdAt: serverTimestamp(),
@@ -28,7 +29,7 @@ export const leaveOrganization = async (uid: string) => {
 };
 
 // 사용자 정보 수정
-export const updateUser = async (uid: string, data: Record<string, any>) => {
+export const updateUser = async (uid: string, data: Record<string, unknown>) => {
     await updateDoc(doc(db, 'users', uid), data);
 };
 
@@ -39,5 +40,5 @@ export const getOrganizationMembers = async (orgId: string) => {
         where('organizationId', '==', orgId)
     );
     const snap = await getDocs(q);
-    return snap.docs.map(d => ({ id: d.id, ...d.data() })) as any[];
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }) as UserData);
 };

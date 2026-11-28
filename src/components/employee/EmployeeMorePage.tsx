@@ -72,8 +72,8 @@ export default function EmployeeMorePage() {
         try {
             await leaveOrganization(user.uid);
             showToast('기관에서 나갔습니다.', 'success');
-        } catch (err: any) {
-            showToast(err.message || '오류가 발생했습니다.', 'error');
+        } catch (err: unknown) {
+            showToast((err as Error).message || '오류가 발생했습니다.', 'error');
         }
     };
 

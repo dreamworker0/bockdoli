@@ -71,8 +71,8 @@ export const getActivePattern = async (
     const docs = snap.docs
         .map(d => ({ id: d.id, ...d.data() }) as Pattern)
         .sort((a, b) => {
-            const ta = (a as any).updatedAt?.toMillis?.() ?? 0;
-            const tb = (b as any).updatedAt?.toMillis?.() ?? 0;
+            const ta = a.updatedAt?.toMillis?.() ?? 0;
+            const tb = b.updatedAt?.toMillis?.() ?? 0;
             return tb - ta;
         });
     return docs[0];

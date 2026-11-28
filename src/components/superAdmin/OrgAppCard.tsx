@@ -3,6 +3,7 @@
  * OrgApplicationList에서 추출된 서브 컴포넌트
  */
 import type { Organization } from '../../types';
+import { toDateValue, type TimestampLike } from '../../lib/dateUtils';
 
 /** AI 검증 상세 결과 */
 export interface AiVerifyDetail {
@@ -26,9 +27,8 @@ export interface OrgApp extends Organization {
     aiVerifyDetail?: AiVerifyDetail;
     /** 수동 거절 사유 (AI 자동 거절은 aiVerifyDetail.reason 사용) */
     rejectedReason?: string;
-    /** Firestore Timestamp 또는 직렬화된 값 — 표시 시 toDate 여부로 분기 */
-    rejectedAt?: any;
-    createdAt?: any;
+    /** Firestore Timestamp 또는 직렬화된 값 — 표시 시 toDateValue로 변환 (createdAt은 Organization에서 상속) */
+    rejectedAt?: TimestampLike;
 }
 
 /** 신청 카드 액션 종류 */
@@ -121,7 +121,7 @@ export default function OrgAppCard({
                             <div className="sm:col-span-2">
                                 <span className="text-surface-400">거절일:</span>
                                 <span className="ml-2 text-surface-700 dark:text-surface-300">
-                                    {app.rejectedAt?.toDate ? app.rejectedAt.toDate().toLocaleDateString('ko-KR') : new Date(app.rejectedAt).toLocaleDateString('ko-KR')}
+                                    {toDateValue(app.rejectedAt).toLocaleDateString('ko-KR')}
                                 </span>
                             </div>
                         )}
@@ -134,9 +134,7 @@ export default function OrgAppCard({
                             <div className="sm:col-span-2">
                                 <span className="text-surface-400">신청일시:</span>
                                 <span className="ml-2 text-surface-700 dark:text-surface-300">
-                                    {app.createdAt?.toDate
-                                        ? app.createdAt.toDate().toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-                                        : new Date(app.createdAt).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                    {toDateValue(app.createdAt).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                 </span>
                             </div>
                         )}

@@ -122,9 +122,9 @@ export const onRequestApproved = onDocumentUpdated(
             } else {
                 log("INFO", FN, `요청 반영 건너뜀: ${outcome}`, { orgId, teamId, requestId });
             }
-        } catch (err: any) {
+        } catch (err: unknown) {
             log("ERROR", FN, `근무표 반영 실패: ${requestId}`, {
-                orgId, teamId, error: err.message, stack: err.stack,
+                orgId, teamId, error: (err as Error).message, stack: (err as Error).stack,
             });
         }
     }

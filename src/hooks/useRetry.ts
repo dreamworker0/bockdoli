@@ -26,6 +26,9 @@ interface RetryOptions {
     onError?: (err: unknown) => void;
 }
 
+/** 실패 시 undefined를 돌려주는 재시도 실행 함수 */
+type RunWithRetry = <T>(key: string, asyncFn: () => Promise<T>, opts?: RetryOptions) => Promise<T | undefined>;
+
 /**
  * @param {Object} options
  * @param {number} [options.maxRetries=2] - 최대 재시도 횟수
@@ -35,7 +38,7 @@ export default function useRetry({ maxRetries = 2, retryLabel = '재시도' } = 
     const { showToast } = useToast();
     const retryCountRef = useRef(new Map<string, number>());
     // 안정적인 최신 함수 참조를 위한 ref (순환 참조 방지)
-    const runWithRetryRef = useRef<((key: string, asyncFn: () => Promise<any>, opts?: RetryOptions) => Promise<any>) | null>(null);
+    const runWithRetryRef = useRef<RunWithRetry | null>(null);
 
     /**
      * 비동기 함수를 실행하고, 실패 시 재시도 토스트를 표시한다.
@@ -46,7 +49,7 @@ export default function useRetry({ maxRetries = 2, retryLabel = '재시도' } = 
      * @param {Function} [opts.onError] - 에러 발생 시 추가 콜백
      * @returns {Promise<*>} asyncFn의 반환값 또는 에러 시 undefined
      */
-    const runWithRetry = useCallback(async (key: string, asyncFn: () => Promise<any>, opts: RetryOptions = {}) => {
+    const runWithRetry: RunWithRetry = useCallback(async <T,>(key: string, asyncFn: () => Promise<T>, opts: RetryOptions = {}): Promise<T | undefined> => {
         try {
             const result = await asyncFn();
             // 성공 시 재시도 카운터 초기화

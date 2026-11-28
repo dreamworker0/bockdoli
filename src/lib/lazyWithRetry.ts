@@ -7,8 +7,8 @@ import { lazy, type ComponentType } from 'react';
  * 청크 로드 실패 시 sessionStorage 플래그를 이용해
  * 한 번만 강제 새로고침하고, 두 번째 실패 시에는 에러를 그대로 전파한다.
  */
-export function lazyWithRetry<T extends ComponentType<any>>(
-    importFn: () => Promise<{ default: T }>,
+export function lazyWithRetry<P extends object>(
+    importFn: () => Promise<{ default: ComponentType<P> }>,
 ) {
     return lazy(() =>
         importFn().catch((err: unknown) => {

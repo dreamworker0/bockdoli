@@ -5,6 +5,14 @@
  * 'YYYY-MM'은 Firestore 근무표 문서 ID·공휴일 prefix 등에 쓰이는 표준 포맷이다.
  */
 
+/** Firestore Timestamp(toDate 보유) 또는 Date·직렬화된 날짜 값 */
+export type TimestampLike = { toDate: () => Date } | Date | string | number;
+
+/** TimestampLike → Date (toDate가 있으면 호출, 없으면 new Date로 변환) */
+export function toDateValue(ts: TimestampLike): Date {
+    return typeof ts === 'object' && 'toDate' in ts ? ts.toDate() : new Date(ts);
+}
+
 /** 연-월 → 'YYYY-MM' */
 export function formatYearMonth(year: number, month: number): string {
     return `${year}-${String(month).padStart(2, '0')}`;

@@ -6,6 +6,17 @@ interface Holiday {
     name: string;
 }
 
+/** 공공데이터포털 getRestDeInfo 응답의 공휴일 항목 (locdate: YYYYMMDD 숫자) */
+interface RestDeItem {
+    locdate: number | string;
+    dateName: string;
+}
+
+/** getRestDeInfo 응답 — 결과가 1건이면 item이 배열이 아닌 객체로 온다 */
+interface RestDeResponse {
+    response?: { body?: { items?: { item?: RestDeItem | RestDeItem[] } | "" | null } };
+}
+
 /**
  * 매일 06:00 KST — 공공데이터포털 공휴일 API 동기화
  *
@@ -46,8 +57,8 @@ export const syncHolidays = onSchedule(
                 console.log(
                     `syncHolidays: ${year}년 공휴일 ${holidays.length}건 저장 완료`
                 );
-            } catch (err: any) {
-                console.error(`syncHolidays: ${year}년 API 실패:`, err.message);
+            } catch (err: unknown) {
+                console.error(`syncHolidays: ${year}년 API 실패:`, (err as Error).message);
 
                 // API 실패 시 기본 공휴일 폴백
                 const defaults = getDefaultHolidays(year);
@@ -83,9 +94,10 @@ async function fetchHolidaysFromApi(year: number, apiKey: string): Promise<Holid
         throw new Error(`HTTP ${res.status}: ${res.statusText}`);
     }
 
-    const json: any = await res.json();
+    const json = (await res.json()) as RestDeResponse;
 
-    const items = json?.response?.body?.items?.item;
+    const itemsField = json?.response?.body?.items;
+    const items = itemsField && typeof itemsField === "object" ? itemsField.item : undefined;
     if (!items) {
         console.warn(`syncHolidays: ${year}년 결과 없음 (items 비어있음)`);
         return getDefaultHolidays(year);
@@ -93,7 +105,7 @@ async function fetchHolidaysFromApi(year: number, apiKey: string): Promise<Holid
 
     const arr = Array.isArray(items) ? items : [items];
 
-    return arr.map((item: any) => ({
+    return arr.map((item: RestDeItem) => ({
         date: String(item.locdate).replace(
             /(\d{4})(\d{2})(\d{2})/,
             "$1-$2-$3"
