@@ -2,9 +2,9 @@
  * aiModelComparison.ts
  * 두 AI 모델을 동일한 프롬프트로 동시에 호출하고 결과를 비교하는 유틸리티
  */
-import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, ThinkingLevel } from 'firebase/ai';
 import app from './firebase';
-import { buildPrompt, validateAiPattern } from './aiPattern';
+import { buildPrompt, validateAiPattern, PATTERN_MODEL, PATTERN_THINKING_LEVEL } from './aiPattern';
 import type {
     AiPatternInput,
     AiPatternResult,
@@ -25,18 +25,19 @@ export interface ModelConfig {
     thinkingLevel: string;
 }
 
+// A = 운영 중인 패턴 생성 모델(aiPattern/model.ts와 같은 설정), B = 비교 후보(더 저렴한 3.8 Flash)
 export const MODEL_A: ModelConfig = {
     id: 'current',
-    label: 'Gemini 3 Flash (현재)',
-    model: 'gemini-3-flash-preview',
-    thinkingLevel: 'medium',
+    label: 'Gemini 4 Hydrogen (현재)',
+    model: PATTERN_MODEL,
+    thinkingLevel: PATTERN_THINKING_LEVEL,
 };
 
 export const MODEL_B: ModelConfig = {
-    id: 'lite',
-    label: 'Gemini 3.1 Flash-Lite (신규)',
-    model: 'gemini-3.1-flash-lite-preview',
-    thinkingLevel: 'high',
+    id: 'candidate',
+    label: 'Gemini 3.8 Flash (비교)',
+    model: 'gemini-3.8-flash',
+    thinkingLevel: ThinkingLevel.MEDIUM,
 };
 
 // ========================
