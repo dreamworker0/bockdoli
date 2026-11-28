@@ -152,10 +152,13 @@ const apiKey = process.env.GEMINI_API_KEY;
 
 ## 5.1 Gemini AI 모델 규칙
 
-> ⚠️ **gemini-2.0 계열 모델은 종료(deprecated)되었다. 절대 사용하지 않는다.**
+> ⚠️ **gemini-2.x 계열은 쓰지 않는다.** 2.0은 종료됐고, 2.5는 2026-12-01부터 Gemini Developer API에서 다른 모델로 자동 라우팅된다(Vertex/Agent Platform에서는 이미 종료). 프리뷰(`-preview`) 모델도 예고 없이 종료되므로 운영 코드에 쓰지 않는다.
 
-- **사용 가능**: `gemini-2.5-flash`, `gemini-2.5-pro` 등 2.5 이상
-- **사용 금지**: `gemini-2.0-flash`, `gemini-2.0-flash-lite` 등 2.0 이하
+- **현재 사용 모델** (2026-11-28 실측 비교로 선정, 근거는 각 상수 주석)
+  - 증빙서류 판독(서버): `gemini-3.5-flash-lite` — `functions/src/analyzeOrgDocument.ts`의 `DOCUMENT_MODEL`
+  - 근무패턴 생성(클라이언트, Firebase AI Logic): `gemini-4-hydrogen`, thinkingLevel `MEDIUM` — `src/lib/aiPattern/model.ts`의 `PATTERN_MODEL`
+- **Gemini 4 주의**: `thinkingBudget`을 넣으면 400 오류다. `thinkingLevel`만 쓴다.
+- **모델을 바꿀 때**: 블로그 벤치마크 대신 실제 프롬프트로 후보를 비교한다(패턴은 슈퍼관리자 `AiModelComparison`). Gemini API 키는 선불 크레딧이라 대량 비교 전에 AI Studio 결제 잔액을 확인한다.
 
 ---
 
