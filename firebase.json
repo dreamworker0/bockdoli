@@ -41,7 +41,7 @@
   },
   "auth": {
     "providers": {
-      "anonymous": false,
+      "anonymous": true,
       "emailPassword": false,
       "googleSignIn": {
         "oAuthBrandDisplayName": "복돌이",
