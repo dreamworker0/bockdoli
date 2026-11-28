@@ -10,7 +10,8 @@ export type TimestampLike = { toDate: () => Date } | Date | string | number;
 
 /** TimestampLike → Date (toDate가 있으면 호출, 없으면 new Date로 변환) */
 export function toDateValue(ts: TimestampLike): Date {
-    return typeof ts === 'object' && 'toDate' in ts ? ts.toDate() : new Date(ts);
+    const toDate = (ts as { toDate?: () => Date }).toDate;
+    return toDate ? toDate.call(ts) : new Date(ts as Date | string | number);
 }
 
 /** 연-월 → 'YYYY-MM' */
