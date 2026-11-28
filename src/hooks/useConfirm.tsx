@@ -64,9 +64,13 @@ export function ConfirmProviderWrapper({ children }: { children: React.ReactNode
 export function useConfirm() {
     const context = useContext(ConfirmContext);
     if (!context) {
-        // fallback — context 밖에서 호출 시 기본 confirm으로 폴백
+        // Provider 밖 호출 — 앱은 main.tsx에서 전체를 감싸므로 정상 흐름에선 오지 않는다.
+        // 브라우저 기본 confirm()은 쓰지 않는다(프로젝트 규칙). 확인 UI 없이 진행하지 않도록 항상 '취소'로 처리한다.
         return {
-            confirm: async (opts: ConfirmOptions) => window.confirm(opts.message || opts.title || ''),
+            confirm: async (opts: ConfirmOptions) => {
+                console.error('useConfirm: ConfirmProviderWrapper 밖에서 호출됐습니다. 확인 없이 취소로 처리합니다.', opts.title);
+                return false;
+            },
         };
     }
     return context;
