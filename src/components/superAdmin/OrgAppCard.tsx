@@ -27,7 +27,8 @@ export interface OrgApp extends Organization {
     aiVerifyDetail?: AiVerifyDetail;
     /** 수동 거절 사유 (AI 자동 거절은 aiVerifyDetail.reason 사용) */
     rejectedReason?: string;
-    /** Firestore Timestamp 또는 직렬화된 값 — 표시 시 toDateValue로 변환 (createdAt은 Organization에서 상속) */
+    /** Firestore Timestamp 또는 직렬화된 값 — 표시 시 toDateValue로 변환.
+     *  createdAt은 Organization의 Timestamp 타입을 상속하지만 직렬화된 값일 수도 있으니 반드시 toDateValue를 거친다. */
     rejectedAt?: TimestampLike;
 }
 
