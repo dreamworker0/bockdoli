@@ -9,6 +9,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import * as nodemailer from "nodemailer";
 import { log } from "./helpers";
+import { maskEmail } from "./mask";
 import { sendApprovalAlimtalk } from "./alimtalk";
 
 const FN = "orgApprovalEmail";
@@ -36,7 +37,7 @@ function buildApprovalEmailHtml(rawOrgName: string, inviteCode: string): string 
     return `
         <div style="font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <div style="background: linear-gradient(135deg, #3B82F6, #2563EB); color: white; padding: 32px 24px; border-radius: 12px 12px 0 0; text-align: center;">
-                <div style="font-size: 32px; margin-bottom: 8px;">🚚</div>
+                <div style="font-size: 32px; margin-bottom: 8px;">📅</div>
                 <h2 style="margin: 0; font-size: 22px;">기관 신청이 승인되었습니다!</h2>
                 <p style="margin: 8px 0 0; font-size: 14px; opacity: 0.9;">${orgName}</p>
             </div>
@@ -115,10 +116,10 @@ export async function sendApprovalMail(
             subject: `[복돌이] 기관 신청이 승인되었습니다: ${orgName}`,
             html: buildApprovalEmailHtml(orgName, inviteCode),
         });
-        log("INFO", FN, `승인 이메일 발송 성공: ${recipientEmail}`);
+        log("INFO", FN, `승인 이메일 발송 성공: ${maskEmail(recipientEmail)}`);
         return true;
     } catch (err: any) {
-        log("ERROR", FN, `승인 이메일 발송 실패: ${recipientEmail}`, { error: err.message || err });
+        log("ERROR", FN, `승인 이메일 발송 실패: ${maskEmail(recipientEmail)}`, { error: err.message || err });
         return false;
     }
 }

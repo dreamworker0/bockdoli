@@ -66,7 +66,7 @@ export const myFunction = onRequest(
 );
 ```
 
-- **리전**: `asia-northeast3` (서울) 고정
+- **리전**: `asia-northeast3` (서울) 고정 — `globalOptions.ts`의 `setGlobalOptions`가 모든 함수의 기본값으로 지정한다
 - **CORS**: `cors: true` 필수
 - **메모리/타임아웃**: 무거운 작업은 명시 (`memory: "512MiB"`, `timeoutSeconds: 120`)
 
@@ -85,7 +85,7 @@ export const mySchedule = onSchedule(
 );
 ```
 
-- **타임존**: `Asia/Seoul` 고정
+- **타임존**: `Asia/Seoul` 고정 — 이때 cron 식은 **KST 기준**이다(`"0 3 * * *"` = 새벽 3시 KST). UTC로 환산해 적지 않는다
 - **retryCount**: 일반적으로 `0` (중복 실행 방지)
 
 ### 3.3 Firestore 트리거
@@ -109,15 +109,17 @@ try {
 } catch (err) {
     console.error("실패 설명:", err.message);
     // HTTP 함수: res.status(500).json({ error: err.message });
-    // 트리거/스케줄: 에러를 로그만 남기고 throw 하지 않음 (재시도 방지)
+    // 트리거: 에러를 로그만 남기고 throw 하지 않음 (재시도 방지)
+    // 스케줄: 멱등한 작업(백업·퍼지)은 실패 시 throw — Scheduler 재시도·오류 감지가 동작하도록
 }
 ```
 
 ### 에러 처리 규칙
 
 1. **HTTP 함수**: try-catch로 감싸고 `res.status(500).json()`으로 응답
-2. **트리거/스케줄 함수**: 개별 항목 처리 실패 시 로그만 남기고 계속 진행 (전체 실패 방지)
+2. **트리거/스케줄 함수**: 개별 항목 처리 실패 시 로그만 남기고 계속 진행 (전체 실패 방지). 단 멱등한 스케줄 작업(`autoPurgeOrgs`·`backupFirestore`)은 실패가 있으면 마지막에 throw해 실패를 드러낸다
 3. **로그 언어**: 영문 + 한글 혼용 허용 (Firebase 로그에서 검색 용이)
+4. **개인정보 로그**: 이메일·UID·전화번호·이름은 `mask.ts`(`maskEmail`·`maskUid`·`maskPhone`·`maskName`)로 가려서 남긴다
 
 ---
 

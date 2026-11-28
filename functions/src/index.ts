@@ -9,6 +9,9 @@ initializeApp();
 export { backupFirestore } from "./backupFirestore";
 export { autoPurgeOrgs } from "./autoPurgeOrgs";
 
+// 기관 영구 삭제 (슈퍼관리자 즉시 삭제 — autoPurgeOrgs와 같은 purgeOrganizationData 사용)
+export { permanentDeleteOrg } from "./purgeOrganization";
+
 // 기관 사용 신청 생성 (서버 검증 — 클라이언트 직접 생성 대체)
 export { submitOrgApplication } from "./submitOrgApplication";
 

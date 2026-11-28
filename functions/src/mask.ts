@@ -18,3 +18,19 @@ export function maskName(name: string | undefined | null): string {
     if (name.length === 2) return `${name[0]}*`;
     return `${name[0]}${"*".repeat(name.length - 2)}${name[name.length - 1]}`;
 }
+
+/** 이메일 마스킹: 로컬 파트 앞 2자리 + 도메인만 노출 (예: hong.gildong@gmail.com → ho***@gmail.com) */
+export function maskEmail(email: string | undefined | null): string {
+    if (!email) return "(없음)";
+    const at = email.lastIndexOf("@");
+    if (at <= 0) return "***";
+    const local = email.slice(0, at);
+    return `${local.slice(0, Math.min(2, local.length))}***${email.slice(at)}`;
+}
+
+/** UID 마스킹: 앞 4자리만 노출 (예: AbCdEfGh1234 → AbCd…) — 로그 상관관계 추적용 */
+export function maskUid(uid: string | undefined | null): string {
+    if (!uid) return "(없음)";
+    if (uid.length <= 4) return "***";
+    return `${uid.slice(0, 4)}…`;
+}

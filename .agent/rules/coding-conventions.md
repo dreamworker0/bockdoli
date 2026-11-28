@@ -298,7 +298,7 @@ showToast('저장되었습니다', 'success');  // type: 'success' | 'error' | '
 
 - **TypeScript**: strict 모드 전환 완료(`tsconfig.json`의 `strict: true`). 모든 소스가 `.tsx`/`.ts`이며 새 파일도 동일하게 작성
 - **React**: 함수 컴포넌트 + Hooks만 사용 (클래스 컴포넌트 금지)
-- **TailwindCSS v3**: `@apply`, `@layer` 사용 가능, v4 문법 사용 금지
+- **TailwindCSS v4**: CSS 우선 설정 — `src/index.css`의 `@import 'tailwindcss'`, `@theme`(색상 토큰), `@custom-variant dark`(클래스 기반 다크모드). PostCSS 플러그인은 `@tailwindcss/postcss`. `tailwind.config.js`는 없다
 - **라우팅**: React Router v7 (`Routes`, `Route`, `NavLink`, `useNavigate`, `useLocation`)
 - **Firebase**: v12 Modular SDK (`import { ... } from 'firebase/firestore'`)
 - **타입 정의**: 공유 타입은 `src/types.ts`에 정의, 로컬 타입은 파일 내부에 정의

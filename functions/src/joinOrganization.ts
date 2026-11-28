@@ -9,6 +9,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { INVITE_CODE_LENGTH } from "./helpers";
+import { maskUid } from "./mask";
 
 const db = getFirestore();
 
@@ -82,7 +83,7 @@ export const joinOrganization = onCall(
             return { role, organizationId: orgId };
         });
 
-        console.log(`joinOrganization: uid=${uid}, org=${orgId}, role=${result.role}`);
+        console.log(`joinOrganization: uid=${maskUid(uid)}, org=${orgId}, role=${result.role}`);
         return result;
     }
 );

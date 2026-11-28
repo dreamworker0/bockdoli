@@ -8,6 +8,7 @@ import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/fire
 import { getFirestore } from "firebase-admin/firestore";
 import { sendPushToUser, createInAppNotification } from "./sendNotification";
 import { log } from "./helpers";
+import { maskUid } from "./mask";
 
 const FN = "onRequestNotify";
 const db = getFirestore();
@@ -37,7 +38,7 @@ export const onRequestCreated = onDocumentCreated(
                 applicantName = userData.name || userData.email || "직원";
             }
         } catch (err: any) {
-            log("WARNING", FN, `신청자 정보 조회 실패: ${createdBy}`, { error: err.message });
+            log("WARNING", FN, `신청자 정보 조회 실패: ${maskUid(createdBy)}`, { error: err.message });
         }
 
         // 기관 관리자 목록 조회
@@ -104,9 +105,9 @@ export const onRequestReviewed = onDocumentUpdated(
                 createInAppNotification(createdBy, notifType, title, message, orgId),
                 sendPushToUser(createdBy, { title, body: message }),
             ]);
-            log("INFO", FN, `요청 ${statusText} 알림 전송: ${createdBy}`, { orgId, type, status: after.status });
+            log("INFO", FN, `요청 ${statusText} 알림 전송: ${maskUid(createdBy)}`, { orgId, type, status: after.status });
         } catch (err: any) {
-            log("ERROR", FN, `알림 전송 실패: ${createdBy}`, { error: err.message });
+            log("ERROR", FN, `알림 전송 실패: ${maskUid(createdBy)}`, { error: err.message });
         }
     }
 );

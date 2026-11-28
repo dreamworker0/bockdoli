@@ -4,6 +4,10 @@
  */
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as nodemailer from "nodemailer";
+import { maskEmail } from "./mask";
+
+/** 메일 본문 링크 기본값 — APP_URL 미설정 시 운영 도메인 사용 (alimtalk·orgApprovalEmail과 동일) */
+const DEFAULT_APP_URL = "https://bockdoli.web.app";
 
 // Gmail SMTP 트랜스포터 생성
 function createTransporter() {
@@ -98,9 +102,20 @@ export const notifyNewApplication = onDocumentCreated(
             ? new Date(data.createdAt.seconds * 1000).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })
             : new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
 
-        const adminEmail = process.env.ADMIN_EMAIL || "admin@example.com";
+        // 관리자 수신 주소가 없으면 관리자 알림만 건너뛴다(자리표시자 주소로 보내지 않음)
+        const adminEmail = (process.env.ADMIN_EMAIL || "").trim();
+        if (!adminEmail) {
+            console.error("ADMIN_EMAIL 환경변수가 설정되지 않아 관리자 신청 알림을 건너뜁니다.");
+        }
+        const appUrl = (process.env.APP_URL || "").trim() || DEFAULT_APP_URL;
 
-        const mailOptions = {
+        // 사용자 입력은 관리자 메일 HTML에 넣기 전에 이스케이프 (HTML 주입 차단)
+        const safeOrgName = escapeHtml(orgName);
+        const safeApplicantName = escapeHtml(applicantName);
+        const safeOrgEmail = escapeHtml(orgEmail);
+        const safeOrgPhone = escapeHtml(orgPhone);
+
+        const adminMailOptions = adminEmail ? {
             from: `"기관 관리 시스템" <${process.env.GMAIL_USER}>`,
             to: adminEmail,
             subject: `[복돌이] 새 기관 신청: ${orgName}`,
@@ -113,19 +128,19 @@ export const notifyNewApplication = onDocumentCreated(
                         <table style="width: 100%; border-collapse: collapse;">
                             <tr>
                                 <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #64748B; width: 100px;">기관명</td>
-                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; font-weight: 600; color: #1E293B;">${orgName}</td>
+                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; font-weight: 600; color: #1E293B;">${safeOrgName}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #64748B;">신청자</td>
-                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #1E293B;">${applicantName}</td>
+                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #1E293B;">${safeApplicantName}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #64748B;">이메일</td>
-                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #1E293B;">${orgEmail}</td>
+                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #1E293B;">${safeOrgEmail}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #64748B;">연락처</td>
-                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #1E293B;">${orgPhone}</td>
+                                <td style="padding: 12px 0; border-bottom: 1px solid #E2E8F0; color: #1E293B;">${safeOrgPhone}</td>
                             </tr>
                             <tr>
                                 <td style="padding: 12px 0; color: #64748B;">신청일시</td>
@@ -133,7 +148,7 @@ export const notifyNewApplication = onDocumentCreated(
                             </tr>
                         </table>
                         <div style="margin-top: 20px; text-align: center;">
-                            <a href="${process.env.APP_URL || 'https://your-app.web.app'}/super-admin/applications"
+                            <a href="${appUrl}/super-admin/applications"
                                style="display: inline-block; background: #3B82F6; color: white; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 600;">
                                 신청 관리 페이지로 이동
                             </a>
@@ -144,7 +159,7 @@ export const notifyNewApplication = onDocumentCreated(
                     </p>
                 </div>
             `,
-        };
+        } : null;
 
         // 신청자 접수 확인 메일 (유효한 이메일이 있을 때만)
         const applicantEmail = typeof data.applicantEmail === "string" ? data.applicantEmail.trim() : "";
@@ -160,22 +175,20 @@ export const notifyNewApplication = onDocumentCreated(
         try {
             const transporter = createTransporter();
             // 관리자 알림과 신청자 확인 메일을 함께 발송 — 한쪽 실패가 다른 쪽을 막지 않도록 allSettled
-            const results = await Promise.allSettled([
-                transporter.sendMail(mailOptions),
-                ...(applicantMailOptions ? [transporter.sendMail(applicantMailOptions)] : []),
-            ]);
-            if (results[0].status === "fulfilled") {
-                console.log(`신청 알림 이메일 전송 완료: org=${orgId}, name=${orgName}, to=${adminEmail}`);
-            } else {
-                console.error("관리자 알림 이메일 전송 실패:", (results[0].reason as any)?.message);
-            }
-            if (applicantMailOptions) {
-                if (results[1].status === "fulfilled") {
-                    console.log(`신청자 접수 확인 이메일 전송 완료: org=${orgId}, to=${applicantEmail}`);
+            const jobs = [
+                ...(adminMailOptions ? [{ label: "관리자 알림", to: adminEmail, options: adminMailOptions }] : []),
+                ...(applicantMailOptions ? [{ label: "신청자 접수 확인", to: applicantEmail, options: applicantMailOptions }] : []),
+            ];
+            const results = await Promise.allSettled(jobs.map((job) => transporter.sendMail(job.options)));
+            results.forEach((result, i) => {
+                const job = jobs[i];
+                if (result.status === "fulfilled") {
+                    console.log(`${job.label} 이메일 전송 완료: org=${orgId}, to=${maskEmail(job.to)}`);
                 } else {
-                    console.error("신청자 접수 확인 이메일 전송 실패:", (results[1].reason as any)?.message);
+                    console.error(`${job.label} 이메일 전송 실패: org=${orgId}`, (result.reason as Error | undefined)?.message);
                 }
-            } else {
+            });
+            if (!applicantMailOptions) {
                 console.warn(`신청자 이메일이 없어 접수 확인 메일을 건너뜀: org=${orgId}`);
             }
         } catch (err: any) {

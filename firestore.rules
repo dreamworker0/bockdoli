@@ -89,13 +89,18 @@ service cloud.firestore {
 
       // 수정: 기관 admin + superAdmin — inviteCode 변경 시 형식(6자리 대문자·숫자) 강제
       //       신청자 본인은 pending 상태에서 증빙서류 URL 필드만 (신청 완료 단계)
+      //       URL은 이 기관 폴더의 고유번호증 Storage 다운로드 URL만 허용 (임의 URL로 AI 분석 유도 차단)
       allow update: if ((isSuperAdmin() || isOrgAdmin(orgId))
                         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['inviteCode'])
                             || request.resource.data.inviteCode.matches('^[A-Z0-9]{6}$')))
                     || (isSignedIn()
                         && resource.data.applicantUid == request.auth.uid
                         && resource.data.status == 'pending'
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uniqueNumberImageUrl']));
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uniqueNumberImageUrl'])
+                        && request.resource.data.uniqueNumberImageUrl is string
+                        && request.resource.data.uniqueNumberImageUrl.matches(
+                             '^https://firebasestorage[.]googleapis[.]com/v0/b/[a-z0-9._-]+/o/organizations%2F'
+                             + orgId + '%2FuniqueNumberImage[.](jpg|pdf)([?].*)?$'));
 
       // 삭제: superAdmin만
       allow delete: if isSuperAdmin();

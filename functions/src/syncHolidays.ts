@@ -16,7 +16,7 @@ interface Holiday {
  */
 export const syncHolidays = onSchedule(
     {
-        schedule: "0 21 * * *", // UTC 21:00 = KST 06:00
+        schedule: "0 6 * * *", // KST 06:00 (timeZone이 Asia/Seoul이므로 cron은 KST 기준)
         timeZone: "Asia/Seoul",
         region: "asia-northeast3",
         retryCount: 1,
