@@ -19,6 +19,7 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 | 개발 서버 | `fnm exec --using 22 -- npm.cmd run dev` |
 | 빌드 | `fnm exec --using 22 -- npm.cmd run build` (prebuild: SW 설정 생성, postbuild: 번들 크기 검사) |
 | 단위 테스트 | `fnm exec --using 22 -- npx.cmd vitest run` |
+| 에뮬레이터 테스트 (보안 규칙 + Functions) | `fnm exec --using 22 -- npm.cmd run test:emulator` — Java 21 필요. 테스트는 `functions/test/`. 로컬에서 전역 firebase를 쓰려면 먼저 `$env:FIREBASE_CLI='firebase.cmd'` |
 | 타입체크 | `fnm exec --using 22 -- npx.cmd tsc --noEmit` |
 | 린트 | `fnm exec --using 22 -- npm.cmd run lint` |
 | E2E | `fnm exec --using 22 -- npm.cmd run test:e2e` (dev 서버 실행 중이어야 함) |

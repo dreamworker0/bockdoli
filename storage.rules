@@ -1,14 +1,16 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // 슈퍼관리자 (Custom Claims 또는 시스템 관리자 이메일) — firestore.rules의 isSuperAdmin과 동일
+    function isSuperAdmin() {
+      return request.auth != null
+        && (request.auth.token.role == 'superAdmin'
+            || (request.auth.token.email == 'ehsheh@gmail.com'
+                && request.auth.token.email_verified == true));
+    }
+
     // 기관 고유번호증 사본 등 기관 서류 (기관 간 격리)
     match /organizations/{orgId}/{allPaths=**} {
-      function isSuperAdmin() {
-        return request.auth != null
-          && (request.auth.token.role == 'superAdmin'
-              || (request.auth.token.email == 'ehsheh@gmail.com'
-                  && request.auth.token.email_verified == true));
-      }
       function isOrgMember() {
         return request.auth != null
           && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.organizationId == orgId;
@@ -20,13 +22,30 @@ service firebase.storage {
                   || (request.auth != null && resource.metadata.uploaderUid == request.auth.uid);
 
       // 신규 업로드: 인증(익명 포함) + 크기/타입 제한 + 업로더 표시 필수
+      //   resource == null — 새 파일일 때만. 기존 파일 덮어쓰기는 아래 update 규칙(구성원만)으로만 가능하다.
+      //   (Storage 에뮬레이터는 덮어쓰기도 create로 판정하므로 이 조건이 없으면 남의 서류를 덮어쓸 수 있었다)
       allow create: if request.auth != null
+                    && resource == null
                     && request.resource.size < 5 * 1024 * 1024
                     && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
                     && request.resource.metadata.uploaderUid == request.auth.uid;
 
       // 덮어쓰기·삭제: 소속 구성원 + superAdmin만
       allow update, delete: if isSuperAdmin() || isOrgMember();
+    }
+
+    // 피드백 첨부 이미지 — FeedbackForm이 feedbacks/{uid}/{timestamp}_{i}.jpg 로 올린다.
+    // (이 규칙이 없어 이미지를 첨부한 피드백 전송이 전부 거부되고 있었다)
+    match /feedbacks/{uid}/{fileName} {
+      // 본인 폴더에 5MB 미만 이미지만, 새 파일로만
+      allow create: if request.auth != null
+                    && request.auth.uid == uid
+                    && resource == null
+                    && request.resource.size < 5 * 1024 * 1024
+                    && request.resource.contentType.matches('image/.*');
+
+      // 읽기: 본인(업로드 직후 getDownloadURL) + superAdmin
+      allow read: if request.auth != null && (request.auth.uid == uid || isSuperAdmin());
     }
   }
 }

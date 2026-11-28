@@ -3,6 +3,7 @@
     "description": "Cloud Functions for 복돌이(bockdoli)",
     "scripts": {
         "build": "tsc",
+        "test": "tsc -p tsconfig.test.json && npm --prefix .. run test:emulator",
         "serve": "firebase emulators:start --only functions",
         "shell": "firebase functions:shell",
         "start": "npm run shell",
