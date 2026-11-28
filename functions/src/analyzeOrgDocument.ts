@@ -77,7 +77,19 @@ interface OrgAnalysisUpdate {
 const FN = "analyzeOrgDocument";
 
 // ─── Gemini 프롬프트 ───
-function buildPrompt(orgName: string): string {
+/**
+ * 증빙서류 판독 모델 (2026-11-28 선정, 사고 수준은 모델 기본값 MINIMAL)
+ *
+ * 가상 서류 10종(고유번호증·영리/비영리 사업자등록증·개인사업자·줄임말 기관명·저해상도 기울어진 사진·
+ * 원근·그림자 있는 휴대폰 사진) × 2회를 같은 프롬프트·전처리로 비교:
+ *  - gemini-3.5-flash-lite: 전부 정답(유형·고유번호·단체명·기관명 일치), 응답 1.6초, 건당 약 $0.0007
+ *  - gemini-2.5-flash(이전): 전부 정답이나 5초·건당 $0.0017. 2026-12-01부터 3.5-flash-lite로 자동 라우팅 예정
+ *  - gemini-3.8-flash·gemini-4-hydrogen(LOW): 정확도 차이 없이 3~8배 비싸고 2~3배 느림
+ * 서류 판독은 정형 필드 추출이라 상위 모델의 이점이 없었다. 오판이 늘면 3.8-flash로 올려 비교한다.
+ */
+export const DOCUMENT_MODEL = "gemini-3.5-flash-lite";
+
+export function buildPrompt(orgName: string): string {
     return `이 문서 이미지를 분석해주세요. 이 문서는 한국의 공문서입니다.
 
 다음 정보를 추출하고 판단해주세요:
@@ -255,7 +267,7 @@ async function analyzeDocument(orgId: string, orgData: OrgApplicationData) {
     log("INFO", FN, `기관 ${orgName} (${orgId}) AI 분석 시작`);
 
     // API 버전을 명시한다 — @google/genai v3 부터 기본값이 v1beta → v1 로 바뀌었다.
-    // gemini-2.5-flash(안정 모델)는 v1 에서 이미지+텍스트 판독 동작을 확인했다(2026-11-27).
+    // DOCUMENT_MODEL은 v1 에서 이미지+텍스트 판독 동작을 확인했다(2026-11-28).
     // -latest 별칭이나 preview 모델로 바꾸면 v1 에 없을 수 있으니 'v1beta' 로 함께 바꾼다.
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1" });
 
@@ -263,7 +275,7 @@ async function analyzeDocument(orgId: string, orgData: OrgApplicationData) {
     const fileInfo = await downloadFileAsBase64(imageUrl, orgId);
 
     const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: DOCUMENT_MODEL,
         contents: [
             {
                 role: "user",
