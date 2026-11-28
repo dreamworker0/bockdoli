@@ -76,24 +76,27 @@ export default function OrgApplicationPage() {
                     <div className="space-y-4">
                         <h3 className="text-sm font-semibold text-surface-600 dark:text-surface-400 uppercase tracking-wider">신청자 정보</h3>
                         <div>
-                            <label className="label">이름 <span className="text-red-500">*</span></label>
+                            <label htmlFor="apply-applicant-name" className="label">이름 <span className="text-red-500 dark:text-red-400" aria-hidden="true">*</span></label>
                             <input
+                                id="apply-applicant-name" autoComplete="name"
                                 type="text" name="applicantName" value={form.applicantName}
                                 onChange={handleChange} className="input" placeholder="홍길동" required
                                 autoFocus
                             />
                         </div>
                         <div>
-                            <label className="label">이메일(구글 계정, 구글 워크스페이스 계정만 가능) <span className="text-red-500">*</span></label>
+                            <label htmlFor="apply-applicant-email" className="label">이메일(구글 계정, 구글 워크스페이스 계정만 가능) <span className="text-red-500 dark:text-red-400" aria-hidden="true">*</span></label>
                             <input
+                                id="apply-applicant-email" autoComplete="email"
                                 type="email" name="applicantEmail" value={form.applicantEmail}
                                 onChange={handleChange} className={`input ${currentUser?.email ? 'bg-surface-50 dark:bg-surface-800' : ''}`} readOnly={!!currentUser?.email}
                                 placeholder="example@email.com" required
                             />
                         </div>
                         <div>
-                            <label className="label">전화번호</label>
+                            <label htmlFor="apply-applicant-phone" className="label">전화번호</label>
                             <input
+                                id="apply-applicant-phone" autoComplete="tel"
                                 type="tel" name="applicantPhone" value={form.applicantPhone}
                                 onChange={handlePhoneChange} className="input" placeholder="010-0000-0000"
                             />
@@ -106,8 +109,9 @@ export default function OrgApplicationPage() {
                     <div className="space-y-4">
                         <h3 className="text-sm font-semibold text-surface-600 dark:text-surface-400 uppercase tracking-wider">기관 정보</h3>
                         <div>
-                            <label className="label">기관명 <span className="text-red-500">*</span></label>
+                            <label htmlFor="apply-org-name" className="label">기관명 <span className="text-red-500 dark:text-red-400" aria-hidden="true">*</span></label>
                             <input
+                                id="apply-org-name" autoComplete="organization"
                                 type="text" name="orgName" value={form.orgName}
                                 onChange={handleChange} className="input" placeholder="○○복지관" required
                             />

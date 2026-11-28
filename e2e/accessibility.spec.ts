@@ -36,23 +36,33 @@ test.describe('접근성 기본 검증', () => {
         }
     });
 
-    test('input 필드에 적절한 label이 있다', async ({ page }) => {
+    // 화면 낭독기가 읽는 "접근 가능한 이름"을 실제로 검사한다.
+    // id·name·placeholder는 이름이 아니다(placeholder는 입력하면 사라지고 낭독도 보장되지 않는다).
+    // 인정: <label for> 또는 감싸는 <label>(input.labels), aria-label, aria-labelledby가 가리키는 텍스트.
+    test('입력 필드(체크박스 포함)에 접근 가능한 이름이 있다', async ({ page }) => {
         await page.goto('/apply');
         await page.waitForTimeout(2000);
-        const inputs = page.locator('input:visible');
-        const count = await inputs.count();
+        const controls = page.locator('input:visible, select:visible, textarea:visible');
+        const count = await controls.count();
+        expect(count).toBeGreaterThan(0);
+
+        const unnamed: string[] = [];
         for (let i = 0; i < count; i++) {
-            const input = inputs.nth(i);
-            const type = await input.getAttribute('type');
-            // checkbox와 file은 제외 (별도의 label 패턴 사용)
-            if (type === 'checkbox' || type === 'file') continue;
-            const id = await input.getAttribute('id');
-            const ariaLabel = await input.getAttribute('aria-label');
-            const placeholder = await input.getAttribute('placeholder');
-            const name = await input.getAttribute('name');
-            // id, aria-label, placeholder, name 중 최소 하나는 있어야 함
-            const hasAccessibleName = id || ariaLabel || placeholder || name;
-            expect(hasAccessibleName).toBeTruthy();
+            const result = await controls.nth(i).evaluate((el) => {
+                const field = el as HTMLInputElement;
+                if (field.type === 'hidden') return null;
+                const fromLabels = Array.from(field.labels ?? []).some((l) => (l.textContent ?? '').trim().length > 0);
+                const fromAriaLabel = (field.getAttribute('aria-label') ?? '').trim().length > 0;
+                const fromLabelledBy = (field.getAttribute('aria-labelledby') ?? '')
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .some((id) => (document.getElementById(id)?.textContent ?? '').trim().length > 0);
+                if (fromLabels || fromAriaLabel || fromLabelledBy) return null;
+                return field.outerHTML.slice(0, 160);
+            });
+            if (result) unnamed.push(result);
         }
+        // 실패 시 어떤 요소인지 바로 보이도록 목록으로 비교
+        expect(unnamed).toEqual([]);
     });
 });

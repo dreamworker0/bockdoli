@@ -2,6 +2,17 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** node_modules/<패키지>/ 경로 매칭 (Windows 경로 구분자 포함) */
+const nodeModule = (...names) =>
+  new RegExp(`[\\\\/]node_modules[\\\\/](?:${names.join('|')})[\\\\/]`)
+
+/** firebase/<모듈>/ 또는 @firebase/<모듈>/ — firebase/* 진입점은 @firebase/* 스코프 패키지를 재수출한다 */
+const firebasePkg = (...names) =>
+  new RegExp(`[\\\\/]node_modules[\\\\/](?:@firebase|firebase)[\\\\/](?:${names.join('|')})[\\\\/]`)
+
+/** PWA 설치 시 프리캐시하지 않는 대형·저빈도 지연 청크 이름(빌드 산출물 assets/<이름>-<해시>.js) */
+const RARE_LAZY_CHUNKS = ['xlsx', 'firebase-ai', 'AiModelComparison', 'AiPatternDialog', 'ValidationPanel']
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -22,9 +33,21 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/__\/auth\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webp}'],
-        // globPatterns의 **/*.png가 잡아가므로 명시적으로 배제해야 프리캐시에서 빠진다
-        globIgnores: ['og-image.png'],
+        // globPatterns의 **/*.png가 잡아가므로 명시적으로 배제해야 프리캐시에서 빠진다.
+        // 드물게 쓰는 대형 지연 청크도 설치 시 프리캐시에서 뺀다(약 550KB) — 엑셀 가져오기·내보내기(xlsx),
+        // AI 패턴 생성·모델 비교(firebase-ai와 그것만 쓰는 화면). 처음 쓸 때 받아 아래 runtimeCaching에 둔다.
+        // 새 배포로 옛 해시 파일이 사라진 경우는 lazyWithRetry가 새로고침으로 복구한다.
+        globIgnores: ['og-image.png', ...RARE_LAZY_CHUNKS.map((name) => `assets/${name}-*.js`)],
         runtimeCaching: [
+          {
+            // 해시가 붙은 불변 파일이므로 CacheFirst
+            urlPattern: new RegExp(`/assets/(?:${RARE_LAZY_CHUNKS.join('|')})-[\\w-]+\\.js$`),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'rare-lazy-chunks',
+              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(?:gstatic|googleapis)\.com\/.*/i,
             handler: 'CacheFirst',
@@ -50,22 +73,24 @@ export default defineConfig({
     cssMinify: 'esbuild',
     rollupOptions: {
       output: {
-        // vite 8(rolldown)은 manualChunks 객체 형태를 더 이상 지원하지 않아 함수 형태로 매핑.
-        manualChunks: (id) => {
-          if (!id.includes('node_modules')) return undefined
-          // firebase는 firebase/* 진입점이 @firebase/* 스코프 패키지로 재수출되므로 두 경로를 모두 매칭.
-          const fb = (...names) => names.some((n) =>
-            id.includes(`node_modules/firebase/${n}/`) || id.includes(`node_modules/@firebase/${n}/`))
-          // 최상위 패키지
-          const pkg = (...names) => names.some((n) => id.includes(`node_modules/${n}/`))
-          if (fb('firestore', 'storage')) return 'firebase-db'
-          if (fb('messaging')) return 'firebase-messaging'
-          if (fb('ai')) return 'firebase-ai'
-          if (fb('auth', 'app', 'app-check')) return 'firebase-auth'
-          if (pkg('react', 'react-dom', 'react-router-dom', 'react-router')) return 'react-vendor'
-          if (pkg('xlsx')) return 'xlsx'
-          if (id.includes('node_modules/@sentry/')) return 'sentry'
-          return undefined
+        // 청크 분할 — rolldown의 codeSplitting 그룹(우선순위 높은 그룹이 모듈을 먼저 가져간다).
+        //
+        // manualChunks(함수)를 쓰지 않는 이유: vite 8(rolldown)은 manualChunks를 그룹 하나로 바꿔
+        // 처리하는데, 먼저 방문한 청크가 자기 의존성까지 통째로 가져간다. 그 결과 모든 firebase 모듈이
+        // 공유하는 코어(@firebase/util·component·logger, idb)가 firebase-ai 청크에 들어갔고, 첫 화면의
+        // firebase-auth가 firebase-ai를 import해 index.html이 AI 청크(약 60KB)까지 modulepreload했다.
+        // 코어는 첫 화면에 필요한 firebase-auth 그룹이 가장 높은 우선순위로 먼저 잡게 한다.
+        codeSplitting: {
+          groups: [
+            { name: 'firebase-auth', priority: 100, test: firebasePkg('auth', 'app', 'app-check', 'util', 'component', 'logger') },
+            { name: 'firebase-auth', priority: 100, test: nodeModule('idb') },
+            { name: 'firebase-db', priority: 90, test: firebasePkg('firestore', 'storage', 'webchannel-wrapper') },
+            { name: 'firebase-messaging', priority: 80, test: firebasePkg('messaging', 'installations') },
+            { name: 'firebase-ai', priority: 70, test: firebasePkg('ai') },
+            { name: 'react-vendor', priority: 60, test: nodeModule('react', 'react-dom', 'react-router', 'react-router-dom', 'scheduler') },
+            { name: 'xlsx', priority: 50, test: nodeModule('xlsx') },
+            { name: 'sentry', priority: 50, test: /[\\/]node_modules[\\/]@sentry(?:-internal)?[\\/]/ },
+          ],
         },
       },
     },
