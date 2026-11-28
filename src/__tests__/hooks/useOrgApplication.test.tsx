@@ -104,6 +104,21 @@ describe('useOrgApplication — 실패 후 재시도', () => {
         expect(updateOrganization).toHaveBeenCalledWith('org2', expect.anything());
     });
 
+    it('12시간이 지난 시도는 이어쓰지 않고 새 신청으로 시작한다 (서버가 방치 신청을 지웠을 수 있음)', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+        uploadBytes.mockRejectedValueOnce({ code: 'storage/unknown' }).mockResolvedValue(undefined);
+        submitCallable.mockResolvedValueOnce({ data: { orgId: 'org1' } }).mockResolvedValueOnce({ data: { orgId: 'org2' } });
+        const hook = setupHook();
+
+        await act(() => hook.result.current.handleSubmit(submitEvent));
+        now.mockReturnValue(1_000_000 + 13 * 60 * 60 * 1000);
+        await act(() => hook.result.current.handleSubmit(submitEvent));
+
+        expect(submitCallable).toHaveBeenCalledTimes(2);
+        expect(updateOrganization).toHaveBeenCalledWith('org2', expect.anything());
+        now.mockRestore();
+    });
+
     it('신청서 생성 전에 실패하면 일반 오류 안내를 보여 준다', async () => {
         submitCallable.mockRejectedValueOnce({ code: 'functions/internal', message: 'x' });
         const hook = setupHook();
