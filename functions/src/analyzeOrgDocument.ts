@@ -14,7 +14,7 @@ import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { GoogleGenAI } from "@google/genai";
-import * as https from "https";
+import { getStorage } from "firebase-admin/storage";
 import sharp from "sharp";
 import { log, generateInviteCode } from "./helpers";
 import { sendApprovalMail } from "./orgApprovalEmail";
@@ -83,64 +83,87 @@ function buildPrompt(orgName: string): string {
 //  유틸리티 함수
 // ═══════════════════════════════════════════════════════
 
+/** 증빙서류 최대 크기 — 업로드 규칙(5MB)보다 여유 있게 10MB */
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
 /**
- * Firebase Storage URL에서 파일 다운로드 → base64 변환
+ * 증빙서류 다운로드 URL에서 Storage 객체 경로를 꺼낸다.
+ *
+ * 임의 URL을 HTTP로 받지 않는다 — 신청자가 uniqueNumberImageUrl을 바꿀 수 있으므로
+ * 외부 주소 요청(SSRF)·대용량 응답(메모리 고갈)·무관한 파일 분석을 막기 위해
+ * 이 기관 폴더의 고유번호증 파일(organizations/{orgId}/uniqueNumberImage.jpg|pdf)만 허용하고,
+ * 실제 읽기는 Admin SDK로 기본 버킷에서 직접 한다.
+ * 형식이 맞지 않으면 null.
+ */
+export function resolveDocumentPath(fileUrl: unknown, orgId: string, defaultBucket: string): string | null {
+    if (typeof fileUrl !== "string" || fileUrl.length > 2048) return null;
+    let url: URL;
+    try {
+        url = new URL(fileUrl);
+    } catch {
+        return null;
+    }
+    if (url.protocol !== "https:" || url.hostname !== "firebasestorage.googleapis.com" || url.port !== "") {
+        return null;
+    }
+    // /v0/b/{bucket}/o/{인코딩된 객체 경로}
+    const match = url.pathname.match(/^\/v0\/b\/([^/]+)\/o\/([^/]+)$/);
+    if (!match) return null;
+    const [, bucket, encodedPath] = match;
+    if (bucket !== defaultBucket) return null;
+    let objectPath: string;
+    try {
+        objectPath = decodeURIComponent(encodedPath);
+    } catch {
+        return null;
+    }
+    const prefix = `organizations/${orgId}/`;
+    if (!objectPath.startsWith(prefix)) return null;
+    return /^uniqueNumberImage\.(jpg|pdf)$/.test(objectPath.slice(prefix.length)) ? objectPath : null;
+}
+
+/**
+ * 기관 증빙서류를 Storage에서 읽어 base64로 변환
  * 이미지: sharp로 1024px 리사이즈 + JPEG 80% 압축
  * PDF: 원본 그대로 전달 (Gemini가 PDF 직접 처리)
  */
-function downloadFileAsBase64(fileUrl: string): Promise<FileInfo> {
-    return new Promise((resolve, reject) => {
-        const get = (url: string): void => {
-            https.get(url, (res) => {
-                // 리다이렉트 따라가기
-                if (res.statusCode === 301 || res.statusCode === 302) {
-                    return get(res.headers.location as string);
-                }
-                const chunks: Buffer[] = [];
-                res.on("data", (chunk: Buffer) => chunks.push(chunk));
-                res.on("end", async () => {
-                    try {
-                        const buffer = Buffer.concat(chunks);
-                        const contentType = ((res.headers["content-type"] as string) || "image/jpeg").split(";")[0].trim();
+async function downloadFileAsBase64(fileUrl: unknown, orgId: string): Promise<FileInfo> {
+    const bucket = getStorage().bucket();
+    const objectPath = resolveDocumentPath(fileUrl, orgId, bucket.name);
+    if (!objectPath) {
+        throw new Error("허용되지 않은 증빙서류 URL입니다 (이 기관의 Storage 고유번호증 파일만 분석).");
+    }
 
-                        // PDF는 리사이즈 불가 → 원본 그대로
-                        if (contentType === "application/pdf") {
-                            resolve({
-                                base64: buffer.toString("base64"),
-                                mimeType: contentType,
-                            });
-                            return;
-                        }
+    const file = bucket.file(objectPath);
+    const [metadata] = await file.getMetadata();
+    const size = Number(metadata.size ?? 0);
+    if (!Number.isFinite(size) || size <= 0 || size > MAX_DOCUMENT_BYTES) {
+        throw new Error(`증빙서류 크기가 허용 범위를 벗어났습니다: ${size} bytes`);
+    }
+    const contentType = (metadata.contentType || "").split(";")[0].trim();
+    const [buffer] = await file.download();
 
-                        // 이미지: 1024px 리사이즈 + JPEG 80% 압축
-                        const resized = await sharp(buffer)
-                            .resize({ width: 1024, withoutEnlargement: true })
-                            .jpeg({ quality: 80 })
-                            .toBuffer();
+    // PDF는 리사이즈 불가 → 원본 그대로
+    if (contentType === "application/pdf") {
+        return { base64: buffer.toString("base64"), mimeType: contentType };
+    }
+    if (!contentType.startsWith("image/")) {
+        throw new Error(`지원하지 않는 증빙서류 형식: ${contentType || "(없음)"}`);
+    }
 
-                        const originalKB = (buffer.length / 1024).toFixed(0);
-                        const resizedKB = (resized.length / 1024).toFixed(0);
-                        log("INFO", "analyzeOrgDocument", `이미지 리사이즈: ${originalKB}KB → ${resizedKB}KB`);
-
-                        resolve({
-                            base64: resized.toString("base64"),
-                            mimeType: "image/jpeg",
-                        });
-                    } catch (err: any) {
-                        // 리사이즈 실패 시 원본 사용
-                        const buffer = Buffer.concat(chunks);
-                        log("WARNING", "analyzeOrgDocument", `이미지 리사이즈 실패, 원본 사용: ${err.message}`);
-                        resolve({
-                            base64: buffer.toString("base64"),
-                            mimeType: ((res.headers["content-type"] as string) || "image/jpeg").split(";")[0].trim(),
-                        });
-                    }
-                });
-                res.on("error", reject);
-            }).on("error", reject);
-        };
-        get(fileUrl);
-    });
+    try {
+        // 이미지: 1024px 리사이즈 + JPEG 80% 압축
+        const resized = await sharp(buffer)
+            .resize({ width: 1024, withoutEnlargement: true })
+            .jpeg({ quality: 80 })
+            .toBuffer();
+        log("INFO", FN, `이미지 리사이즈: ${(buffer.length / 1024).toFixed(0)}KB → ${(resized.length / 1024).toFixed(0)}KB`);
+        return { base64: resized.toString("base64"), mimeType: "image/jpeg" };
+    } catch (err) {
+        // 리사이즈 실패 시 원본 사용
+        log("WARNING", FN, `이미지 리사이즈 실패, 원본 사용: ${(err as Error).message}`);
+        return { base64: buffer.toString("base64"), mimeType: contentType };
+    }
 }
 
 /**
@@ -204,7 +227,7 @@ async function analyzeDocument(orgId: string, orgData: any) {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1" });
 
     // Storage에서 파일 다운로드 → base64 변환
-    const fileInfo = await downloadFileAsBase64(imageUrl);
+    const fileInfo = await downloadFileAsBase64(imageUrl, orgId);
 
     const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",

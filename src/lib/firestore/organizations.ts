@@ -4,7 +4,7 @@
 import {
     doc, getDoc, updateDoc,
     collection, query, where, getDocs,
-    orderBy, serverTimestamp, writeBatch,
+    orderBy, serverTimestamp,
     onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebaseDb';
@@ -73,17 +73,14 @@ export const deleteOrganization = async (orgId: string): Promise<void> => {
 
 // 영구 삭제 (소속 사용자 + 기관 문서 완전 제거)
 export const permanentDeleteOrganization = async (orgId: string): Promise<void> => {
-    const usersQuery = query(
-        collection(db, 'users'),
-        where('organizationId', '==', orgId)
-    );
-    const usersSnap = await getDocs(usersQuery);
-    const batch = writeBatch(db);
-    usersSnap.docs.forEach(userDoc => {
-        batch.delete(userDoc.ref);
+    // 서버(permanentDeleteOrg Callable)가 하위 컬렉션·Auth 계정·Storage·전역 컬렉션까지 완전 삭제한다.
+    // 클라이언트 직접 삭제는 users·기관 문서만 지워 개인정보가 남았다.
+    const { getFunctions, httpsCallable } = await import('firebase/functions');
+    const functions = getFunctions(undefined, 'asia-northeast3');
+    const purge = httpsCallable<{ orgId: string }, unknown>(functions, 'permanentDeleteOrg', {
+        timeout: 300_000,
     });
-    batch.delete(doc(db, 'organizations', orgId));
-    await batch.commit();
+    await purge({ orgId });
 };
 
 // 삭제된 기관 복구

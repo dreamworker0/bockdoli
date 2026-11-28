@@ -9,6 +9,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import * as nodemailer from "nodemailer";
 import { log } from "./helpers";
+import { maskEmail } from "./mask";
 import { sendRejectionAlimtalk } from "./alimtalk";
 
 const FN = "orgRejectionEmail";
@@ -79,10 +80,10 @@ export async function sendRejectionMail(
                 </div>
             `,
         });
-        log("INFO", FN, `반려 이메일 발송 성공: ${recipientEmail}`);
+        log("INFO", FN, `반려 이메일 발송 성공: ${maskEmail(recipientEmail)}`);
         return true;
     } catch (err: any) {
-        log("ERROR", FN, `반려 이메일 발송 실패: ${recipientEmail}`, { error: err.message || err });
+        log("ERROR", FN, `반려 이메일 발송 실패: ${maskEmail(recipientEmail)}`, { error: err.message || err });
         return false;
     }
 }

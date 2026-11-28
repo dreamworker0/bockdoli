@@ -1,6 +1,6 @@
 # 복돌이 (bockdoli)
 
-복지시설 교대근무 관리 SaaS. React 19 + TypeScript(strict) + Vite + TailwindCSS v3 + Firebase(Firestore/Auth/Functions/Hosting), PWA. 프론트는 `src/`, 백엔드는 `functions/src/*.ts`(Cloud Functions, 서울 리전).
+복지시설 교대근무 관리 SaaS. React 19 + TypeScript(strict) + Vite 8 + TailwindCSS v4 + Firebase(Firestore/Auth/Functions/Hosting), PWA. 프론트는 `src/`, 백엔드는 `functions/src/*.ts`(Cloud Functions, 서울 리전).
 
 ## ⚠️ Node 22 필수 (가장 중요한 제약)
 

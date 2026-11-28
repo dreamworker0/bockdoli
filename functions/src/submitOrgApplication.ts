@@ -14,6 +14,7 @@
  */
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { maskUid } from "./mask";
 
 const db = getFirestore();
 
@@ -65,7 +66,7 @@ export const submitOrgApplication = onCall(
             createdAt: FieldValue.serverTimestamp(),
         });
 
-        console.log(`submitOrgApplication: org=${docRef.id}, uid=${uid}`);
+        console.log(`submitOrgApplication: org=${docRef.id}, uid=${maskUid(uid)}`);
         return { orgId: docRef.id };
     }
 );
