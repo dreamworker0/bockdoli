@@ -16,7 +16,7 @@ import {
     getOrganization,
     regenerateInviteCode,
 } from '../../lib/firestore';
-import type { Employee, Organization } from '../../types';
+import type { Employee, Organization, UserRole } from '../../types';
 import EmployeeFormModal, { type EmployeeFormValues } from './EmployeeFormModal';
 
 export default function EmployeeManager() {
@@ -94,7 +94,7 @@ export default function EmployeeManager() {
     useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
     // 역할 변경 (가입 멤버: users 컬렉션, 미가입 직원: employees 서브컬렉션)
-    const handleChangeRole = async (item: UnifiedMember, newRole: string) => {
+    const handleChangeRole = async (item: UnifiedMember, newRole: UserRole) => {
         if (item.isCurrentUser) {
             showToast('자신의 역할은 변경할 수 없습니다.', 'warning');
             if (item.userId) await fetchMembers();
@@ -120,7 +120,7 @@ export default function EmployeeManager() {
             }
             if (item.employeeId && orgId) {
                 // employees 서브컬렉션에도 역할 저장 (미가입 직원 전용 or 동기화)
-                await updateEmployee(orgId, item.employeeId, { role: newRole } as any);
+                await updateEmployee(orgId, item.employeeId, { role: newRole });
             }
             showToast(`${item.name || item.email}의 역할이 변경되었습니다.`, 'success');
             if (item.userId) await fetchMembers();
@@ -489,7 +489,7 @@ export default function EmployeeManager() {
                                         <td className="px-4 py-3">
                                             <select
                                                 value={item.role === 'superAdmin' ? 'superAdmin' : item.role}
-                                                onChange={e => handleChangeRole(item, e.target.value)}
+                                                onChange={e => handleChangeRole(item, e.target.value as UserRole)}
                                                 disabled={item.isCurrentUser || item.role === 'superAdmin'}
                                                 className="text-xs rounded-lg border border-surface-300 dark:border-surface-600 bg-surface-50 dark:bg-surface-800 text-surface-700 dark:text-surface-300 px-2 py-1 disabled:opacity-50"
                                             >

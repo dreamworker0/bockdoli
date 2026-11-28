@@ -15,9 +15,10 @@ export default function LoginPage() {
         setError('');
         try {
             await signInWithGoogle();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setError('로그인에 실패했습니다. 다시 시도해주세요.');
-            console.error('Google 로그인 실패:', err.code, err.message, err);
+            const e = err as { code?: string; message?: string };
+            console.error('Google 로그인 실패:', e.code, e.message, err);
         } finally {
             setLoading(false);
         }

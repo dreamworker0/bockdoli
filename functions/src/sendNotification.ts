@@ -43,13 +43,13 @@ export async function sendPushToUser(
         });
 
         console.log(`Push sent to ${maskUid(uid)}: ${notification.title}`);
-    } catch (err: any) {
+    } catch (err: unknown) {
         // 만료된 토큰이면 삭제
-        if (err.code === "messaging/registration-token-not-registered") {
+        if ((err as { code?: string }).code === "messaging/registration-token-not-registered") {
             await db.collection("users").doc(uid).update({ fcmToken: null });
             console.log(`Expired token removed for ${maskUid(uid)}`);
         } else {
-            console.error(`Push failed for ${maskUid(uid)}:`, err.message);
+            console.error(`Push failed for ${maskUid(uid)}:`, (err as Error).message);
         }
     }
 }

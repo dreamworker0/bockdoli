@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { subscribeFeedbacks, updateFeedback } from '../../lib/firestore';
 import type { Feedback } from '../../types';
+import { toDateValue, type TimestampLike } from '../../lib/dateUtils';
 
 /** 피드백 문서 확장 필드 (본문 message, 첨부 이미지) */
 interface FeedbackItem extends Feedback {
@@ -9,9 +10,9 @@ interface FeedbackItem extends Feedback {
 }
 
 /** Firestore Timestamp → 표시용 문자열 (인라인) */
-function formatTimestampFull(ts: any): string {
+function formatTimestampFull(ts: TimestampLike | null | undefined): string {
     if (!ts) return '';
-    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    const d = toDateValue(ts);
     return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 

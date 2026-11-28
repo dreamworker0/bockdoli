@@ -11,6 +11,8 @@ import type {
     GeneratedShiftType,
     AiPatternSummary,
     PatternViolation,
+    RawAiPatternResponse,
+    RawAiShiftType,
 } from './aiPattern';
 
 // ========================
@@ -65,7 +67,7 @@ function createModel(config: ModelConfig) {
         return getGenerativeModel(ai, {
             model: config.model,
             generationConfig: {
-                thinkingConfig: { thinkingLevel: config.thinkingLevel as any },
+                thinkingConfig: { thinkingLevel: config.thinkingLevel },
             },
         });
     } catch (err) {
@@ -110,9 +112,9 @@ async function callModel(
             return match.replace(/\n/g, '\\n').replace(/\r/g, '\\r');
         });
 
-        let parsed: any;
+        let parsed: RawAiPatternResponse;
         try {
-            parsed = JSON.parse(jsonStr);
+            parsed = JSON.parse(jsonStr) as RawAiPatternResponse;
         } catch {
             // fallback: 정규식으로 개별 추출 시도
             const patternMatch = jsonStr.match(/"pattern"\s*:\s*\[([^\]]+)\]/);
@@ -120,7 +122,7 @@ async function callModel(
 
             if (patternMatch) {
                 const patternArr = patternMatch[1].split(',').map(s => s.trim().replace(/"/g, ''));
-                let shiftTypesArr: any[] = [];
+                let shiftTypesArr: RawAiShiftType[] = [];
                 if (shiftTypesMatch) {
                     try { shiftTypesArr = JSON.parse(shiftTypesMatch[1]); } catch { /* ignore */ }
                 }
@@ -179,10 +181,10 @@ async function callModel(
         }
 
         // 근무종류 파싱
-        const generatedShiftTypes: GeneratedShiftType[] = Array.isArray(parsed.shiftTypes)
+        const generatedShiftTypes: GeneratedShiftType[] | undefined = Array.isArray(parsed.shiftTypes)
             ? parsed.shiftTypes
-                .filter((st: any) => !['비', '휴'].includes(st.code))
-                .map((st: any) => ({
+                .filter((st: RawAiShiftType) => !['비', '휴'].includes(st.code ?? ''))
+                .map((st: RawAiShiftType) => ({
                     code: st.code || '',
                     name: st.name || '',
                     startTime: st.startTime || '09:00',

@@ -26,7 +26,7 @@ export default defineConfig([
     },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'off', // 점진적 TS 전환을 위해 any 허용
+      '@typescript-eslint/no-explicit-any': 'error',
       'no-unused-vars': 'off', // @typescript-eslint 규칙 사용
     },
   },

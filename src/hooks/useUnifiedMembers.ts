@@ -72,7 +72,7 @@ export default function useUnifiedMembers(
                 email: emp.email || matched?.email || '',
                 teamId: emp.teamId || '',
                 active: emp.active,
-                role: matched?.role || (emp as { role?: string }).role || 'employee',
+                role: matched?.role || emp.role || 'employee',
                 source: matched ? 'both' : 'employee',
                 employeeId: emp.id,
                 userId: matched?.id || null,

@@ -3,6 +3,7 @@
  */
 import type { Timestamp } from 'firebase/firestore';
 import type { Organization, UserData, UserRole } from '../../types';
+import { toDateValue, type TimestampLike } from '../../lib/dateUtils';
 
 /** 기관 상세 필드 (신청자 정보 등) 포함 타입 */
 export interface OrgDetail extends Organization {
@@ -15,9 +16,9 @@ export interface OrgDetail extends Organization {
 }
 
 /** Firestore Timestamp → 표시용 문자열 */
-function formatTimestampFull(ts: any): string {
+function formatTimestampFull(ts: TimestampLike | null | undefined): string {
     if (!ts) return '';
-    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    const d = toDateValue(ts);
     return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 

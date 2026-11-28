@@ -55,6 +55,36 @@ export interface AiPatternSummary {
     caution?: string;       // 주의사항 (선택)
 }
 
+/**
+ * AI 응답 JSON 원본 — 모델 출력이라 모든 필드가 빠지거나 형식이 틀릴 수 있다.
+ * parseAiPatternResponse 등에서 기본값·형식 검사를 거쳐 AiPatternResult로 바꾼다.
+ */
+export interface RawAiShiftType {
+    code?: string;
+    name?: string;
+    startTime?: string;
+    endTime?: string;
+    breakHours?: number | string;
+    nightHours?: number | string;
+}
+
+export interface RawAiPatternResponse {
+    pattern?: string[];
+    shiftTypes?: RawAiShiftType[];
+    explanation?: string;
+    summary?: {
+        name?: string;
+        cycleDays?: number | string;
+        avgWeeklyHours?: number | string;
+        features?: string[];
+        caution?: string;
+    };
+    fixedRows?: unknown[];
+    impossible?: boolean;
+    reason?: string;
+    suggestion?: string;
+}
+
 export interface AiPatternResult {
     pattern: string[];
     explanation: string;

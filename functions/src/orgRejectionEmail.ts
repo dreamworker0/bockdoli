@@ -82,8 +82,8 @@ export async function sendRejectionMail(
         });
         log("INFO", FN, `반려 이메일 발송 성공: ${maskEmail(recipientEmail)}`);
         return true;
-    } catch (err: any) {
-        log("ERROR", FN, `반려 이메일 발송 실패: ${maskEmail(recipientEmail)}`, { error: err.message || err });
+    } catch (err: unknown) {
+        log("ERROR", FN, `반려 이메일 발송 실패: ${maskEmail(recipientEmail)}`, { error: (err as Error).message || err });
         return false;
     }
 }

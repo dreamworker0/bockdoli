@@ -47,7 +47,7 @@ export default function useTeams() {
             return null;
         }
         try {
-            const teamId = await createTeam(orgId, { name, jobType } as any);
+            const teamId = await createTeam(orgId, { name, jobType });
             // 기본 근무종류(비, 휴) 자동 생성
             await initDefaultShiftTypes(orgId, teamId);
             showToast(`'${name}' 팀이 생성되었습니다.`, 'success');

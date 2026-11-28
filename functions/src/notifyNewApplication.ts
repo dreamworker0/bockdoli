@@ -191,8 +191,8 @@ export const notifyNewApplication = onDocumentCreated(
             if (!applicantMailOptions) {
                 console.warn(`신청자 이메일이 없어 접수 확인 메일을 건너뜀: org=${orgId}`);
             }
-        } catch (err: any) {
-            console.error("신청 알림 이메일 전송 실패:", err.message);
+        } catch (err: unknown) {
+            console.error("신청 알림 이메일 전송 실패:", (err as Error).message);
         }
     }
 );

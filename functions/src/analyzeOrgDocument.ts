@@ -40,6 +40,39 @@ interface BizClassification {
     result?: string;
 }
 
+/** 분석에 쓰는 organizations/{orgId} 문서 필드 (Firestore 원본이라 런타임 검증은 하지 않는다) */
+interface OrgApplicationData {
+    name: string;
+    uniqueNumberImageUrl?: unknown;
+    applicantEmail?: string;
+    applicantPhone?: string;
+    applicantName?: string;
+    createdAt?: { toDate?: () => Date };
+}
+
+interface AiVerifyDetail {
+    documentType: string;
+    uniqueNumber: string | null;
+    extractedName: string | null;
+    nameMatch: boolean;
+    address: string | null;
+    bizScore: number;
+    rejected?: boolean;
+    reason?: string;
+}
+
+/** 분석 결과로 organizations/{orgId}에 쓰는 필드 */
+interface OrgAnalysisUpdate {
+    aiVerified: boolean;
+    aiVerifyDetail: AiVerifyDetail;
+    uniqueNumber: string;
+    address: string;
+    status?: "approved" | "rejected";
+    rejectedAt?: Date;
+    approvedAt?: Date;
+    inviteCode?: string;
+}
+
 // ─── Constants ───
 const FN = "analyzeOrgDocument";
 
@@ -207,12 +240,12 @@ function classifyByBizNumber(bizNumber: string | null, orgName: string | null, d
 //  핵심 분석 로직 (autoVerify + manual 공유)
 // ═══════════════════════════════════════════════════════
 
-async function analyzeDocument(orgId: string, orgData: any) {
+async function analyzeDocument(orgId: string, orgData: OrgApplicationData) {
     const orgName = orgData.name;
     const imageUrl = orgData.uniqueNumberImageUrl;
     const applicantEmail = orgData.applicantEmail;
-    const applicantPhone = orgData.applicantPhone as string | undefined;
-    const applicantName = (orgData.applicantName as string | undefined) || "신청자";
+    const applicantPhone = orgData.applicantPhone;
+    const applicantName = orgData.applicantName || "신청자";
     // 신청 일자 (알림톡 반려 템플릿 변수) — Firestore Timestamp → YYYY-MM-DD
     const createdAtDate: Date | null = orgData.createdAt?.toDate ? orgData.createdAt.toDate() : null;
     const appliedDate = createdAtDate
@@ -264,8 +297,8 @@ async function analyzeDocument(orgId: string, orgData: any) {
             result.nameMatch = parsed.nameMatch === true;
             result.address = parsed.address || null;
         }
-    } catch (parseErr: any) {
-        log("WARNING", FN, "JSON 파싱 실패", { raw: text.substring(0, 200), error: parseErr.message });
+    } catch (parseErr: unknown) {
+        log("WARNING", FN, "JSON 파싱 실패", { raw: text.substring(0, 200), error: (parseErr as Error).message });
     }
 
 
@@ -287,7 +320,7 @@ async function analyzeDocument(orgId: string, orgData: any) {
 
     // Firestore 업데이트 데이터 구성
     const db = getFirestore();
-    const updateData: any = {
+    const updateData: OrgAnalysisUpdate = {
         aiVerified,
         aiVerifyDetail: {
             documentType: finalDocType,
@@ -305,14 +338,14 @@ async function analyzeDocument(orgId: string, orgData: any) {
     if (isForProfit) {
         updateData.status = "rejected";
         updateData.rejectedAt = new Date();
+        const reason = "영리 목적의 사업자등록증이 제출되었습니다. 본 서비스는 비영리단체 전용입니다.";
         updateData.aiVerifyDetail.rejected = true;
-        updateData.aiVerifyDetail.reason =
-            "영리 목적의 사업자등록증이 제출되었습니다. 본 서비스는 비영리단체 전용입니다.";
+        updateData.aiVerifyDetail.reason = reason;
 
         if (applicantEmail) {
-            await sendRejectionMail(applicantEmail, orgName, updateData.aiVerifyDetail.reason);
+            await sendRejectionMail(applicantEmail, orgName, reason);
         }
-        await sendRejectionAlimtalk(applicantPhone, applicantName, orgName, appliedDate, updateData.aiVerifyDetail.reason);
+        await sendRejectionAlimtalk(applicantPhone, applicantName, orgName, appliedDate, reason);
     }
 
     // ─── 고유번호 중복 체크 ───
@@ -329,16 +362,16 @@ async function analyzeDocument(orgId: string, orgData: any) {
             updateData.status = "rejected";
             updateData.rejectedAt = new Date();
             updateData.aiVerified = false;
+            const reason = `동일한 고유번호(${result.uniqueNumber})로 이미 ${existingStatus} 기관이 있습니다.`;
             updateData.aiVerifyDetail.rejected = true;
-            updateData.aiVerifyDetail.reason =
-                `동일한 고유번호(${result.uniqueNumber})로 이미 ${existingStatus} 기관이 있습니다.`;
+            updateData.aiVerifyDetail.reason = reason;
 
             log("INFO", FN, `기관 ${orgName} (${orgId}) 중복 고유번호 거절: ${result.uniqueNumber}`);
 
             if (applicantEmail) {
-                await sendRejectionMail(applicantEmail, orgName, updateData.aiVerifyDetail.reason);
+                await sendRejectionMail(applicantEmail, orgName, reason);
             }
-            await sendRejectionAlimtalk(applicantPhone, applicantName, orgName, appliedDate, updateData.aiVerifyDetail.reason);
+            await sendRejectionAlimtalk(applicantPhone, applicantName, orgName, appliedDate, reason);
         }
     }
 
@@ -389,11 +422,11 @@ export const autoVerifyDocument = onDocumentUpdated(
         if (after.aiVerifyDetail) return; // 이미 분석된 경우 스킵
 
         try {
-            await analyzeDocument(orgId, after);
-        } catch (error: any) {
+            await analyzeDocument(orgId, after as OrgApplicationData);
+        } catch (error: unknown) {
             log("ERROR", FN, `기관 ${after.name} (${orgId}) AI 자동 분석 실패`, {
-                error: error.message,
-                stack: error.stack,
+                error: (error as Error).message,
+                stack: (error as Error).stack,
             });
             // 실패해도 신청은 유지 — 슈퍼관리자가 수동 분석 가능
         }
@@ -449,11 +482,12 @@ export const manualAnalyzeDocument = onCall(
         try {
             // 재분석 시 최신 데이터로 다시 읽기
             const freshDoc = await db.doc(`organizations/${orgId}`).get();
-            const result = await analyzeDocument(orgId, freshDoc.data()!);
+            const result = await analyzeDocument(orgId, freshDoc.data() as OrgApplicationData);
             return result;
-        } catch (error: any) {
-            log("ERROR", FN, `수동 재분석 실패: ${orgId}`, { error: error.message });
-            throw new HttpsError("internal", "AI 분석 중 오류가 발생했습니다: " + error.message);
+        } catch (error: unknown) {
+            const message = (error as Error).message;
+            log("ERROR", FN, `수동 재분석 실패: ${orgId}`, { error: message });
+            throw new HttpsError("internal", "AI 분석 중 오류가 발생했습니다: " + message);
         }
     }
 );

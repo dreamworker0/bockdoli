@@ -205,9 +205,9 @@ export default function OrgApplicationList({ onCountChange }: { onCountChange?: 
             const analyze = httpsCallable(functions, 'manualAnalyzeDocument');
             await analyze({ orgId: app.id });
             showToast('AI 분석이 완료되었습니다.', 'success');
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('AI 분석 실패:', err);
-            showToast('AI 분석 실패: ' + (err.message || '알 수 없는 오류'), 'error');
+            showToast('AI 분석 실패: ' + ((err as Error).message || '알 수 없는 오류'), 'error');
         } finally {
             setActionLoading(prev => ({ ...prev, [app.id]: null }));
         }

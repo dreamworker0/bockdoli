@@ -161,6 +161,8 @@ export interface Employee {
     active: boolean;
     linkedUid?: string;    // 사용자 계정 연결
     sortOrder?: number;
+    /** 역할 (미가입 직원은 이 값을, 가입 멤버는 users 문서의 role을 쓴다) */
+    role?: UserRole;
     createdAt?: Timestamp;
     updatedAt?: Timestamp;
 }

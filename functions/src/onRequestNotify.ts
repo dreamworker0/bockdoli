@@ -37,8 +37,8 @@ export const onRequestCreated = onDocumentCreated(
                 const userData = userDoc.data()!;
                 applicantName = userData.name || userData.email || "직원";
             }
-        } catch (err: any) {
-            log("WARNING", FN, `신청자 정보 조회 실패: ${maskUid(createdBy)}`, { error: err.message });
+        } catch (err: unknown) {
+            log("WARNING", FN, `신청자 정보 조회 실패: ${maskUid(createdBy)}`, { error: (err as Error).message });
         }
 
         // 기관 관리자 목록 조회
@@ -106,8 +106,8 @@ export const onRequestReviewed = onDocumentUpdated(
                 sendPushToUser(createdBy, { title, body: message }),
             ]);
             log("INFO", FN, `요청 ${statusText} 알림 전송: ${maskUid(createdBy)}`, { orgId, type, status: after.status });
-        } catch (err: any) {
-            log("ERROR", FN, `알림 전송 실패: ${maskUid(createdBy)}`, { error: err.message });
+        } catch (err: unknown) {
+            log("ERROR", FN, `알림 전송 실패: ${maskUid(createdBy)}`, { error: (err as Error).message });
         }
     }
 );
