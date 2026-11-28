@@ -92,30 +92,17 @@ SuperAdmin 전체 접근 와일드카드(`match /{document=**}`)는 **존재하�
 
 ## 4. Storage Rules
 
-`storage.rules` 파일의 기본 구조:
+`storage.rules`는 경로별로 허용한다. 매칭되는 규칙이 없는 경로는 전부 거부된다.
+`request.auth != null` 같은 전체 허용 와일드카드는 쓰지 않는다.
 
-```
-rules_version = '2';
-service firebase.storage {
-    match /b/{bucket}/o {
-        match /{allPaths=**} {
-            // 인증된 사용자만 읽기/쓰기
-            allow read, write: if request.auth != null;
-        }
-    }
-}
-```
+| 경로 | 읽기 | 쓰기 |
+|------|------|------|
+| `organizations/{orgId}/**` | 구성원(`firestore.get`으로 users 조회)·superAdmin·업로더 본인(`metadata.uploaderUid`) | create: 새 파일만(`resource == null`), 5MB 미만 이미지·PDF, `uploaderUid == auth.uid` / update·delete: 구성원·superAdmin |
+| `feedbacks/{uid}/{file}` | 본인·superAdmin | create: 본인 폴더, 새 파일만, 5MB 미만 이미지 |
 
-### 파일 업로드 제한 시 패턴:
+새 업로드 경로를 클라이언트에 추가하면 **규칙도 함께 추가**한다. 규칙이 없으면 운영에서 업로드가 조용히 거부된다(피드백 이미지가 그렇게 오래 깨져 있었다).
 
-```
-match /uploads/{orgId}/{allPaths=**} {
-    allow read: if request.auth != null;
-    allow write: if request.auth != null
-                 && request.resource.size < 10 * 1024 * 1024  // 10MB 제한
-                 && request.resource.contentType.matches('image/.*|application/pdf');
-}
-```
+create 규칙에는 `resource == null`을 넣는다. Storage 에뮬레이터는 기존 파일 덮어쓰기도 create로 판정하므로, 이 조건이 없으면 create 경로로 남의 파일을 덮어쓸 수 있다.
 
 ---
 
@@ -135,12 +122,21 @@ firebase deploy --only firestore:rules --dry-run
 firebase deploy --only firestore:rules,storage
 ```
 
-### 5.3 테스트 권장 사항
+### 5.3 자동 테스트 (필수)
 
-규칙 수정 후 다음 시나리오를 확인한다:
-- ✅ 해당 역할의 사용자가 정상 접근 가능한지
-- ✅ 다른 기관 사용자가 접근이 **차단**되는지
+규칙 권한 매트릭스는 에뮬레이터 테스트로 검증한다. CI(`ci.yml`)에서도 매 PR마다 돈다.
+
+- Firestore: `functions/test/firestore.rules.test.ts`
+- Storage: `functions/test/storage.rules.test.ts`
+- 실행: `fnm exec --using 22 -- npm.cmd run test:emulator` (Java 21 필요)
+
+규칙을 바꾸면 해당 테스트에 다음 시나리오를 추가하거나 고친다.
+- ✅ 해당 역할의 사용자가 정상 접근 가능한지 (`expectAllowed`)
+- ✅ 다른 기관 사용자가 접근이 **차단**되는지 (`expectDenied`)
 - ✅ 비로그인 사용자가 접근이 **차단**되는지
+- ✅ 권한 상승(`role`·`organizationId` 변경)과 필드 위조가 **차단**되는지
+
+테스트 사용자는 `clientFor({ uid, email, role, provider })`로 만든다. ID 토큰 클레임은 `mockUserToken`으로 흉내 낸다. 시드 데이터는 규칙을 우회하는 Admin SDK로 넣는다.
 
 ---
 

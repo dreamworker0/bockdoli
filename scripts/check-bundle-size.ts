@@ -10,7 +10,9 @@
  *   - maxChunk  : 최대 단일 청크. 공용 청크에 무거운 라이브러리가 섞여 들어오는 것을 잡는다.
  *
  * 예산은 2026-08 실측(초기 394.8KB / 전체 2271.7KB / CSS 137.5KB / 최대 563.7KB)에
- * 약 10% 여유를 둔 값이다. 경고만 하고 빌드를 실패시키지는 않는다.
+ * 약 10% 여유를 둔 값이다. 기본은 경고만 한다.
+ * BUNDLE_BUDGET_STRICT=1 이면 예산 초과(또는 산출물 없음) 시 exit 1 — PR CI(ci.yml)에서만 켠다.
+ * 배포·미리보기 워크플로는 경고 모드로 두어 번들 크기 때문에 긴급 배포가 막히지 않게 한다.
  *
  * ⚠️ initialJs가 특히 중요하다 — Firestore(약 560KB)를 로그인 이후로 지연시켜 확보한
  *    수치다. eager 모듈에서 lib/firebaseDb를 정적 import하면 즉시 되돌아가므로,
@@ -31,6 +33,9 @@ const BUDGETS = {
     css: 155 * 1024,         // CSS 전체: 155KB
     maxChunk: 620 * 1024,    // 최대 단일 청크: 620KB (firebase-db)
 };
+
+/** 예산 초과 시 빌드를 실패시킬지 (PR CI 전용) */
+const STRICT = process.env.BUNDLE_BUDGET_STRICT === '1';
 
 function formatSize(bytes) {
     return (bytes / 1024).toFixed(1) + ' KB';
@@ -73,7 +78,7 @@ function main() {
 
     if (!fs.existsSync(ASSETS_DIR)) {
         console.warn('⚠️  dist/assets 디렉터리가 없습니다. 먼저 빌드를 실행하세요.');
-        process.exit(0);
+        process.exit(STRICT ? 1 : 0);
     }
 
     const files = getFileSizes(ASSETS_DIR);
@@ -114,6 +119,10 @@ function main() {
     console.log('─'.repeat(60));
     if (over) {
         console.log('⚠️  예산을 초과한 항목이 있습니다. 번들 최적화를 검토하세요.\n');
+        if (STRICT) {
+            console.error('❌ BUNDLE_BUDGET_STRICT=1 — 예산 초과로 실패 처리합니다. 의도한 증가라면 BUDGETS를 근거와 함께 조정하세요.');
+            process.exit(1);
+        }
     } else {
         console.log('✅ 모든 번들 크기가 예산 이내입니다.\n');
     }

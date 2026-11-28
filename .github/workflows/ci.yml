@@ -74,11 +74,29 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # 번들 예산 초과 시 실패(postbuild의 check-bundle-size). 배포·미리보기 워크플로는 경고만 한다.
       - name: Build
         run: npm run build
+        env:
+          BUNDLE_BUDGET_STRICT: '1'
 
       - name: Unit tests
         run: npx vitest run
+
+      # 에뮬레이터 통합 테스트(functions/test) — Firestore·Storage 보안 규칙 권한 매트릭스와
+      # Cloud Functions 로직(기관 퍼지, 승인 반영 멱등성, Callable 검증)을 실제 에뮬레이터로 검증한다.
+      # Firestore·Storage 에뮬레이터는 Java 21 이상이 필요하다(WSL 러너에는 Java가 없다).
+      # setup-java는 러너 tool cache에 받으므로 sudo가 필요 없다.
+      - name: Setup Java 21 (Firebase 에뮬레이터)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # 포트는 스크립트가 실행마다 빈 포트로 잡는다(러너 두 대가 같은 PC에서 동시에 돌아도 충돌 없음).
+      # firebase-tools는 deploy.yml과 같은 고정 버전을 npx로 받는다(저장소 의존성 아님).
+      - name: Emulator tests (보안 규칙 + Functions)
+        run: cd functions && npm test
 
       # E2E — playwright.config.ts의 webServer가 dev 서버를 자동 기동한다.
       # projects 미지정이라 기본 chromium만 필요.

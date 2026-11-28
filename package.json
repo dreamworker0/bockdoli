@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:emulator": "tsx scripts/run-emulator-tests.ts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "screenshots": "tsx scripts/generate-screenshots.ts"
