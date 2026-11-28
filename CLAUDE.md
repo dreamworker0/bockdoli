@@ -80,6 +80,8 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 - `roster-rules.md` — 근무표 편성 규칙
 - `requirements.md`, `program_blueprint.md`, `구현계획서.md` — 기획 문서
 - `CHANGELOG.md`(루트), `docs/2026-07-01개선사항.md` — 2026-07 전면 개편 기록
+- `docs/2026-07-10개선계획서.md` — 2026-07-10 평가 및 개선계획(과거 기록)
+- `docs/운영매뉴얼.md` — 배포·예약 함수·백업(30일 보존)·기관 데이터 파기·가입 흐름
 
 ## 보류 중인 작업
 

@@ -44,8 +44,25 @@ function compressImage(file: File): Promise<Blob> {
     });
 }
 
+/**
+ * 진행 중인 신청 — 신청서 생성 뒤 서류 업로드·URL 저장이 실패했을 때, 다시 제출하면
+ * 같은 신청서에 이어서 진행하기 위해 기억한다(재시도마다 서류 없는 신청서가 쌓이지 않게).
+ * key가 달라지면(입력값·파일 변경) 새 신청으로 본다 — 신청자는 생성된 신청서의 다른 필드를 고칠 수 없다.
+ */
+interface PendingAttempt {
+    key: string;
+    orgId: string;
+    /** 업로드까지 끝났으면 다운로드 URL — 재시도 시 업로드를 건너뛴다(기존 파일 덮어쓰기는 규칙상 불가) */
+    imageUrl?: string;
+}
+
+function attemptKey(form: { orgName: string; applicantName: string; applicantEmail: string; applicantPhone: string }, file: File): string {
+    return JSON.stringify([form.orgName, form.applicantName, form.applicantEmail, form.applicantPhone, file.name, file.size, file.lastModified]);
+}
+
 export default function useOrgApplication() {
     const fileInputRef = useRef<HTMLInputElement | null>(null);
+    const attemptRef = useRef<PendingAttempt | null>(null);
     const currentUser = firebaseAuth.currentUser;
 
     // 비인증 상태일 때 익명 로그인 (Storage 보안 규칙 인증 체크용)
@@ -158,47 +175,64 @@ export default function useOrgApplication() {
                 }
             }
 
+            // 같은 입력으로 다시 제출한 경우 — 앞서 만든 신청서에 이어서 진행
+            const key = attemptKey(form, imageFile);
+            if (attemptRef.current?.key !== key) attemptRef.current = null;
+
             // 1. 기관 신청 생성 — 서버(submitOrgApplication)가 검증·생성 (클라 직접 생성 차단)
             setOcrStatus('uploading');
-            const functions = getFunctions(undefined, 'asia-northeast3');
-            const submit = httpsCallable<
-                { orgName: string; applicantName: string; applicantEmail: string; applicantPhone: string },
-                { orgId: string }
-            >(functions, 'submitOrgApplication', {
-                // 서버가 consumeAppCheckToken으로 토큰을 1회 소비하므로 매 호출마다 1회용 토큰을 발급받는다
-                limitedUseAppCheckTokens: true,
-            });
-            const { data: submitResult } = await submit({
-                orgName: form.orgName,
-                applicantName: form.applicantName,
-                applicantEmail: form.applicantEmail,
-                applicantPhone: form.applicantPhone,
-            });
-            const orgId = submitResult.orgId;
-
-            // 2. 파일 업로드
-            let fileToUpload: Blob = imageFile;
-            let finalMimeType = imageFile.type;
-
-            if (imageFile.type.startsWith('image/')) {
-                setOcrStatus('uploading');
-                fileToUpload = await compressImage(imageFile);
-                finalMimeType = 'image/jpeg';
+            if (!attemptRef.current) {
+                const functions = getFunctions(undefined, 'asia-northeast3');
+                const submit = httpsCallable<
+                    { orgName: string; applicantName: string; applicantEmail: string; applicantPhone: string },
+                    { orgId: string }
+                >(functions, 'submitOrgApplication', {
+                    // 서버가 consumeAppCheckToken으로 토큰을 1회 소비하므로 매 호출마다 1회용 토큰을 발급받는다
+                    limitedUseAppCheckTokens: true,
+                });
+                const { data: submitResult } = await submit({
+                    orgName: form.orgName,
+                    applicantName: form.applicantName,
+                    applicantEmail: form.applicantEmail,
+                    applicantPhone: form.applicantPhone,
+                });
+                attemptRef.current = { key, orgId: submitResult.orgId };
             }
+            const attempt = attemptRef.current;
+            const orgId = attempt.orgId;
 
-            const fileExt = finalMimeType === 'application/pdf' ? 'pdf' : 'jpg';
-            const storageRef = ref(storage, `organizations/${orgId}/uniqueNumberImage.${fileExt}`);
-            await uploadBytes(storageRef, fileToUpload, {
-                contentType: finalMimeType,
-                // storage.rules: 업로더 본인만 재조회 가능하도록 표시 (신청자 격리)
-                customMetadata: { uploaderUid: firebaseAuth.currentUser?.uid || '' },
-            });
-            const imageUrl = await getDownloadURL(storageRef);
+            // 2. 파일 업로드 (이전 시도에서 끝났으면 건너뜀)
+            if (!attempt.imageUrl) {
+                let fileToUpload: Blob = imageFile;
+                let finalMimeType = imageFile.type;
+
+                if (imageFile.type.startsWith('image/')) {
+                    setOcrStatus('uploading');
+                    fileToUpload = await compressImage(imageFile);
+                    finalMimeType = 'image/jpeg';
+                }
+
+                const fileExt = finalMimeType === 'application/pdf' ? 'pdf' : 'jpg';
+                const storageRef = ref(storage, `organizations/${orgId}/uniqueNumberImage.${fileExt}`);
+                try {
+                    await uploadBytes(storageRef, fileToUpload, {
+                        contentType: finalMimeType,
+                        // storage.rules: 업로더 본인만 재조회 가능하도록 표시 (신청자 격리)
+                        customMetadata: { uploaderUid: firebaseAuth.currentUser?.uid || '' },
+                    });
+                } catch (uploadErr) {
+                    // 이전 시도에서 업로드는 됐는데 URL 조회가 실패한 경우 — 기존 파일 덮어쓰기는 규칙상 거부되므로
+                    // 이미 올라간 파일의 URL을 그대로 쓴다(업로더 본인은 읽기 허용). 그 외 오류는 그대로 던진다.
+                    if ((uploadErr as { code?: string })?.code !== 'storage/unauthorized') throw uploadErr;
+                }
+                attempt.imageUrl = await getDownloadURL(storageRef);
+            }
 
             // 3. 이미지 URL 저장 → AI 분석 트리거
             setOcrStatus('analyzing');
-            await updateOrganization(orgId, { uniqueNumberImageUrl: imageUrl });
+            await updateOrganization(orgId, { uniqueNumberImageUrl: attempt.imageUrl });
 
+            attemptRef.current = null;
             setOcrStatus('done');
             setSuccess(true);
         } catch (err) {
@@ -210,6 +244,9 @@ export default function useOrgApplication() {
             } else if (code === 'functions/unauthenticated') {
                 // 익명 로그인은 위에서 보장되므로 Callable의 unauthenticated는 App Check 거부
                 setError(APP_CHECK_FAILED_MESSAGE);
+            } else if (attemptRef.current) {
+                // 신청서는 만들어졌고 서류 단계에서 실패 — 다시 제출하면 같은 신청서에 이어서 진행한다
+                setError('증빙서류 전송 중 오류가 발생했습니다. 입력 내용을 그대로 두고 다시 신청하기를 누르면 이어서 진행됩니다.');
             } else {
                 setError('신청 중 오류가 발생했습니다. 다시 시도해주세요.');
             }

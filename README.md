@@ -46,6 +46,7 @@ npm run dev
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` / `test:watch` | Vitest 단위 테스트 |
+| `npm run test:emulator` | 에뮬레이터 통합 테스트 — 보안 규칙·Cloud Functions (Java 21 필요, `functions/`에서는 `npm test`) |
 | `npm run test:e2e` | Playwright E2E |
 | `npm run screenshots` | PWA 스크린샷 생성 |
 
@@ -79,12 +80,13 @@ docs/                  # 도메인 원전: 엑셀 원본, 매뉴얼 PDF, 규칙/
 ## 🧪 테스트 · CI
 
 - 단위: `src/__tests__/` — 정산·검증·생성 등 도메인 로직 중심 (Vitest)
+- 에뮬레이터: `functions/test/` — Firestore·Storage 보안 규칙 권한 매트릭스, 기관 영구 삭제·요청 승인 반영·Callable 검증 (Firebase 에뮬레이터)
 - E2E: `e2e/` — 로그인, 내비게이션, 접근성, 반응형 등 7개 spec (Playwright)
-- CI: `.github/workflows/ci.yml` — PR 시 빌드 + 테스트 + 보안 감사 (Node 22)
+- CI: `.github/workflows/ci.yml` — PR마다 lint·typecheck·빌드(번들 예산 초과 시 실패)·단위·에뮬레이터·E2E·보안 감사 (Node 22)
 
 ## 🚢 배포
 
-Firebase Hosting + Functions (`firebase.json`). `.github/workflows/deploy.yml` / `preview.yml` 참조.
+`main`에 머지하면 `.github/workflows/deploy.yml`이 Functions·Firestore/Storage 규칙·Hosting을 배포합니다(PR 미리보기는 `preview.yml`). 운영 절차·예약 작업·백업은 [`docs/운영매뉴얼.md`](docs/운영매뉴얼.md)를 참고하세요.
 
 ## 🔧 기술 스택
 
