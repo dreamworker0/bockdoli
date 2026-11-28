@@ -27,24 +27,29 @@ const PROJECT_ID = 'demo-bockdoli';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-function freePort(): Promise<number> {
-    return new Promise((resolve, reject) => {
+/**
+ * 서로 다른 빈 포트 count개를 받는다.
+ * 소켓을 모두 연 상태에서 번호를 모은 뒤 한꺼번에 닫는다 — 하나씩 열고 닫으면
+ * 방금 닫힌 번호를 OS가 다음 요청에 다시 줄 수 있어 에뮬레이터끼리 포트가 겹친다.
+ */
+async function freePorts(count: number): Promise<number[]> {
+    const servers = await Promise.all(Array.from({ length: count }, () => new Promise<net.Server>((resolve, reject) => {
         const server = net.createServer();
         server.unref();
         server.on('error', reject);
-        server.listen(0, '127.0.0.1', () => {
-            const address = server.address();
-            const port = typeof address === 'object' && address ? address.port : 0;
-            server.close(() => resolve(port));
-        });
+        server.listen(0, '127.0.0.1', () => resolve(server));
+    })));
+    const ports = servers.map((server) => {
+        const address = server.address();
+        return typeof address === 'object' && address ? address.port : 0;
     });
+    await Promise.all(servers.map((server) => new Promise<void>((resolve) => server.close(() => resolve()))));
+    return ports;
 }
 
 async function main(): Promise<void> {
     const host = '127.0.0.1';
-    const [firestore, firestoreWs, auth, storage, hub, logging] = await Promise.all(
-        Array.from({ length: 6 }, () => freePort())
-    );
+    const [firestore, firestoreWs, auth, storage, hub, logging] = await freePorts(6);
 
     const config = {
         firestore: { rules: path.join(ROOT, 'firestore.rules') },
@@ -65,7 +70,15 @@ async function main(): Promise<void> {
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
 
     const firebase = process.env.FIREBASE_CLI || `npx --yes ${FIREBASE_TOOLS}`;
-    const extraArgs = process.argv.slice(2).join(' ');
+    // 추가 인자는 테스트 파일 경로만 지원한다(예: functions/test/storage.rules.test.ts).
+    // 셸 명령 문자열 안에 다시 들어가므로 따옴표·공백이 든 인자(-t "이름" 등)는 거부한다.
+    const extraArgList = process.argv.slice(2);
+    const unsafe = extraArgList.find((arg) => !/^[\w./\\-]+$/.test(arg));
+    if (unsafe) {
+        console.error(`[emulator] 지원하지 않는 인자: ${unsafe} — 테스트 파일 경로만 넘길 수 있습니다.`);
+        process.exit(2);
+    }
+    const extraArgs = extraArgList.join(' ');
     const testCommand = `npx vitest run --config vitest.emulator.config.js ${extraArgs}`.trim();
     const command = [
         firebase,
