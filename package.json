@@ -19,7 +19,7 @@
     "screenshots": "tsx scripts/generate-screenshots.ts"
   },
   "dependencies": {
-    "@sentry/react": "^10.78.0",
+    "@sentry/react": "^11.23.0",
     "firebase": "^13.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
