@@ -10,7 +10,7 @@ description: 정산(가산수당) 계산 결과를 원본 문서(docs/manual.pdf
 ## 1. 단위 테스트
 
 ```powershell
-fnm exec --using 22 -- npx.cmd vitest run
+fnm exec --using 24 -- npx.cmd vitest run
 ```
 
 정산 관련 테스트만 빠르게 돌리려면 파일 경로를 인자로 지정한다(예: `vitest run src/__tests__/settlementCalc.test.ts` — 실제 테스트 파일명은 `src/__tests__/`에서 확인).

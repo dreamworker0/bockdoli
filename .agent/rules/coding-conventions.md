@@ -303,7 +303,7 @@ showToast('저장되었습니다', 'success');  // type: 'success' | 'error' | '
 - **Firebase**: v12 Modular SDK (`import { ... } from 'firebase/firestore'`)
 - **타입 정의**: 공유 타입은 `src/types.ts`에 정의, 로컬 타입은 파일 내부에 정의
 - **빌드**: Vite (HMR, ESM)
-- **Node.js**: v22 (Firebase Functions 호환성)
+- **Node.js**: v24 (Firebase Functions 런타임과 맞춤)
 
 ---
 

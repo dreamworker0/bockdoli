@@ -18,9 +18,9 @@ main에 머지하면 `.github/workflows/deploy.yml`이 GitHub 호스티드 러�
 
 ## 로컬 배포 (인덱스 변경 또는 Actions를 쓸 수 없을 때만)
 
-> ⚠️ **반드시 Node 22로 빌드한다.** Node 24는 Rollup 스택 오버플로우로 크래시한다.
+> ⚠️ **반드시 Node 24로 빌드한다** (2026-12 Node 22에서 전환. CI·배포 워크플로와 같은 버전).
 
-1. 빌드: `fnm exec --using 22 -- npm.cmd run build`
+1. 빌드: `fnm exec --using 24 -- npm.cmd run build`
 2. 배포: `firebase.cmd deploy --except firestore:indexes --non-interactive`
    - Functions만: `firebase.cmd deploy --only functions`
    - Hosting만: `firebase.cmd deploy --only hosting`

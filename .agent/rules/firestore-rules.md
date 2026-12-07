@@ -128,7 +128,7 @@ firebase deploy --only firestore:rules,storage
 
 - Firestore: `functions/test/firestore.rules.test.ts`
 - Storage: `functions/test/storage.rules.test.ts`
-- 실행: `fnm exec --using 22 -- npm.cmd run test:emulator` (Java 21 필요)
+- 실행: `fnm exec --using 24 -- npm.cmd run test:emulator` (Java 21 필요)
 
 규칙을 바꾸면 해당 테스트에 다음 시나리오를 추가하거나 고친다.
 - ✅ 해당 역할의 사용자가 정상 접근 가능한지 (`expectAllowed`)

@@ -60,7 +60,7 @@
 
 ### 요구사항
 
-- **Node 22.x** (`.node-version` 참조 — Node 24는 Rollup 빌드가 실패합니다)
+- **Node 24.x** (`.node-version` 참조 — CI·배포·Cloud Functions 런타임과 같은 버전)
 - Firebase 프로젝트: Auth(Google), Firestore, Storage, Functions, AI Logic 활성화
 
 ### 설정
@@ -117,7 +117,7 @@ docs/                  # 도메인 원전: 엑셀 원본, 매뉴얼 PDF, 규칙/
 - 단위: `src/__tests__/` — 정산·검증·생성 등 도메인 로직 중심 (Vitest)
 - 에뮬레이터: `functions/test/` — Firestore·Storage 보안 규칙 권한 매트릭스, 기관 영구 삭제·요청 승인 반영·Callable 검증 (Firebase 에뮬레이터)
 - E2E: `e2e/` — 로그인, 내비게이션, 접근성, 반응형 등 7개 spec (Playwright)
-- CI: `.github/workflows/ci.yml` — PR마다 lint·typecheck·빌드(번들 예산 초과 시 실패)·단위·에뮬레이터·E2E·보안 감사 (Node 22)
+- CI: `.github/workflows/ci.yml` — PR마다 lint·typecheck·빌드(번들 예산 초과 시 실패)·단위·에뮬레이터·E2E·보안 감사 (Node 24)
 
 ## 🚢 배포
 

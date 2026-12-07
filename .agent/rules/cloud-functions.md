@@ -12,7 +12,7 @@ description: Cloud Functions 코딩 컨벤션. functions/ 디렉터리의 코드
 
 ## 1. 기술 스택
 
-- **런타임**: Node.js 22 (`engines.node: "22"`)
+- **런타임**: Node.js 24 (`engines.node: "24"`)
 - **언어**: TypeScript — 소스는 `functions/src/*.ts`, `tsc`로 `lib/`에 컴파일 (`main: lib/index.js`). `lib/`는 직접 수정 금지
 - **모듈 문법**: ESM `import` / `export` (TS 소스 기준)
 - **Firebase**: `firebase-admin`, `firebase-functions` v6 (2nd gen)
@@ -187,4 +187,4 @@ firebase deploy --only functions
 firebase deploy --only functions:functionName
 ```
 
-> ⚠️ 배포 전 반드시 Node 22 확인: `fnm use 22 && node --version`
+> ⚠️ 배포 전 반드시 Node 24 확인: `fnm use 24 && node --version`

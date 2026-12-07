@@ -24,7 +24,7 @@ functions/
 │   └── autoPurgeOrgs.ts     ← 스케줄 함수 (삭제된 기관 자동 퍼지)
 ├── lib/                     ← tsc 빌드 산출물 (직접 수정 금지)
 ├── tsconfig.json
-├── package.json             ← Node 22, firebase-functions v6, main: lib/index.js
+├── package.json             ← Node 24, firebase-functions v6, main: lib/index.js
 └── .env                     ← 환경변수 (API 키 등)
 ```
 

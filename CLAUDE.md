@@ -2,27 +2,27 @@
 
 복지시설 교대근무 관리 SaaS. React 19 + TypeScript(strict) + Vite 8 + TailwindCSS v4 + Firebase(Firestore/Auth/Functions/Hosting), PWA. 프론트는 `src/`, 백엔드는 `functions/src/*.ts`(Cloud Functions, 서울 리전).
 
-## ⚠️ Node 22 필수 (가장 중요한 제약)
+## ⚠️ Node 24 필수 (가장 중요한 제약)
 
-빌드·테스트·배포는 **반드시 Node 22**로 실행한다. **Node 24는 `vite build`에서 Rollup 스택 오버플로우로 크래시**한다. 이 머신은 fnm을 사용하므로 PowerShell에서 다음 형태로 래핑한다(`.cmd` 확장자 필요):
+빌드·테스트·배포는 **반드시 Node 24**로 실행한다. CI·배포 워크플로(`node-version: 24`)와 Cloud Functions 런타임(`nodejs24`, `functions/package.json` engines)이 모두 24다. 2026-12에 Node 22(2027-04-30 지원 종료, Functions `nodejs22`는 2027-10-31 폐지)에서 전환했다. 예전의 "Node 24는 Rollup 크래시" 제약은 Vite 8(Rolldown)에서 재현되지 않는다. 이 머신은 fnm을 사용하므로 PowerShell에서 다음 형태로 래핑한다(`.cmd` 확장자 필요):
 
 ```powershell
-fnm exec --using 22 -- npm.cmd run build
-fnm exec --using 22 -- npx.cmd vitest run
-fnm exec --using 22 -- npx.cmd tsc --noEmit
+fnm exec --using 24 -- npm.cmd run build
+fnm exec --using 24 -- npx.cmd vitest run
+fnm exec --using 24 -- npx.cmd tsc --noEmit
 ```
 
 ## 명령어
 
-| 작업 | 명령 (Node 22 래핑 필수) |
+| 작업 | 명령 (Node 24 래핑 필수) |
 |------|------|
-| 개발 서버 | `fnm exec --using 22 -- npm.cmd run dev` |
-| 빌드 | `fnm exec --using 22 -- npm.cmd run build` (prebuild: SW 설정 생성, postbuild: 번들 크기 검사) |
-| 단위 테스트 | `fnm exec --using 22 -- npx.cmd vitest run` |
-| 에뮬레이터 테스트 (보안 규칙 + Functions) | `fnm exec --using 22 -- npm.cmd run test:emulator` — Java 21 필요. 테스트는 `functions/test/`. 로컬에서 전역 firebase를 쓰려면 먼저 `$env:FIREBASE_CLI='firebase.cmd'` |
-| 타입체크 | `fnm exec --using 22 -- npx.cmd tsc --noEmit` |
-| 린트 | `fnm exec --using 22 -- npm.cmd run lint` |
-| E2E | `fnm exec --using 22 -- npm.cmd run test:e2e` (dev 서버 실행 중이어야 함) |
+| 개발 서버 | `fnm exec --using 24 -- npm.cmd run dev` |
+| 빌드 | `fnm exec --using 24 -- npm.cmd run build` (prebuild: SW 설정 생성, postbuild: 번들 크기 검사) |
+| 단위 테스트 | `fnm exec --using 24 -- npx.cmd vitest run` |
+| 에뮬레이터 테스트 (보안 규칙 + Functions) | `fnm exec --using 24 -- npm.cmd run test:emulator` — Java 21 필요. 테스트는 `functions/test/`. 로컬에서 전역 firebase를 쓰려면 먼저 `$env:FIREBASE_CLI='firebase.cmd'` |
+| 타입체크 | `fnm exec --using 24 -- npx.cmd tsc --noEmit` |
+| 린트 | `fnm exec --using 24 -- npm.cmd run lint` |
+| E2E | `fnm exec --using 24 -- npm.cmd run test:e2e` (dev 서버 실행 중이어야 함) |
 | 배포 | 자동: main 머지 시 `deploy.yml`이 Functions·Rules·Storage·Hosting 배포. 수동 비상 배포: `gh workflow run deploy.yml`. 로컬 배포는 Firestore 인덱스 변경 시에만 `firebase deploy --only firestore:indexes` |
 
 > **로컬 App Check**: dev 서버는 reCAPTCHA 대신 디버그 토큰으로 App Check를 통과한다. 토큰은 `.env.local`의 `VITE_APPCHECK_DEBUG_TOKEN`(커밋 금지)이고, Firebase 콘솔 App Check > 앱 > 디버그 토큰 관리에 `local-dev (날짜)` 이름으로 등록돼 있다. 없거나 등록이 빠지면 `exchangeDebugToken` 403 → Callable·Firestore가 거부된다. 새 PC에서는 UUID를 새로 만들어 같은 곳에 등록하고, 쓰지 않는 토큰은 콘솔에서 지운다(디버그 토큰은 App Check를 통과시키는 비밀값이다).
@@ -71,7 +71,7 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 
 작업 유형별 절차 가이드는 `.agent/skills/`(add-component, add-hook, add-firestore-fn, add-cloud-function, add-unit-test, add-e2e-test, dark-mode-audit, debug-sentry, cleanup)에 있다. `/` 스킬로도 호출 가능(`.claude/skills/`가 래핑).
 
-> ⚠️ `.agent/workflows/`는 **Windsurf 전용** 워크플로다(Node 22 래핑이 없음). Claude는 이 디렉터리를 절차로 따르지 말고 `/deploy`, `/verify`, `/verify-settlement` 스킬을 사용한다.
+> ⚠️ `.agent/workflows/`는 **Windsurf 전용** 워크플로다(fnm 래핑이 일관되지 않음). Claude는 이 디렉터리를 절차로 따르지 말고 `/deploy`, `/verify`, `/verify-settlement` 스킬을 사용한다.
 
 ## 도메인 문서 (docs/)
 
