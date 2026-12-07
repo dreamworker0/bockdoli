@@ -5,13 +5,12 @@ description: 복돌이 프로덕션 빌드 및 Firebase 배포 절차. 배포/de
 
 # 배포 절차
 
-## 기본: GitHub Actions (WSL 셀프호스티드 러너)
+## 기본: GitHub Actions (호스티드 러너)
 
-main에 머지하면 `.github/workflows/deploy.yml`이 WSL 러너(`DEPLOY_RUNNER=bockdoli`)에서
+main에 머지하면 `.github/workflows/deploy.yml`이 GitHub 호스티드 러너(`ubuntu-latest`)에서
 **Functions · Firestore Rules · Storage Rules · Hosting**을 배포한다(Firestore 인덱스 제외).
 
 - 수동(비상) 배포: `gh workflow run deploy.yml` → `gh run list --workflow=deploy.yml`로 확인
-- PC가 꺼져 있으면: `gh variable delete DEPLOY_RUNNER` (호스티드 `ubuntu-latest`로 복귀)
 - `functions/.env`를 바꿨다면 먼저 시크릿 갱신:
   `Get-Content functions\.env -Raw | gh secret set FUNCTIONS_ENV_FILE`
 - 실패 시 잡 로그의 "배포 실패 원인 덤프" 그룹(firebase-debug.log, Cloud Build 링크)을 본다.

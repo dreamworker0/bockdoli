@@ -1,7 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// CI는 E2E_PORT로 빈 포트를 받는다. WSL 셀프호스티드 러너는 networkingMode=mirrored라
-// 포트를 Windows·다른 리포 러너와 공유한다 — 5173 고정이면 남의 dev 서버를 재사용하거나 충돌한다.
+// CI는 E2E_PORT로 빈 포트를 받는다 — 5173 고정이면 이미 떠 있는 다른 dev 서버를 재사용하거나 충돌한다.
 const port = Number(process.env.E2E_PORT) || 5173;
 const isCI = !!process.env.CI;
 

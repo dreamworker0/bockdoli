@@ -5,8 +5,7 @@
  * vitest(에뮬레이터 전용 설정)를 실행한다. 테스트 코드는 functions/test/ 에 있다.
  *
  * - 포트: 실행할 때마다 빈 포트를 새로 잡아 임시 firebase.json 을 만든다.
- *   CI 셀프호스티드 러너 두 대(bock-1·bock-2)가 같은 PC(WSL mirrored 네트워킹)에서
- *   동시에 돌거나 로컬 dev 서버가 떠 있어도 기본 포트(8080 등)와 충돌하지 않게 하려는 것이다.
+ *   로컬 dev 서버나 다른 에뮬레이터가 떠 있어도 기본 포트(8080 등)와 충돌하지 않게 하려는 것이다.
  * - 프로젝트: demo-bockdoli — demo- 접두사는 실제 GCP 프로젝트에 연결하지 않는 오프라인 모드다.
  * - firebase-tools: 저장소 의존성으로 두지 않고 deploy.yml 과 같은 고정 버전을 npx 로 받는다.
  *   FIREBASE_CLI 환경변수로 다른 실행 파일을 지정할 수 있다(예: 전역 설치된 firebase.cmd).
