@@ -84,7 +84,9 @@ export default defineConfig({
           groups: [
             { name: 'firebase-auth', priority: 100, test: firebasePkg('auth', 'app', 'app-check', 'util', 'component', 'logger') },
             { name: 'firebase-auth', priority: 100, test: nodeModule('idb') },
-            { name: 'firebase-db', priority: 90, test: firebasePkg('firestore', 'storage', 'webchannel-wrapper') },
+            { name: 'firebase-db', priority: 90, test: firebasePkg('firestore', 'webchannel-wrapper') },
+            // Storage는 기관 신청·의견 보내기 첨부에서만 쓰므로 firebase-db와 분리한다(src/lib/firebaseStorage.ts).
+            { name: 'firebase-storage', priority: 85, test: firebasePkg('storage') },
             { name: 'firebase-messaging', priority: 80, test: firebasePkg('messaging', 'installations') },
             { name: 'firebase-ai', priority: 70, test: firebasePkg('ai') },
             { name: 'react-vendor', priority: 60, test: nodeModule('react', 'react-dom', 'react-router', 'react-router-dom', 'scheduler') },

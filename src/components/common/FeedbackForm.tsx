@@ -4,7 +4,7 @@
  */
 import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '../../lib/firebaseDb';
+import { storage } from '../../lib/firebaseStorage';
 import { createFeedback } from '../../lib/firestore';
 import { useAuth } from '../../hooks/useAuth';
 

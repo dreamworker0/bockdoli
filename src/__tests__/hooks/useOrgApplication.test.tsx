@@ -9,7 +9,7 @@ const getDownloadURL = vi.fn();
 const updateOrganization = vi.fn();
 
 vi.mock('../../lib/firebase', () => ({ auth: { currentUser: { uid: 'anon1', isAnonymous: true } } }));
-vi.mock('../../lib/firebaseDb', () => ({ storage: {} }));
+vi.mock('../../lib/firebaseStorage', () => ({ storage: {} }));
 vi.mock('../../lib/auth', () => ({ logout: vi.fn(() => Promise.resolve()) }));
 vi.mock('../../lib/firestore', () => ({ updateOrganization: (...args: unknown[]) => updateOrganization(...args) }));
 vi.mock('firebase/auth', () => ({ signInAnonymously: vi.fn(() => Promise.resolve()) }));
