@@ -1,5 +1,5 @@
 /**
- * Firestore · Storage 인스턴스
+ * Firestore 인스턴스 (Storage는 firebaseStorage.ts)
  *
  * firebase.ts(app/auth)에서 분리한 이유 — 번들 초기 로딩 최적화.
  * firebase/firestore는 약 529KB로 초기 로딩 최대 항목이다. firebase.ts에 함께
@@ -14,7 +14,6 @@ import {
     initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
     memoryLocalCache, getFirestore, type Firestore,
 } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 import app from './firebase';
 
 // Firestore 비동기 assertion 에러를 전역으로 잡아 크래시 방지
@@ -65,4 +64,3 @@ try {
 }
 
 export { db };
-export const storage = getStorage(app);
