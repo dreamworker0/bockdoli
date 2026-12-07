@@ -50,13 +50,13 @@ fnm exec --using 22 -- npx.cmd tsc --noEmit
 
 새 작업 → 브랜치 → 커밋 → PR 생성 → CI 대기 → `/code-review` 실행. **CI green + 리뷰 클린이면** 확인 없이 `gh pr merge --rebase --delete-branch`로 머지한다. 게이트 미충족(CI 실패 또는 리뷰 지적)이면 자동 머지하지 말고 멈추고 보고한다. main 머지 = 프로덕션 **전체**(Functions·Firestore/Storage Rules·Hosting) 자동 배포임에 유의.
 
-## CI·배포 러너 (WSL 셀프호스티드, 2026-11-27~)
+## CI·배포 러너 (GitHub 호스티드, 2026-12-07~)
 
-- CI·PR 미리보기·배포는 이 PC WSL(Ubuntu)의 러너 `bock-1`, `bock-2`(라벨 `bockdoli`, `~/actions-runner-bock-N`, systemd 서비스)에서 돈다. Dependabot PR만 호스티드(`ubuntu-latest`).
-- 러너 선택은 저장소 변수 `CI_RUNNER` / `DEPLOY_RUNNER`(값 `bockdoli`). **PC가 꺼져 있으면** `gh variable delete CI_RUNNER` / `gh variable delete DEPLOY_RUNNER`로 호스티드에 즉시 복귀한다.
+- CI·PR 미리보기·배포는 모두 GitHub 호스티드 러너(`ubuntu-latest`)에서 돈다.
+- 2026-11-27~12-07에 쓰던 WSL 셀프호스티드 러너(`bock-1`, `bock-2`)는 저장소 공개를 앞두고 걷어냈다. **셀프호스티드 러너를 다시 붙이지 않는다** — 공개 저장소에서는 포크 PR이 `runs-on`을 바꿔 러너 PC에서 임의 코드를 실행할 수 있다.
 - `functions/.env`는 시크릿 `FUNCTIONS_ENV_FILE`에서 복원된다. **로컬 `functions/.env`를 바꾸면 시크릿도 갱신**: `Get-Content functions\.env -Raw | gh secret set FUNCTIONS_ENV_FILE`. 시크릿이 없으면 Functions 배포를 건너뛴다.
 - 배포 SA `github-action-deploy@bockdoli`에 Functions·Rules 배포 권한(`roles/firebase.admin`, `roles/cloudscheduler.admin`, `roles/iam.serviceAccountUser`)이 필요하다.
-- 잡이 실패 스텝 없이 한꺼번에 죽으면 WSL 호스트(`.wslconfig`의 `vmIdleTimeout=-1` 등)를 먼저 의심하고 `gh run rerun <id> --failed`.
+- 일시적 실패(네트워크 등)는 `gh run rerun <id> --failed`.
 
 ## 상세 규칙 문서 (.agent/rules/ — 해당 작업 시 먼저 읽을 것)
 

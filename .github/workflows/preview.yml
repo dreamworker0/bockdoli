@@ -15,12 +15,12 @@ concurrency:
   group: preview-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# 러너 선택 규칙은 ci.yml 상단 주석과 같다(CI_RUNNER, Dependabot은 호스티드).
+# 호스티드 러너 전용 — 사유는 ci.yml 상단 주석. 포크 PR에는 시크릿이 없으므로 아래 if로 건너뛴다.
 
 jobs:
   preview:
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ (github.event.pull_request.user.login == 'dependabot[bot]' && 'ubuntu-latest') || vars.CI_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 10
 
     env:
@@ -43,7 +43,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: ${{ runner.environment != 'self-hosted' && 'npm' || '' }}
+          cache: npm
 
       - name: Install dependencies
         run: npm ci --no-audit

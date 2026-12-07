@@ -15,9 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 # ── 어느 러너에서 도는가 ───────────────────────────────────────────
-# 이 PC의 WSL 셀프호스티드 러너(라벨 bockdoli)에서 돈다(2026-11-27~).
-# CI(CI_RUNNER)와 변수를 나눈 이유 — PC가 꺼져 있을 때 배포만 호스티드로 되돌릴 수 있게.
-# `gh variable delete DEPLOY_RUNNER` 한 줄이면 ubuntu-latest 로 즉시 복귀한다.
+# GitHub 호스티드 러너(ubuntu-latest)에서만 돈다. 셀프호스티드 러너는 저장소 공개를 앞두고
+# 2026-12-07에 걷어냈다(사유는 ci.yml 상단 주석). 다시 붙이지 말 것.
 #
 # ── 배포 범위 ─────────────────────────────────────────────────────
 # Functions · Firestore Rules · Storage Rules · Hosting 을 모두 배포한다.
@@ -32,7 +31,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 25
 
     env:
@@ -60,7 +59,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: ${{ runner.environment != 'self-hosted' && 'npm' || '' }}
+          cache: npm
 
       - name: Install dependencies
         run: npm ci --no-audit
@@ -103,7 +102,7 @@ jobs:
       # 백엔드(Functions·Rules)를 Hosting보다 먼저 배포한다.
       # continue-on-error — Functions 실패가 Hosting을 볼모로 잡지 않게 한다.
       # 실패는 아래 "백엔드 실패를 최종 실패로 반영" 스텝에서 그대로 잡을 실패시킨다.
-      # 셀프호스티드는 가정용 네트워크라 Google API 요청이 가끔 끊긴다 — 네트워크 오류일 때만
+      # Google API 요청이 가끔 네트워크 오류로 끊긴다(셀프호스티드 시절 관찰) — 네트워크 오류일 때만
       # 30초 뒤 한 번 더 시도한다(firebase deploy 는 다시 돌려도 같은 결과로 수렴한다).
       - name: Deploy Functions & Rules
         id: deploy_backend
@@ -165,7 +164,7 @@ jobs:
             echo "firebase-debug.log 가 없다 — 배포 스텝 이전에 끊겼을 가능성이 크다"
           fi
 
-      # 셀프호스티드는 VM 이 폐기되지 않는다 — SA 키와 functions/.env 를 잡 끝에 반드시 지운다.
+      # SA 키와 functions/.env 를 잡 끝에 반드시 지운다(호스티드 VM 은 폐기되지만 방어적으로 유지).
       - name: 자격증명·비밀 파일 정리
         if: always()
         run: |
