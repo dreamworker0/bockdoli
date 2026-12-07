@@ -91,3 +91,17 @@ docs/                  # 도메인 원전: 엑셀 원본, 매뉴얼 PDF, 규칙/
 ## 🔧 기술 스택
 
 React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · Firebase (Auth/Firestore/Storage/Functions/Messaging/AI Logic) · Sentry · Vitest · Playwright
+
+## 📄 라이선스
+
+Copyright (C) 2026 김종원
+
+이 저장소의 소스 코드는 [GNU Affero General Public License v3.0](LICENSE)(AGPL-3.0-only)으로 배포합니다. 누구나 사용·수정·재배포할 수 있습니다. 다만 수정한 버전을 배포하거나 **네트워크 서비스로 운영하면 그 서비스 이용자에게 수정한 소스 코드를 같은 라이선스로 공개해야 합니다.**
+
+### 제외 대상: 원조 복돌이 자료
+
+다음 파일은 한덕연 님이 만든 원조 복돌이(엑셀, 2022)의 자료로, 이 저장소의 라이선스가 적용되지 않으며 권리는 원저작자에게 있습니다. 원조 복돌이 설명서는 "조건 없이 무제한 무료로 공유"한다고 밝히고 있으며, 정산 공식과 근무패턴 검증의 기준 자료로 함께 싣습니다.
+
+- `docs/manual.pdf` — 복돌이 설명서
+- `docs/roster.xlsx` — 원조 복돌이 근무표
+- `docs/pattern.xlsx` — 근무패턴 모음 (`src/data/patterns.json`은 이 파일에서 생성한 데이터입니다)
