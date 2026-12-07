@@ -4,6 +4,41 @@
 
 엑셀 기반 원조 복돌이(2022)를 Firebase 기반 멀티테넌트 웹앱으로 재구축한 프로젝트입니다. 도메인 규칙과 정산 공식의 원전은 [docs/](docs/) 폴더를 참고하세요 (`manual.pdf`, `roster-rules.md`, `roster_manual.md`).
 
+## 🌐 공개 저장소 안내
+
+이 저장소는 복돌이 서비스의 전체 소스 코드를 [AGPL-3.0](#-라이선스)으로 공개합니다.
+
+### 서비스를 쓰려면
+
+설치할 필요 없이 **<https://bockdoli.web.app>** 에서 바로 쓸 수 있습니다. 기관 관리자가 기관 가입을 신청하고 승인되면, 직원은 초대코드로 합류합니다.
+
+### 문의·버그 제보
+
+- 버그와 기능 제안은 [Issues](https://github.com/dreamworker0/bockdoli/issues)에 남겨 주세요.
+- **보안 취약점은 공개 이슈로 올리지 마세요.** `ehsheh@gmail.com`으로 메일 주시면 확인 후 조치하겠습니다.
+- 이슈에 실제 직원 이름·근무표·기관 정보 같은 개인정보를 올리지 마세요.
+
+### 기여하려면
+
+[CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 포크한 뒤 PR을 보내 주세요.
+
+- `main`은 보호돼 있어 PR로만 반영되고, CI(`ci` 체크) 통과가 필요합니다.
+- 외부 기여자의 PR은 관리자가 승인한 뒤에 CI가 실행됩니다.
+- 포크 PR에는 저장소 시크릿이 전달되지 않으므로 PR 미리보기 배포는 건너뜁니다. CI는 가짜 Firebase 설정으로 빌드·테스트합니다.
+
+### 직접 운영하려면
+
+자기 Firebase 프로젝트로 별도 인스턴스를 운영할 수 있습니다. 다만 다음 값이 이 서비스 기준으로 고정돼 있으니 바꿔야 합니다.
+
+| 항목 | 위치 |
+|------|------|
+| Firebase 프로젝트 ID (`bockdoli`) | `.firebaserc`, `.github/workflows/deploy.yml`, `.github/workflows/preview.yml` |
+| 시스템 관리자 이메일 | `firestore.rules`, `storage.rules`, `src/hooks/useAuth.tsx`, `functions/src/purgeOrganization.ts`, `firebase.json` |
+| 서비스 주소 (`bockdoli.web.app`) | `index.html`, `functions/src/` (`alimtalk.ts`, `orgApprovalEmail.ts`, `notifyNewApplication.ts`, `sendNotification.ts`) |
+| 환경변수 | `.env.example`, `functions/.env.example` 참고 (GitHub Actions 배포 시 같은 값을 저장소 시크릿으로 등록) |
+
+> AGPL-3.0에 따라, 수정한 버전으로 서비스를 운영하면 그 서비스 이용자에게 수정한 소스 코드를 공개해야 합니다.
+
 ## ✨ 주요 기능
 
 | 기능 | 설명 |
