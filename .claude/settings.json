@@ -5,9 +5,9 @@
             "PowerShell(npm run lint)",
             "Bash(npx tsc --noEmit)",
             "PowerShell(npx tsc --noEmit)",
-            "PowerShell(fnm exec --using 22 -- npm.cmd run lint)",
-            "PowerShell(fnm exec --using 22 -- npx.cmd tsc --noEmit)",
-            "PowerShell(fnm exec --using 22 -- npx.cmd vitest run)",
+            "PowerShell(fnm exec --using 24 -- npm.cmd run lint)",
+            "PowerShell(fnm exec --using 24 -- npx.cmd tsc --noEmit)",
+            "PowerShell(fnm exec --using 24 -- npx.cmd vitest run)",
             "Bash(firebase deploy --only firestore:rules --dry-run)",
             "Bash(firebase functions:log *)",
             "PowerShell(firebase functions:log *)"
@@ -23,7 +23,7 @@
                         "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/node-guard.mjs\"",
                         "shell": "bash",
                         "timeout": 10,
-                        "statusMessage": "Node 22 가드 확인 중"
+                        "statusMessage": "Node 24 가드 확인 중"
                     }
                 ]
             }

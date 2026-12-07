@@ -11,7 +11,7 @@
         "logs": "firebase functions:log"
     },
     "engines": {
-        "node": "22"
+        "node": "24"
     },
     "main": "lib/index.js",
     "dependencies": {
@@ -23,7 +23,7 @@
         "sharp": "^0.35.5"
     },
     "devDependencies": {
-        "@types/node": "^22.20.7",
+        "@types/node": "^24.19.4",
         "typescript": "^5.9.3"
     },
     "overrides": {

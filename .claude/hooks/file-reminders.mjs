@@ -6,7 +6,7 @@ const REMINDERS = [
         pattern: /src\/lib\/(settlementCalc|calculations|overtimeOptimizer|validators)\.ts$/i,
         message:
             '정산 관련 파일이 수정되었습니다. 커밋 전에 /verify-settlement 절차를 수행하세요: ' +
-            '(1) Node 22로 vitest 실행, (2) docs/manual.pdf·docs/roster.xlsx 원본 수치와 대조, ' +
+            '(1) Node 24로 vitest 실행, (2) docs/manual.pdf·docs/roster.xlsx 원본 수치와 대조, ' +
             '(3) 수치가 바뀌면 의도된 변경인지 확인 후 CHANGELOG.md에 기록.',
     },
     {

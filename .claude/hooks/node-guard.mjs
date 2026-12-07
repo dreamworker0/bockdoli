@@ -1,5 +1,6 @@
-// PreToolUse(Bash|PowerShell) 훅: Node 22 래핑 없이 빌드/테스트 실행 시 차단.
-// Node 24에서는 vite build가 Rollup 스택 오버플로우로 크래시한다.
+// PreToolUse(Bash|PowerShell) 훅: 기본 Node가 24가 아닐 때 fnm 래핑 없이 빌드/테스트 실행 시 차단.
+// CI·배포 워크플로와 Functions 런타임(nodejs24)이 Node 24라 로컬도 같은 버전으로 맞춘다.
+// (2026-12 Node 22에서 전환. Node 22 시절엔 Node 24가 Rollup 크래시를 냈으나 Vite 8(Rolldown)에서는 재현되지 않는다.)
 let input = '';
 process.stdin.on('data', (d) => (input += d));
 process.stdin.on('end', () => {
@@ -22,10 +23,10 @@ process.stdin.on('end', () => {
             cmdForCheck
         );
     const wrapped = /fnm\s+(exec|use)/.test(cmdForCheck);
-    if (buildLike && !wrapped && major !== 22) {
+    if (buildLike && !wrapped && major !== 24) {
         console.error(
-            `기본 Node가 v${process.versions.node}입니다. 이 프로젝트의 빌드/테스트는 반드시 Node 22로 실행해야 합니다(Node 24는 Rollup 크래시). ` +
-                `'fnm exec --using 22 -- npm.cmd run build' 형태로 래핑해서 다시 실행하세요.`
+            `기본 Node가 v${process.versions.node}입니다. 이 프로젝트의 빌드/테스트는 반드시 Node 24로 실행해야 합니다(CI·배포와 같은 버전). ` +
+                `'fnm exec --using 24 -- npm.cmd run build' 형태로 래핑해서 다시 실행하세요.`
         );
         process.exit(2);
     }

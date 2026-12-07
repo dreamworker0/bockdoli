@@ -11,7 +11,7 @@
  *   FIREBASE_CLI 환경변수로 다른 실행 파일을 지정할 수 있다(예: 전역 설치된 firebase.cmd).
  * - Java 21 이상이 필요하다(Firestore·Storage 에뮬레이터).
  *
- * 사용: npm run test:emulator  (Node 22)
+ * 사용: npm run test:emulator  (Node 24)
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

@@ -1,5 +1,15 @@
 # 변경 이력
 
+## 2026-12-07 — Node 24로 전환
+
+Node 22 지원이 2027-04-30에 끝나고, Cloud Functions `nodejs22` 런타임은 2027-10-31에 폐지된다(이후 배포·수정 불가). 빌드·CI·배포·Functions 런타임을 모두 Node 24로 올렸다.
+
+- **런타임**: `functions/package.json` `engines.node` `"22"` → `"24"` — 머지 후 배포에서 Functions 14개가 모두 `nodejs24`로 재배포된다. `@types/node`도 `^24.19.4`로 맞췄다.
+- **CI·배포·미리보기**: 워크플로 `node-version: 24`, `.node-version` 24.
+- **로컬 도구**: Node 버전 가드 훅(`.claude/hooks/node-guard.mjs`), 스킬·규칙 문서, `CLAUDE.md`·`README.md`·`CONTRIBUTING.md`를 24 기준으로 갱신.
+- 2026-07 문서의 "Node 24는 Rollup 크래시" 제약은 Vite 8(Rolldown)에서 재현되지 않는다(Node 24.23.0으로 빌드·타입체크·린트·단위 테스트·Functions 컴파일 확인).
+- ⚠️ **배포 후 확인**: Functions 재배포라 기관 신청·초대 코드 가입·푸시 알림·예약 함수(백업·공휴일 동기화) 동작을 확인한다. 롤백은 이 커밋을 되돌려 다시 배포하면 된다(`nodejs22`는 2027-10-31까지 배포 가능).
+
 ## 2026-10-07 — Callable App Check 강제 (P0 보안, 3/3단계 중 ②)
 
 2026-07-12 App Check 롤아웃의 3단계 ②. 유효한 App Check 토큰이 없는 Callable 호출은 함수 본문 실행 전에 `unauthenticated`로 거부된다.

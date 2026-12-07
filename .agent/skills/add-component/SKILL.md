@@ -150,9 +150,9 @@ import { getTeams, createPattern } from '../../lib/firestore';
 ### 5. 검증
 
 ```bash
-# ⚠️ 반드시 Node 22로 실행 (Node 24는 Rollup 크래시)
-fnm exec --using 22 -- npm.cmd run build  # 빌드 에러 없는지 확인
-fnm exec --using 22 -- npm.cmd run lint   # ESLint 통과 확인
+# ⚠️ 반드시 Node 24로 실행
+fnm exec --using 24 -- npm.cmd run build  # 빌드 에러 없는지 확인
+fnm exec --using 24 -- npm.cmd run lint   # ESLint 통과 확인
 ```
 
 - 다크 모드 확인: 브라우저에서 다크/라이트 모드 전환하여 텍스트 대비, 배경색, 배지 색상 이상 없는지 육안 확인

@@ -39,7 +39,7 @@ updates:
           - minor
           - patch
     ignore:
-      # Functions 런타임은 Node 22(package.json engines) — 타입도 22 메이저에 맞춘다.
-      # 런타임을 올릴 때 이 항목을 함께 지운다.
+      # Functions 런타임은 Node 24(package.json engines) — 타입도 24 메이저에 맞춘다.
+      # 런타임을 올릴 때 @types/node 메이저도 직접 함께 올린다(2026-12: 22 → 24).
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]

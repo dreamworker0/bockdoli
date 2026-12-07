@@ -12,15 +12,15 @@
 
 ### 요구사항
 
-- **Node.js 22** (`.node-version`). **Node 24에서는 `vite build`가 Rollup 스택 오버플로로 실패**하므로 반드시 22를 쓰세요.
+- **Node.js 24** (`.node-version`). CI·배포와 Cloud Functions 런타임이 모두 Node 24입니다.
 - 에뮬레이터 테스트를 돌리려면 **Java 21 이상**
 - 화면을 실제로 띄워 보려면 본인의 Firebase 프로젝트 (Auth·Firestore·Storage·Functions·AI Logic)
 
 ### 세팅
 
 ```bash
-# 1. Node 22 (fnm·nvm 등 버전 관리자 사용 권장)
-fnm use 22
+# 1. Node 24 (fnm·nvm 등 버전 관리자 사용 권장)
+fnm use 24
 
 # 2. 의존성 설치 (프런트 + Cloud Functions)
 npm ci
