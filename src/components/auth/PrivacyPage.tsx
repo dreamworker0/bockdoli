@@ -38,9 +38,9 @@ export default function PrivacyPage() {
                             </div>
 
                             <div className="bg-surface-50 dark:bg-surface-800 rounded-xl p-4 space-y-2">
-                                <p className="font-medium text-surface-700 dark:text-surface-300">선택 수집 항목 (기관 신청 시)</p>
+                                <p className="font-medium text-surface-700 dark:text-surface-300">기관 신청 시 수집 항목</p>
                                 <ul className="list-disc list-inside space-y-1 ml-2">
-                                    <li>전화번호</li>
+                                    <li>휴대폰 번호 (승인·반려 결과 카카오 알림톡 발송용)</li>
                                     <li>기관명</li>
                                     <li>비영리 증빙서류 이미지 (고유번호증 또는 사업자등록증)</li>
                                 </ul>
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
                             <ul className="list-disc list-inside space-y-1 ml-2">
                                 <li>서비스 이용자 식별 및 인증 (Google 로그인)</li>
                                 <li>기관 사용 신청 처리 및 비영리 여부 검증</li>
-                                <li>승인 결과 안내 (앱 링크 및 초대코드 발송)</li>
+                                <li>승인·반려 결과 안내 (이메일·카카오 알림톡으로 앱 링크 및 초대코드 발송)</li>
                                 <li>근무표 관리 및 직원-사용자 계정 연동</li>
                                 <li>연장근로·근무변경 요청 처리 및 알림 발송</li>
                                 <li>서비스 운영 관련 공지 전달</li>

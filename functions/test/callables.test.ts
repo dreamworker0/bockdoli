@@ -108,9 +108,17 @@ describe("submitOrgApplication", () => {
         });
     });
 
-    it("전화번호는 선택이다", async () => {
-        await expect(submit({ ...valid, applicantPhone: "" }, { uid: "anon1", token: {} })).resolves
-            .toHaveProperty("orgId");
+    it("휴대폰 번호는 필수이고 유선 번호는 거부된다 (승인 결과를 알림톡으로 보냄)", async () => {
+        const auth = { uid: "anon1", token: {} };
+        await expectHttpsError(submit({ ...valid, applicantPhone: "" }, auth), "invalid-argument");
+        const noPhone: Partial<typeof valid> = { ...valid };
+        delete noPhone.applicantPhone;
+        await expectHttpsError(submit(noPhone, auth), "invalid-argument");
+        await expectHttpsError(submit({ ...valid, applicantPhone: "02-123-4567" }, auth), "invalid-argument");
+        await expectHttpsError(submit({ ...valid, applicantPhone: "031-1234-5678" }, auth), "invalid-argument");
+        await expectHttpsError(submit({ ...valid, applicantPhone: "010-1234" }, auth), "invalid-argument");
+        await expect(submit({ ...valid, applicantPhone: "01012345678" }, auth)).resolves.toHaveProperty("orgId");
+        await expect(submit({ ...valid, applicantPhone: "011-123-4567" }, auth)).resolves.toHaveProperty("orgId");
     });
 });
 

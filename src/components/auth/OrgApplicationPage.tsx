@@ -29,8 +29,9 @@ export default function OrgApplicationPage() {
                     <h2 className="text-2xl font-bold text-surface-900 dark:text-surface-100 mb-2">신청이 접수되었습니다!</h2>
                     <p className="text-surface-500 dark:text-surface-400 mb-6">
                         AI가 서류를 검증 중입니다.
-                        <br />승인되면 <strong className="text-surface-700 dark:text-surface-300">{form.applicantEmail}</strong>로
-                        <br /><strong className="text-primary-600">앱 링크와 초대 코드</strong>가 발송됩니다.
+                        <br />승인되면 <strong className="text-surface-700 dark:text-surface-300">{form.applicantEmail}</strong>과
+                        <br />카카오톡(<strong className="text-surface-700 dark:text-surface-300">{form.applicantPhone}</strong>)으로
+                        <br /><strong className="text-primary-600 dark:text-primary-400">앱 링크와 초대 코드</strong>가 발송됩니다.
                         <br /><br />
                         <span className="text-xs">보통 1분 이내에 처리되며, 보류 시 영업일 기준 1~2일 내에 처리됩니다.</span>
                     </p>
@@ -94,12 +95,18 @@ export default function OrgApplicationPage() {
                             />
                         </div>
                         <div>
-                            <label htmlFor="apply-applicant-phone" className="label">전화번호</label>
+                            <label htmlFor="apply-applicant-phone" className="label">휴대폰 번호 <span className="text-red-500 dark:text-red-400" aria-hidden="true">*</span></label>
                             <input
-                                id="apply-applicant-phone" autoComplete="tel"
+                                id="apply-applicant-phone" autoComplete="tel" inputMode="numeric"
                                 type="tel" name="applicantPhone" value={form.applicantPhone}
-                                onChange={handlePhoneChange} className="input" placeholder="010-0000-0000"
+                                onChange={handlePhoneChange} className="input" placeholder="010-0000-0000" required
+                                aria-describedby="apply-applicant-phone-help"
                             />
+                            {/* 승인·반려 결과가 이 번호로 카카오 알림톡으로 간다(analyzeOrgDocument·수동 승인).
+                                유선 번호는 받지 못하므로 휴대폰만 받는다 — 클라·서버(submitOrgApplication) 모두 검증 */}
+                            <p id="apply-applicant-phone-help" className="text-xs text-surface-500 dark:text-surface-400 mt-1">
+                                승인되면 초대 코드를 카카오톡으로도 보내 드립니다. 카카오톡을 쓰는 휴대폰 번호를 적어 주세요.
+                            </p>
                         </div>
                     </div>
 

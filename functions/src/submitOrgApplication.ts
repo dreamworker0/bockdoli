@@ -19,6 +19,8 @@ import { maskUid } from "./mask";
 const db = getFirestore();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** 휴대폰 번호(하이픈·공백 제거 후) — src/lib/formatters.ts isMobilePhone과 같은 규칙 */
+const MOBILE_RE = /^01[016789]\d{7,8}$/;
 const LIMITS = { orgName: 100, applicantName: 50, applicantEmail: 254, applicantPhone: 20 };
 
 function requireField(value: unknown, label: string, max: number): string {
@@ -48,10 +50,10 @@ export const submitOrgApplication = onCall(
         if (!EMAIL_RE.test(applicantEmail)) {
             throw new HttpsError("invalid-argument", "이메일 형식이 올바르지 않습니다.");
         }
-        // 전화번호는 선택
-        let applicantPhone = "";
-        if (data.applicantPhone != null && data.applicantPhone !== "") {
-            applicantPhone = requireField(data.applicantPhone, "연락처", LIMITS.applicantPhone);
+        // 휴대폰 번호는 필수 — 승인·반려 결과를 카카오 알림톡으로 보낸다(유선 번호는 받지 못함)
+        const applicantPhone = requireField(data.applicantPhone, "휴대폰 번호", LIMITS.applicantPhone);
+        if (!MOBILE_RE.test(applicantPhone.replace(/[\s-]/g, ""))) {
+            throw new HttpsError("invalid-argument", "카카오톡을 쓰는 휴대폰 번호(010으로 시작)를 입력해주세요.");
         }
 
         const docRef = await db.collection("organizations").add({
