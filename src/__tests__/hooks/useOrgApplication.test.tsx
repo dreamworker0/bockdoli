@@ -35,10 +35,38 @@ function setupHook() {
         for (const [name, value] of [['orgName', '행복복지관'], ['applicantName', '홍길동'], ['applicantEmail', 'hong@example.com']]) {
             hook.result.current.handleChange({ target: { name, value } } as never);
         }
+        hook.result.current.handlePhoneChange({ target: { value: '01012345678' } } as never);
         hook.result.current.handleImageChange({ target: { files: [file] } } as never);
     });
     return hook;
 }
+
+describe('useOrgApplication — 휴대폰 번호 검증', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        URL.createObjectURL = vi.fn(() => 'blob:preview');
+    });
+
+    it('승인 결과를 알림톡으로 보내므로 유선 번호는 서버 호출 전에 막는다', async () => {
+        const hook = setupHook();
+        act(() => hook.result.current.handlePhoneChange({ target: { value: '0212345678' } } as never));
+
+        await act(() => hook.result.current.handleSubmit(submitEvent));
+
+        expect(submitCallable).not.toHaveBeenCalled();
+        expect(hook.result.current.error).toContain('휴대폰 번호');
+    });
+
+    it('휴대폰 번호를 비우면 필수 항목 안내를 띄운다', async () => {
+        const hook = setupHook();
+        act(() => hook.result.current.handlePhoneChange({ target: { value: '' } } as never));
+
+        await act(() => hook.result.current.handleSubmit(submitEvent));
+
+        expect(submitCallable).not.toHaveBeenCalled();
+        expect(hook.result.current.error).toContain('필수 항목');
+    });
+});
 
 describe('useOrgApplication — 실패 후 재시도', () => {
     beforeEach(() => {

@@ -11,7 +11,7 @@ import { signInAnonymously } from 'firebase/auth';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { logout } from '../lib/auth';
 import { APP_CHECK_FAILED_MESSAGE } from '../lib/errors';
-import { formatPhoneNumber } from '../lib/formatters';
+import { formatPhoneNumber, isMobilePhone } from '../lib/formatters';
 
 // 허용 파일 타입
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
@@ -158,8 +158,13 @@ export default function useOrgApplication() {
     const handleSubmit = useCallback(async (e: FormEvent) => {
         e.preventDefault();
 
-        if (!form.orgName || !form.applicantName || !form.applicantEmail) {
+        if (!form.orgName || !form.applicantName || !form.applicantEmail || !form.applicantPhone) {
             setError('필수 항목을 모두 입력해주세요.');
+            return;
+        }
+        // 승인·반려 결과가 카카오 알림톡으로 가므로 유선 번호는 받지 않는다(서버도 같은 규칙으로 검증)
+        if (!isMobilePhone(form.applicantPhone)) {
+            setError('카카오톡을 쓰는 휴대폰 번호(010으로 시작)를 입력해주세요.');
             return;
         }
         if (!imageFile) {

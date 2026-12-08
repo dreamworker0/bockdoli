@@ -11,3 +11,12 @@ export function formatPhoneNumber(value: string): string {
     if (nums.length <= 7) return `${nums.slice(0, 3)}-${nums.slice(3)}`;
     return `${nums.slice(0, 3)}-${nums.slice(3, 7)}-${nums.slice(7)}`;
 }
+
+/**
+ * 휴대폰 번호 여부 (010·011·016·017·018·019, 하이픈·공백 무시)
+ * 승인·반려 결과를 카카오 알림톡으로 보내므로 유선 번호(02-, 031- 등)는 받지 않는다.
+ * 서버 functions/src/submitOrgApplication.ts의 MOBILE_RE와 같은 규칙이다.
+ */
+export function isMobilePhone(value: string): boolean {
+    return /^01[016789]\d{7,8}$/.test(value.replace(/[\s-]/g, ''));
+}
