@@ -45,6 +45,8 @@ describe('isMobilePhone', () => {
         expect(isMobilePhone('031-1234-5678')).toBe(false);
         expect(isMobilePhone('070-1234-5678')).toBe(false);
         expect(isMobilePhone('010-1234')).toBe(false);
+        expect(isMobilePhone('010-123-4567')).toBe(false); // 010은 11자리
+
         expect(isMobilePhone('')).toBe(false);
     });
 });

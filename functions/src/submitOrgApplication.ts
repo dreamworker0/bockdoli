@@ -20,7 +20,7 @@ const db = getFirestore();
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** 휴대폰 번호(하이픈·공백 제거 후) — src/lib/formatters.ts isMobilePhone과 같은 규칙 */
-const MOBILE_RE = /^01[016789]\d{7,8}$/;
+const MOBILE_RE = /^(010\d{8}|01[16789]\d{7,8})$/;
 const LIMITS = { orgName: 100, applicantName: 50, applicantEmail: 254, applicantPhone: 20 };
 
 function requireField(value: unknown, label: string, max: number): string {

@@ -18,5 +18,6 @@ export function formatPhoneNumber(value: string): string {
  * 서버 functions/src/submitOrgApplication.ts의 MOBILE_RE와 같은 규칙이다.
  */
 export function isMobilePhone(value: string): boolean {
-    return /^01[016789]\d{7,8}$/.test(value.replace(/[\s-]/g, ''));
+    // 010은 항상 11자리, 011·016~019(구 번호)는 10~11자리
+    return /^(010\d{8}|01[16789]\d{7,8})$/.test(value.replace(/[\s-]/g, ''));
 }
