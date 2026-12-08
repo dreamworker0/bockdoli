@@ -117,6 +117,7 @@ describe("submitOrgApplication", () => {
         await expectHttpsError(submit({ ...valid, applicantPhone: "02-123-4567" }, auth), "invalid-argument");
         await expectHttpsError(submit({ ...valid, applicantPhone: "031-1234-5678" }, auth), "invalid-argument");
         await expectHttpsError(submit({ ...valid, applicantPhone: "010-1234" }, auth), "invalid-argument");
+        await expectHttpsError(submit({ ...valid, applicantPhone: "010-123-4567" }, auth), "invalid-argument");
         await expect(submit({ ...valid, applicantPhone: "01012345678" }, auth)).resolves.toHaveProperty("orgId");
         await expect(submit({ ...valid, applicantPhone: "011-123-4567" }, auth)).resolves.toHaveProperty("orgId");
     });
