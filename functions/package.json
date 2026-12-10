@@ -16,11 +16,11 @@
     "main": "lib/functions/src/index.js",
     "dependencies": {
         "@google-cloud/firestore": "^9.4.1",
-        "@google/genai": "^3.6.1",
+        "@google/genai": "^3.7.0",
         "firebase-admin": "^14.5.1",
         "firebase-functions": "^7.4.0",
-        "nodemailer": "^10.6.1",
-        "sharp": "^0.35.5"
+        "nodemailer": "^10.6.4",
+        "sharp": "^0.35.6"
     },
     "devDependencies": {
         "@types/node": "^24.19.4",
