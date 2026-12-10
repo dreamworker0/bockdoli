@@ -54,19 +54,26 @@ export interface Notification {
 }
 
 // ===== 피드백 =====
+/** unread·read: 운영자 확인 여부, resolved: 답변 완료(sendFeedbackReply가 설정) */
 export type FeedbackStatus = 'unread' | 'read' | 'resolved';
 
 export interface Feedback {
     id: string;
+    /** 의견 본문 — 마크다운으로 표시한다(입력 칸에는 서식 단추가 없다) */
+    message?: string;
+    imageUrls?: string[];
+    /** 작성자 uid — 답변 알림 대상. 2026-12 이전 의견에는 없다(답변은 이메일로만 간다) */
+    authorUid?: string;
     organizationId?: string;
     organizationName?: string;
-    userEmail?: string;
+    userEmail?: string | null;
     userName?: string;
-    category: string;
-    content: string;
     status: FeedbackStatus;
     createdAt?: Timestamp;
-    adminNote?: string;
+    /** 운영자 답변(마크다운) — Admin SDK만 쓴다 */
+    reply?: string;
+    repliedAt?: Timestamp;
+    repliedBy?: string;
     [key: string]: unknown;
 }
 

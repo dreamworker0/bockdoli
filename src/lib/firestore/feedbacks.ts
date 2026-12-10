@@ -48,3 +48,7 @@ export const subscribeFeedbacks = (callback: (feedbacks: Feedback[]) => void) =>
         console.error('[subscribeFeedbacks]', error);
     });
 };
+
+/** 운영자가 아직 확인하지 않은 의견 — 답변 완료(resolved)도 확인한 것으로 센다(사이드바 배지·필터) */
+export const isUnreadFeedback = (fb: Pick<Feedback, 'status'>): boolean =>
+    fb.status !== 'read' && fb.status !== 'resolved';

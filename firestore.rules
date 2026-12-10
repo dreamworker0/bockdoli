@@ -261,10 +261,14 @@ service cloud.firestore {
       // 읽기: superAdmin만
       allow read: if isSuperAdmin();
 
-      // 생성: 인증 사용자
-      allow create: if isSignedIn();
+      // 생성: 인증 사용자. 작성자 uid(authorUid — 답변 알림 대상)는 본인 것만 적을 수 있다.
+      // authorUid가 없는 이전 앱 번들(PWA 캐시)의 의견도 받는다(답변은 이메일로만 간다).
+      // 답변 필드는 sendFeedbackReply(Admin SDK)만 쓴다.
+      allow create: if isSignedIn()
+                    && (!('authorUid' in request.resource.data) || request.resource.data.authorUid == request.auth.uid)
+                    && !request.resource.data.keys().hasAny(['reply', 'repliedAt', 'repliedBy']);
 
-      // 수정: superAdmin (상태 변경)
+      // 수정: superAdmin (확인 상태 변경)
       allow update: if isSuperAdmin();
     }
 

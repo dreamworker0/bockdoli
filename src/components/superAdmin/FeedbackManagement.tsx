@@ -1,12 +1,22 @@
 ﻿import { useState, useEffect } from 'react';
-import { subscribeFeedbacks, updateFeedback } from '../../lib/firestore';
+import { subscribeFeedbacks, updateFeedback, isUnreadFeedback } from '../../lib/firestore';
 import type { Feedback } from '../../types';
 import { toDateValue, type TimestampLike } from '../../lib/dateUtils';
+import { markdownToPlainText } from '../../lib/miniMarkdown';
+import { useToast } from '../../hooks/useToast';
+import { APP_CHECK_FAILED_MESSAGE, getErrorCode, getErrorMessage } from '../../lib/errors';
+import MarkdownText from '../common/MarkdownText';
+import FeedbackReplySection from './FeedbackReplySection';
 
-/** 피드백 문서 확장 필드 (본문 message, 첨부 이미지) */
-interface FeedbackItem extends Feedback {
-    message?: string;
-    imageUrls?: string[];
+
+/** 답변 발송 오류 → 운영자에게 보일 문구 */
+function replyErrorMessage(err: unknown): string {
+    const code = getErrorCode(err);
+    if (code === 'functions/unauthenticated') return APP_CHECK_FAILED_MESSAGE;
+    if (code === 'functions/already-exists') return '이미 답변을 보낸 의견입니다.';
+    if (code === 'functions/permission-denied') return '슈퍼관리자만 답변할 수 있습니다.';
+    if (code === 'functions/invalid-argument') return getErrorMessage(err);
+    return '답변을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.';
 }
 
 /** Firestore Timestamp → 표시용 문자열 (인라인) */
@@ -17,23 +27,25 @@ function formatTimestampFull(ts: TimestampLike | null | undefined): string {
 }
 
 export default function FeedbackManagement() {
-    const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
+    const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [filter, setFilter] = useState('all'); // all, unread, read
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
+    const [sendingId, setSendingId] = useState<string | null>(null);
+    const { showToast } = useToast();
 
     const [expandedId, setExpandedId] = useState<string | null>(null);
 
     useEffect(() => {
         const unsub = subscribeFeedbacks((data) => {
-            setFeedbacks(data as FeedbackItem[]);
+            setFeedbacks(data);
             setLoading(false);
         });
         return () => unsub();
     }, []);
 
-    const handleToggleRead = async (fb: FeedbackItem) => {
+    const handleToggleRead = async (fb: Feedback) => {
         const newStatus = fb.status === 'read' ? 'unread' : 'read';
         try {
             await updateFeedback(fb.id, { status: newStatus });
@@ -45,26 +57,54 @@ export default function FeedbackManagement() {
         }
     };
 
+    /** 답변 발송 — 저장·알림·이메일은 서버(sendFeedbackReply)가 한다. 화면은 구독으로 갱신된다 */
+    const handleSendReply = async (feedbackId: string, replyText: string): Promise<boolean> => {
+        setSendingId(feedbackId);
+        try {
+            const { getFunctions, httpsCallable } = await import('firebase/functions');
+            const functions = getFunctions(undefined, 'asia-northeast3');
+            const send = httpsCallable<
+                { feedbackId: string; replyText: string },
+                { success: boolean; notified: boolean; emailSent: boolean }
+            >(functions, 'sendFeedbackReply');
+            const { data } = await send({ feedbackId, replyText });
+            if (data.notified || data.emailSent) {
+                showToast('답변을 보냈습니다.', 'success');
+            } else {
+                showToast('답변은 저장했지만 알림·이메일을 보내지 못했습니다.', 'warning');
+            }
+            return true;
+        } catch (err) {
+            console.error('답변 발송 실패:', err);
+            showToast(replyErrorMessage(err), 'error');
+            return false;
+        } finally {
+            setSendingId(null);
+        }
+    };
+
 
 
     const filtered = feedbacks.filter(fb => {
         // 상태 필터
-        if (filter === 'unread' && fb.status === 'read') return false;
+        if (filter === 'unread' && !isUnreadFeedback(fb)) return false;
         if (filter === 'read' && fb.status !== 'read') return false;
+        if (filter === 'resolved' && fb.status !== 'resolved') return false;
 
-        // 검색
+        // 검색 — 본문·답변은 서식 기호를 걷은 글자로 찾는다
         if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
             return (
                 fb.userName?.toLowerCase().includes(q) ||
                 fb.userEmail?.toLowerCase().includes(q) ||
-                fb.message?.toLowerCase().includes(q)
+                markdownToPlainText(fb.message || '').toLowerCase().includes(q) ||
+                markdownToPlainText(fb.reply || '').toLowerCase().includes(q)
             );
         }
         return true;
     });
 
-    const unreadCount = feedbacks.filter(f => f.status !== 'read').length;
+    const unreadCount = feedbacks.filter(isUnreadFeedback).length;
 
     if (loading) {
         return (
@@ -95,6 +135,7 @@ export default function FeedbackManagement() {
                         { key: 'all', label: '전체' },
                         { key: 'unread', label: '미확인' },
                         { key: 'read', label: '확인됨' },
+                        { key: 'resolved', label: '답변 완료' },
                     ].map(f => (
                         <button
                             key={f.key}
@@ -136,7 +177,8 @@ export default function FeedbackManagement() {
                 <div className="grid gap-3">
                     {filtered.map(fb => {
                         const isExpanded = expandedId === fb.id;
-                        const isUnread = fb.status !== 'read';
+                        const isUnread = isUnreadFeedback(fb);
+                        const isResolved = fb.status === 'resolved';
 
                         return (
                             <div
@@ -161,9 +203,12 @@ export default function FeedbackManagement() {
                                                     {fb.userEmail}
                                                 </span>
                                             </div>
-                                            <p className={`text-sm text-surface-600 dark:text-surface-400 ${isExpanded ? '' : 'line-clamp-2'}`}>
-                                                {fb.message}
-                                            </p>
+                                            {/* 목록 요약은 기호를 걷은 글자로 — 펼치면 아래에 서식대로 보이므로 숨긴다 */}
+                                            {!isExpanded && (
+                                                <p className="text-sm text-surface-600 dark:text-surface-400 line-clamp-2">
+                                                    {markdownToPlainText(fb.message || '')}
+                                                </p>
+                                            )}
                                             <div className="flex items-center gap-3 mt-2 text-xs text-surface-400">
                                                 <span>{formatTimestampFull(fb.createdAt) || '-'}</span>
                                                 {fb.imageUrls && fb.imageUrls.length > 0 && (
@@ -177,6 +222,9 @@ export default function FeedbackManagement() {
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
+                                            {isResolved ? (
+                                                <span className="badge-success">답변 완료</span>
+                                            ) : (
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
@@ -190,6 +238,7 @@ export default function FeedbackManagement() {
                                             >
                                                 {isUnread ? '확인' : '확인됨'}
                                             </button>
+                                            )}
                                             <svg
                                                 className={`w-4 h-4 text-surface-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                                                 fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
@@ -202,10 +251,12 @@ export default function FeedbackManagement() {
 
                                 {/* 확장된 내용 */}
                                 {isExpanded && (
-                                    <div className="border-t border-surface-100 dark:border-surface-700 bg-surface-50/50 p-4 animate-slide-down">
-                                        <div className="text-sm text-surface-700 dark:text-surface-300 whitespace-pre-wrap mb-4">
-                                            {fb.message}
-                                        </div>
+                                    <div className="border-t border-surface-100 dark:border-surface-700 bg-surface-50/50 dark:bg-surface-800/50 p-4 animate-slide-down">
+                                        {/* 사용자 글은 표시만 마크다운 — 기호 없이 쓴 글은 줄바꿈 그대로 보인다 */}
+                                        <MarkdownText
+                                            text={fb.message || ''}
+                                            className="text-sm text-surface-700 dark:text-surface-300 mb-4"
+                                        />
 
                                         {/* 첨부 이미지 */}
                                         {fb.imageUrls && fb.imageUrls.length > 0 && (
@@ -233,10 +284,19 @@ export default function FeedbackManagement() {
                                         {fb.organizationId && (
                                             <div className="mt-3 pt-3 border-t border-surface-200 dark:border-surface-600">
                                                 <span className="text-xs text-surface-400">
-                                                    기관 ID: <code className="bg-surface-100 px-1.5 py-0.5 rounded-sm text-xs">{fb.organizationId}</code>
+                                                    기관 ID: <code className="bg-surface-100 dark:bg-surface-700 px-1.5 py-0.5 rounded-sm text-xs">{fb.organizationId}</code>
                                                 </span>
                                             </div>
                                         )}
+
+                                        {/* 답변 — 쓰기·미리보기 편집기 또는 보낸 답변 */}
+                                        <div className="mt-4 pt-4 border-t border-surface-200 dark:border-surface-600">
+                                            <FeedbackReplySection
+                                                feedback={fb}
+                                                sending={sendingId === fb.id}
+                                                onSend={handleSendReply}
+                                            />
+                                        </div>
                                     </div>
                                 )}
                             </div>

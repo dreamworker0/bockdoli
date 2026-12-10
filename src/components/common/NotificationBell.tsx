@@ -2,6 +2,7 @@
 import { useAuth } from '../../hooks/useAuth';
 import { subscribeNotifications, markNotificationRead, getNotifications } from '../../lib/firestore';
 import type { Notification } from '../../types';
+import MarkdownText from './MarkdownText';
 
 /** 알림 문서 확장 필드 (type, message) */
 interface NotificationItem extends Notification {
@@ -17,6 +18,7 @@ function getNotificationIcon(type?: string) {
         case 'reservation_cancelled': return '🚫';
         case 'reservation_changed': return '✏️';
         case 'admin_notice': return '📢';
+        case 'feedback_reply': return '💬';
         default: return 'ℹ️';
     }
 }
@@ -116,7 +118,17 @@ export default function NotificationBell() {
                                             <span className="text-base mt-0.5 shrink-0">{icon}</span>
                                             <div className="min-w-0 flex-1">
                                                 <p className="text-sm font-medium text-surface-800 dark:text-surface-200">{n.title}</p>
-                                                <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5 wrap-break-word">{n.message}</p>
+                                                {n.type === 'feedback_reply' ? (
+                                                    // 의견 답변만 서식(마크다운)으로 — 링크를 눌러도 알림 클릭(읽음 처리)으로 번지지 않게
+                                                    <MarkdownText
+                                                        text={n.message || ''}
+                                                        size="xs"
+                                                        stopLinkPropagation
+                                                        className="text-xs text-surface-500 dark:text-surface-400 mt-0.5"
+                                                    />
+                                                ) : (
+                                                    <p className="text-xs text-surface-500 dark:text-surface-400 mt-0.5 wrap-break-word">{n.message}</p>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
