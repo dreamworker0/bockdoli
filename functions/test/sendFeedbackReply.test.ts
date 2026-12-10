@@ -98,6 +98,10 @@ describe("buildReplyPushPreview — 푸시 미리보기는 평문", () => {
         const preview = buildReplyPushPreview("가".repeat(100));
         expect(preview).toBe(`${"가".repeat(80)}…`);
     });
+
+    it("이모지를 반으로 자르지 않는다", () => {
+        expect(buildReplyPushPreview(`${"가".repeat(79)}😀😀`)).toBe(`${"가".repeat(79)}😀…`);
+    });
 });
 
 describe("buildReplyEmailHtml — 이메일 본문", () => {

@@ -24,10 +24,11 @@ export const FEEDBACK_REPLY_TITLE = "의견에 답변이 도착했습니다";
 
 /** 푸시 미리보기 — 푸시는 서식을 그리지 못하므로 기호를 걷은 평문을 자른다 */
 export function buildReplyPushPreview(reply: string): string {
-    const plain = markdownToPlainText(reply).replace(/\s*\n\s*/g, " ").trim();
-    return plain.length > FEEDBACK_REPLY_PUSH_PREVIEW_LENGTH
-        ? `${plain.slice(0, FEEDBACK_REPLY_PUSH_PREVIEW_LENGTH)}…`
-        : plain;
+    // 코드 포인트 단위로 센다 — UTF-16 slice는 이모지(서로게이트 쌍)를 반으로 잘라 깨진 글자를 남긴다
+    const chars = Array.from(markdownToPlainText(reply).replace(/\s*\n\s*/g, " ").trim());
+    return chars.length > FEEDBACK_REPLY_PUSH_PREVIEW_LENGTH
+        ? `${chars.slice(0, FEEDBACK_REPLY_PUSH_PREVIEW_LENGTH).join("")}…`
+        : chars.join("");
 }
 
 /** 답변 이메일 본문 — 사용자 글(이름·질문)은 모두 이스케이프, 답변은 renderMarkdownEmailHtml(이스케이프 포함) */

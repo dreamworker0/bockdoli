@@ -263,8 +263,10 @@ service cloud.firestore {
 
       // 생성: 인증 사용자. 작성자 uid(authorUid — 답변 알림 대상)는 본인 것만 적을 수 있다.
       // authorUid가 없는 이전 앱 번들(PWA 캐시)의 의견도 받는다(답변은 이메일로만 간다).
-      // 답변 필드는 sendFeedbackReply(Admin SDK)만 쓴다.
+      // 답변 필드·답변 완료 상태는 sendFeedbackReply(Admin SDK)만 쓴다 — 새 의견은 'unread'로만 만든다
+      // (resolved로 만들면 미확인 배지에서 빠지고 답변도 거부된다).
       allow create: if isSignedIn()
+                    && request.resource.data.status == 'unread'
                     && (!('authorUid' in request.resource.data) || request.resource.data.authorUid == request.auth.uid)
                     && !request.resource.data.keys().hasAny(['reply', 'repliedAt', 'repliedBy']);
 
