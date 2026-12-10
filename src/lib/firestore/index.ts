@@ -47,6 +47,7 @@ export {
     getAllFeedbacks,
     updateFeedback,
     subscribeFeedbacks,
+    isUnreadFeedback,
 } from './feedbacks';
 
 // 슈퍼관리자 관리

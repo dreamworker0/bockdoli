@@ -2,7 +2,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { logout } from '../../lib/auth';
-import { subscribePendingOrganizations, subscribeApprovedOrganizations, subscribeFeedbacks } from '../../lib/firestore';
+import { subscribePendingOrganizations, subscribeApprovedOrganizations, subscribeFeedbacks, isUnreadFeedback } from '../../lib/firestore';
 import { SA_TEST_ROLE_KEY } from '../../App';
 import { useTheme } from '../../contexts/ThemeContext';
 import { lazyWithRetry } from '../../lib/lazyWithRetry';
@@ -52,7 +52,7 @@ export default function SuperAdminLayout() {
             setActiveOrgCount(orgs.length);
         });
         const unsubFeedback = subscribeFeedbacks((feedbacks) => {
-            setFeedbackCount(feedbacks.filter(f => f.status !== 'read').length);
+            setFeedbackCount(feedbacks.filter(isUnreadFeedback).length);
         });
         return () => {
             unsubPending();

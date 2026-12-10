@@ -235,3 +235,26 @@ describe("notifications — 본인 알림만", () => {
         await expectDenied(getDoc(doc(clientFor(empA2).db, "notifications/n1")));
     });
 });
+
+describe("feedbacks — 의견 작성자 uid·답변 필드", () => {
+    const superAdmin: TestUser = { uid: "sa", email: "sa@example.com", role: "superAdmin" };
+
+    it("본인 uid를 authorUid로 적은 의견, uid 없는 예전 형식 의견은 만들 수 있다", async () => {
+        const db = clientFor(empA).db;
+        await expectAllowed(addDoc(collection(db, "feedbacks"), { authorUid: "empA", message: "건의", status: "unread" }));
+        await expectAllowed(addDoc(collection(db, "feedbacks"), { message: "예전 앱", status: "unread" }));
+    });
+
+    it("남의 uid를 authorUid로 적거나 답변 필드를 넣은 의견은 만들 수 없다", async () => {
+        const db = clientFor(empA).db;
+        await expectDenied(addDoc(collection(db, "feedbacks"), { authorUid: "empA2", message: "사칭", status: "unread" }));
+        await expectDenied(addDoc(collection(db, "feedbacks"), { authorUid: "empA", message: "x", reply: "가짜 답변" }));
+        await expectDenied(addDoc(collection(db, "feedbacks"), { message: "x", repliedBy: "sa" }));
+    });
+
+    it("의견은 슈퍼관리자만 읽는다", async () => {
+        await getAdminDb().doc("feedbacks/f1").set({ authorUid: "empA", message: "건의", status: "unread" });
+        await expectDenied(getDoc(doc(clientFor(empA).db, "feedbacks/f1")));
+        await expectAllowed(getDoc(doc(clientFor(superAdmin).db, "feedbacks/f1")));
+    });
+});

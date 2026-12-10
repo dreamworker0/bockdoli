@@ -119,7 +119,10 @@ export default function FeedbackForm({ onClose }: FeedbackFormProps) {
             }
 
             // Firestore에 피드백 저장
+            // 입력 칸에는 서식 단추를 두지 않는다(운영자 답변 칸에만 — MarkdownEditor 주석 참조).
+            // authorUid는 운영자 답변을 앱 알림·푸시로 돌려보낼 대상이다.
             await createFeedback({
+                authorUid: user!.uid,
                 message: message.trim(),
                 imageUrls,
                 userEmail: user!.email,

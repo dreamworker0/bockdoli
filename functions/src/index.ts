@@ -29,6 +29,9 @@ export { sendOrgApprovalEmail } from "./orgApprovalEmail";
 // 기관 반려 안내 발송 (Gmail 이메일 + 카카오 알림톡 — 수동 거절 UI에서 호출)
 export { sendOrgRejectionNotice } from "./orgRejectionEmail";
 
+// 의견 답변 발송 (앱 알림 + 푸시 + 이메일 — 슈퍼관리자 '의견 관리'에서 호출)
+export { sendFeedbackReply } from "./sendFeedbackReply";
+
 // 초대 코드 검증 + 기관 가입 (역할 서버 결정)
 export { joinOrganization } from "./joinOrganization";
 
