@@ -18,6 +18,12 @@ interface FeedbackReplySectionProps {
     onSend: (feedbackId: string, replyText: string) => Promise<boolean>;
 }
 
+/** 마우스·트랙패드가 있는 기기인가 — 터치 기기에서는 의견을 펼치기만 해도 키보드가 뜨지 않게 자동 포커스를 끈다 */
+function hasFinePointer(): boolean {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia('(pointer: fine)').matches;
+}
+
 function formatRepliedAt(feedback: Feedback): string {
     if (!feedback.repliedAt) return '';
     return toDateValue(feedback.repliedAt).toLocaleDateString('ko-KR', {
@@ -67,7 +73,7 @@ export default function FeedbackReplySection({ feedback, sending, onSend }: Feed
                 describedBy={helpId}
                 textareaClassName="min-h-[160px]"
                 maxLength={FEEDBACK_REPLY_MAX_LENGTH}
-                focusOnMount
+                focusOnMount={hasFinePointer()}
             />
             <div className="flex items-start justify-between gap-3 mt-1">
                 <p id={helpId} className="text-xs text-surface-500 dark:text-surface-400">

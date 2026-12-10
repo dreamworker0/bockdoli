@@ -252,6 +252,13 @@ describe("feedbacks — 의견 작성자 uid·답변 필드", () => {
         await expectDenied(addDoc(collection(db, "feedbacks"), { message: "x", repliedBy: "sa" }));
     });
 
+    it("처음부터 확인됨·답변 완료 상태로는 만들 수 없다", async () => {
+        const db = clientFor(empA).db;
+        await expectDenied(addDoc(collection(db, "feedbacks"), { authorUid: "empA", message: "x", status: "resolved" }));
+        await expectDenied(addDoc(collection(db, "feedbacks"), { authorUid: "empA", message: "x", status: "read" }));
+        await expectDenied(addDoc(collection(db, "feedbacks"), { authorUid: "empA", message: "x" }));
+    });
+
     it("의견은 슈퍼관리자만 읽는다", async () => {
         await getAdminDb().doc("feedbacks/f1").set({ authorUid: "empA", message: "건의", status: "unread" });
         await expectDenied(getDoc(doc(clientFor(empA).db, "feedbacks/f1")));
